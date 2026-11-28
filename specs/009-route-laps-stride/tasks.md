@@ -13,5 +13,6 @@ estar una hora fuera: se programan T-01, T-02 y T-03 y se validan juntas al volv
 - [ ] T-05 **Desnivel con barómetro (R5).** `BaroAscent`, `BarometerAltimeter`, `FreeRideService`. Tests: `BaroAscentTest`.
 - [ ] T-06 **Vuelta parcial al parar (R6).** `LapBook`, `stopRide`. Tests: `LapBookTest`.
 - [ ] T-07 **Mover el mapa con el dedo (R7).** `FreeRideScreen`, `MapFollowPolicy.swipeTarget`. Tests: `MapFollowPolicyTest`.
+  Segunda versión (pedida tras probar): mantener el dedo y desplazar; deslizar rápido cambia de ventana.
 - [ ] T-04 **Prueba (usuario), al final de todo.** Compilar, `./gradlew test`, instalar y una ruta corta andando (guion en el chat).
   Evidencia: número de tests, capturas del mapa con «Ver todo», de una vuelta marcada y de la tarjeta de zancada.

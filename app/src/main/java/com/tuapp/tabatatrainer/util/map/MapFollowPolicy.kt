@@ -16,6 +16,9 @@ object MapFollowPolicy {
     const val FOLLOW_ZOOM = 16f
     const val ZOOM_TOLERANCE = 0.1f
 
+    /** RF-7.1 (spec 009): tiempo con el dedo quieto para «coger» el mapa y poder desplazarlo. */
+    const val HOLD_TO_PAN_MS = 300L
+
     enum class Action { NONE, CENTER, CENTER_AND_ZOOM }
 
     /** Zoom al que debe seguir la cámara: el elegido por el usuario o el de calle. */
@@ -56,6 +59,12 @@ object MapFollowPolicy {
         val target = if (dragPx < 0) currentPage + 1 else currentPage - 1
         return target.takeIf { it in 0 until pageCount }
     }
+
+    /** RF-7.1: ms que faltan para «coger» el mapa, con el dedo puesto desde hace [pressedMs]. Mínimo 1. */
+    fun holdRemainingMs(pressedMs: Long): Long = (HOLD_TO_PAN_MS - pressedMs).coerceAtLeast(1L)
+
+    /** RF-7.2: el dedo se ha ido [movedPx] antes de tiempo → es un deslizamiento, ya no se puede coger el mapa. */
+    fun breaksHold(movedPx: Float, touchSlopPx: Float): Boolean = movedPx > touchSlopPx
 
     /** RF-2.4: «Ver todo» necesita al menos 2 puntos distintos para encuadrar algo. */
     fun canShowOverview(points: List<Pair<Double, Double>>): Boolean {

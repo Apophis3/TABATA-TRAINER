@@ -72,11 +72,15 @@ Origen: salida del 2026-11-28 (`specs/008-raw-logging/salida_2026-11-28.md`, §3
 - **RF-6.4** Si se para estando en pausa, la vuelta termina en el momento de la pausa. Parar dos veces no duplica.
 
 ### R7 — Mover el mapa con el dedo (problema contado por el usuario, 2026-11-28 noche)
-- **RF-7.1** En la ventana Mapa, arrastrar el dedo sobre el mapa mueve **solo** el mapa, en cualquier dirección;
-  no cambia de ventana.
-- **RF-7.2** Desde el Mapa se cambia de ventana con los puntos de abajo (como hoy) o deslizando el dedo por la franja
-  negra de velocidad/tiempo/distancia.
-- **RF-7.3** En las otras ventanas se sigue cambiando deslizando, como hoy.
+Cambiado el 2026-11-28 tras probarlo: el usuario prefiere deslizar a cualquier altura para cambiar de ventana y
+mantener el dedo para mover el mapa.
+- **RF-7.1** En el Mapa, **mantener un dedo quieto 0,3 s y después desplazarlo** mueve solo el mapa, en cualquier
+  dirección; no cambia de ventana. Al quedar «cogido» el mapa, el móvil da un toque de vibración.
+- **RF-7.2** En el Mapa, **deslizar rápido** a izquierda o derecha cambia de ventana, a cualquier altura de la pantalla,
+  igual que en las otras ventanas. Deslizar rápido arriba o abajo no mueve el mapa.
+- **RF-7.3** El pellizco con dos dedos (zoom), los botones +/- y tocar un marcador siguen igual; con dos dedos no se
+  cambia de ventana.
+- **RF-7.4** Mientras se mueve el mapa y 10 s después de soltarlo, no se sigue la posición (RF-9.1 de la spec 006).
 
 ## Fuera de alcance (anotado, no aprobado todavía)
 - Desnivel con barómetro en el Timer Tabata (`WorkoutService`).

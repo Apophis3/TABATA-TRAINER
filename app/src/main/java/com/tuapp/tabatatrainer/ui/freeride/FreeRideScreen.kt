@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -38,7 +40,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -215,8 +222,7 @@ fun FreeRideScreen(
             .fillMaxSize()
             .background(backgroundGradient)
     ) {
-        // Spec 009, R7: en el Mapa el dedo mueve el mapa; para cambiar de ventana se desliza por la franja de
-        // métricas o por los puntos (o se toca un punto)
+        // Spec 009, R7: los puntos van por encima de las ventanas; en el Mapa también se puede deslizar sobre ellos
         val pageSwipe = Modifier.pointerInput(pagerState) {
             val thresholdPx = 48.dp.toPx()
             var dragged = 0f
@@ -232,11 +238,13 @@ fun FreeRideScreen(
             }
         }
 
-        // Tanto en Portrait como Landscape: 4 páginas con swipe (menos en el Mapa, R7).
-        // settledPage y no currentPage: con currentPage se cortaría a medias el deslizamiento con el que se entra
+        // RF-7.3: con dos dedos en el mapa (pellizco) no se cambia de ventana
+        var mapPinching by remember { mutableStateOf(false) }
+
+        // Tanto en Portrait como Landscape: 4 páginas con swipe
         HorizontalPager(
             state = pagerState,
-            userScrollEnabled = pagerState.settledPage != PAGE_MAP,
+            userScrollEnabled = !mapPinching,
             modifier = Modifier.fillMaxSize()
         ) { page ->
             when (page) {
@@ -247,7 +255,7 @@ fun FreeRideScreen(
                         MetricsPage(stats, onStart, onPause, onResume, onStop, onLap, onReconnect, onOpenDevices)
                     }
                 }
-                PAGE_MAP -> MapPage(stats, mapPoints, lapMarks, onPause, onResume, pageSwipe)
+                PAGE_MAP -> MapPage(stats, mapPoints, lapMarks, onPause, onResume, onPinchChange = { mapPinching = it })
                 PAGE_LAPS -> {
                     if (isLandscape) {
                         LandscapeLapsPage(stats, laps, onStart, onPause, onResume, onStop, onLap, onOpenDevices)
@@ -545,7 +553,7 @@ private fun MapPage(
     lapMarks: List<LapMark>,
     onPause: () -> Unit,
     onResume: () -> Unit,
-    pageSwipe: Modifier
+    onPinchChange: (Boolean) -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -560,7 +568,8 @@ private fun MapPage(
                 lapMarks = lapMarks,
                 currentLatitude = stats.latitude,
                 currentLongitude = stats.longitude,
-                isTracking = stats.isRunning && !stats.isPaused
+                isTracking = stats.isRunning && !stats.isPaused,
+                onPinchChange = onPinchChange
             )
         }
 
@@ -583,7 +592,6 @@ private fun MapPage(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .then(pageSwipe)
         )
 
         // FAB pausa/resume
@@ -611,7 +619,8 @@ private fun RealTimeGoogleMap(
     lapMarks: List<LapMark>,
     currentLatitude: Double,
     currentLongitude: Double,
-    isTracking: Boolean
+    isTracking: Boolean,
+    onPinchChange: (Boolean) -> Unit
 ) {
     val routeCoordinates = remember(mapPoints) {
         mapPoints.map { LatLng(it.latitude, it.longitude) }
@@ -634,6 +643,10 @@ private fun RealTimeGoogleMap(
     var userZoom by rememberSaveable { mutableStateOf<Float?>(null) }
     // Spec 009, R2: «Ver todo» activo → la cámara no sigue la posición
     var overview by rememberSaveable { mutableStateOf(false) }
+    // Spec 009, RF-7.1: el usuario tiene el mapa «cogido» (dedo mantenido) y lo está desplazando
+    var holdPanning by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val currentOnPinchChange by rememberUpdatedState(onPinchChange)
     val mapScope = rememberCoroutineScope()
     val overviewPaddingPx = with(LocalDensity.current) { 48.dp.roundToPx() }
     val reason = cameraPositionState.cameraMoveStartedReason
@@ -663,7 +676,7 @@ private fun RealTimeGoogleMap(
         val action = MapFollowPolicy.decide(
             isTracking = isTracking,
             hasLocation = true,
-            isUserGestureActive = cameraPositionState.isMoving && isUserMove,
+            isUserGestureActive = holdPanning || (cameraPositionState.isMoving && isUserMove),
             lastUserInteractionMs = lastUserInteractionMs,
             nowMs = SystemClock.elapsedRealtime(),
             currentZoom = cameraPositionState.position.zoom,
@@ -686,7 +699,14 @@ private fun RealTimeGoogleMap(
     }
 
     val mapUiSettings = remember {
-        MapUiSettings(zoomControlsEnabled = true, compassEnabled = true, myLocationButtonEnabled = false, mapToolbarEnabled = false)
+        // scrollGesturesEnabled = false: el mapa se desplaza manteniendo el dedo (RF-7.1), no con el arrastre propio
+        MapUiSettings(
+            zoomControlsEnabled = true,
+            compassEnabled = true,
+            myLocationButtonEnabled = false,
+            mapToolbarEnabled = false,
+            scrollGesturesEnabled = false
+        )
     }
 
     // RF-2.1: encuadra la ruta entera más la posición actual
@@ -724,7 +744,23 @@ private fun RealTimeGoogleMap(
 
     Box(modifier = Modifier.fillMaxSize()) {
     GoogleMap(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .holdToPan(
+                onHoldStart = {
+                    holdPanning = true
+                    lastUserInteractionMs = SystemClock.elapsedRealtime()
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                },
+                // El mapa va pegado al dedo: la cámara se mueve al revés
+                onPan = { delta -> cameraPositionState.move(CameraUpdateFactory.scrollBy(-delta.x, -delta.y)) },
+                // RF-7.4: los 10 s de margen cuentan desde que suelta
+                onHoldEnd = {
+                    holdPanning = false
+                    lastUserInteractionMs = SystemClock.elapsedRealtime()
+                },
+                onPinchChange = { currentOnPinchChange(it) }
+            ),
         cameraPositionState = cameraPositionState,
         properties = mapProperties,
         uiSettings = mapUiSettings,
@@ -864,6 +900,74 @@ private fun GpsStatusChip(
             accuracy?.let {
                 Text("Precisión: ±${String.format("%.0f", it)}m", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp)
             }
+        }
+    }
+}
+
+/**
+ * Spec 009, R7: mantener un dedo quieto y luego desplazarlo mueve el mapa; un deslizamiento rápido se deja pasar (lo
+ * recoge el cambio de ventana). Mira los toques en la pasada inicial, antes que el mapa y que el pager: mientras
+ * el mapa está cogido los consume, y ninguno de los dos los recibe.
+ * Las lambdas se quedan con las de la primera composición: solo deben tocar estado recordado.
+ */
+private fun Modifier.holdToPan(
+    onHoldStart: () -> Unit,
+    onPan: (Offset) -> Unit,
+    onHoldEnd: () -> Unit,
+    onPinchChange: (Boolean) -> Unit
+): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var lastEventMs = down.uptimeMillis
+        var canHold = true
+        var holding = false
+        var pinching = false
+        try {
+            while (true) {
+                val event = if (canHold && !holding) {
+                    withTimeoutOrNull(MapFollowPolicy.holdRemainingMs(lastEventMs - down.uptimeMillis)) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                    }
+                } else {
+                    awaitPointerEvent(PointerEventPass.Initial)
+                }
+                if (event == null) {   // se cumplió el tiempo con el dedo quieto
+                    holding = true
+                    onHoldStart()
+                    continue
+                }
+                val finger = event.changes.firstOrNull { it.id == down.id }
+                if (finger != null) lastEventMs = finger.uptimeMillis
+
+                if (holding) {
+                    event.changes.forEach { if (it.id != down.id) it.consume() }
+                    if (finger == null || !finger.pressed) {
+                        finger?.consume()
+                        break
+                    }
+                    val delta = finger.positionChangeIgnoreConsumed()
+                    finger.consume()
+                    if (delta != Offset.Zero) onPan(delta)
+                    continue
+                }
+
+                val pressed = event.changes.count { it.pressed }
+                if (pressed == 0) break
+                if (pressed >= 2) {
+                    canHold = false
+                    if (!pinching) {
+                        pinching = true
+                        onPinchChange(true)
+                    }
+                } else if (finger == null || !finger.pressed ||
+                    MapFollowPolicy.breaksHold((finger.position - down.position).getDistance(), viewConfiguration.touchSlop)
+                ) {
+                    canHold = false
+                }
+            }
+        } finally {
+            if (holding) onHoldEnd()
+            if (pinching) onPinchChange(false)
         }
     }
 }

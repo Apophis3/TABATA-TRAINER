@@ -65,9 +65,13 @@
 - `stopRide` las añade antes de la foto `lapsToSave`, solo si `isRunning`. Room sin cambios.
 
 ## 5d. R7 — Gestos del mapa
-- `HorizontalPager(userScrollEnabled = settledPage != PAGE_MAP)`. Se usa `settledPage` y no `currentPage` para no cortar
-  a medias el deslizamiento con el que se entra en el Mapa.
-- Franja de métricas e indicador de páginas: `detectHorizontalDragGestures` → `MapFollowPolicy.swipeTarget` (48 dp).
+- `MapUiSettings(scrollGesturesEnabled = false)`: el mapa ya no se arrastra por su cuenta; zoom y giro siguen.
+- `Modifier.holdToPan` sobre `GoogleMap`: mira los toques en la pasada inicial (antes que el mapa y el pager). Dedo
+  quieto `MapFollowPolicy.HOLD_TO_PAN_MS` (300 ms) sin pasar de `touchSlop` → vibración, se consumen los toques y la
+  cámara se mueve con `CameraUpdateFactory.scrollBy`. Si el dedo se mueve antes, no hace nada y el pager lo recibe.
+- Como esa cámara la mueve la app, `isUserGestureActive` y `lastUserInteractionMs` se marcan a mano (RF-7.4).
+- Dos dedos en el mapa → `HorizontalPager(userScrollEnabled = false)` hasta levantar todos.
+- La franja de métricas vuelve a deslizar con el pager; el indicador de páginas conserva `swipeTarget` (48 dp).
 
 ## 6. Impacto (Clave 3)
 - R5–R7: el ciclo de vida del servicio no cambia; el barómetro se suelta en los mismos sitios que el podómetro.

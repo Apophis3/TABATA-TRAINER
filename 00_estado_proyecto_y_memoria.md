@@ -6,6 +6,15 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-11-28 (noche, 3.ª parte) — Spec 009 · T-07, segunda versión (código hecho, sin compilar)
+- El usuario compiló (BUILD 167), suite **397/397** (XML de las 19:57), y probó en la azotea: «Ver todo», banderita,
+  arrastre del mapa y franja inferior, bien (lo dice él; sin Logcat, adb no veía el móvil). Sin probar: zancada,
+  vuelta parcial y desnivel (pocos metros).
+- Pide cambiar el gesto: **deslizar a cualquier altura cambia de ventana** y **mantener el dedo 0,3 s y desplazar mueve
+  el mapa** (con vibración al cogerlo). `Modifier.holdToPan` en `FreeRideScreen`, arrastre propio del mapa apagado,
+  `MapFollowPolicy.HOLD_TO_PAN_MS`. Con dos dedos no se cambia de ventana.
+- Tests +2 → suite esperada **399**.
+
 ## 2026-11-28 (noche, 2.ª parte) — Spec 009 · T-05, T-06 y T-07 (código hecho, sin compilar)
 - El usuario compiló T-01..T-03 (BUILD 165) y pasó la suite: **373/373** (XML de las 19:31). Falta la prueba en el móvil.
 - Pedido por el usuario: desnivel con barómetro, vuelta parcial al parar y poder arrastrar el mapa en vivo.

@@ -119,6 +119,21 @@ class MapFollowPolicyTest {
     }
 
     @Test
+    fun hold_time_counts_down_and_never_reaches_zero() {
+        assertEquals(MapFollowPolicy.HOLD_TO_PAN_MS, MapFollowPolicy.holdRemainingMs(0))
+        assertEquals(MapFollowPolicy.HOLD_TO_PAN_MS - 120, MapFollowPolicy.holdRemainingMs(120))
+        assertEquals(1L, MapFollowPolicy.holdRemainingMs(MapFollowPolicy.HOLD_TO_PAN_MS))
+        assertEquals(1L, MapFollowPolicy.holdRemainingMs(5_000))
+    }
+
+    @Test
+    fun moving_the_finger_early_is_a_swipe_not_a_hold() {
+        assertEquals(false, MapFollowPolicy.breaksHold(0f, 24f))
+        assertEquals(false, MapFollowPolicy.breaksHold(24f, 24f))
+        assertEquals(true, MapFollowPolicy.breaksHold(24.1f, 24f))
+    }
+
+    @Test
     fun swipe_never_leaves_the_page_range() {
         assertEquals(null, MapFollowPolicy.swipeTarget(0, 4, 200f, 100f))
         assertEquals(null, MapFollowPolicy.swipeTarget(3, 4, -200f, 100f))
