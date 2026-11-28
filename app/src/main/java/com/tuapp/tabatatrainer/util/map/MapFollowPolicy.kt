@@ -47,6 +47,16 @@ object MapFollowPolicy {
     /** RF-2.3: el zoom de «Ver todo» no cuenta como zoom elegido por el usuario. */
     fun shouldRecordUserZoom(isOverview: Boolean): Boolean = !isOverview
 
+    /**
+     * RF-7.2 (spec 009): ventana a la que lleva deslizar el dedo [dragPx] px en horizontal, o null si es corto o no hay
+     * ventana a ese lado. Hacia la izquierda (negativo) = siguiente, igual que al deslizar entre ventanas.
+     */
+    fun swipeTarget(currentPage: Int, pageCount: Int, dragPx: Float, thresholdPx: Float): Int? {
+        if (abs(dragPx) < thresholdPx) return null
+        val target = if (dragPx < 0) currentPage + 1 else currentPage - 1
+        return target.takeIf { it in 0 until pageCount }
+    }
+
     /** RF-2.4: «Ver todo» necesita al menos 2 puntos distintos para encuadrar algo. */
     fun canShowOverview(points: List<Pair<Double, Double>>): Boolean {
         val first = points.firstOrNull() ?: return false

@@ -102,4 +102,25 @@ class MapFollowPolicyTest {
         assertEquals(false, MapFollowPolicy.canShowOverview(listOf(28.0 to -16.0, 28.0 to -16.0)))
         assertEquals(true, MapFollowPolicy.canShowOverview(listOf(28.0 to -16.0, 28.0001 to -16.0)))
     }
+
+    // --- Spec 009, R7: cambiar de ventana desde el Mapa ---
+
+    @Test
+    fun swipe_left_goes_to_next_page_and_right_to_previous() {
+        assertEquals(2, MapFollowPolicy.swipeTarget(currentPage = 1, pageCount = 4, dragPx = -200f, thresholdPx = 100f))
+        assertEquals(0, MapFollowPolicy.swipeTarget(currentPage = 1, pageCount = 4, dragPx = 200f, thresholdPx = 100f))
+    }
+
+    @Test
+    fun short_swipe_does_not_change_page() {
+        assertEquals(null, MapFollowPolicy.swipeTarget(1, 4, -99f, 100f))
+        assertEquals(null, MapFollowPolicy.swipeTarget(1, 4, 99f, 100f))
+        assertEquals(null, MapFollowPolicy.swipeTarget(1, 4, 0f, 100f))
+    }
+
+    @Test
+    fun swipe_never_leaves_the_page_range() {
+        assertEquals(null, MapFollowPolicy.swipeTarget(0, 4, 200f, 100f))
+        assertEquals(null, MapFollowPolicy.swipeTarget(3, 4, -200f, 100f))
+    }
 }

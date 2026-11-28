@@ -38,6 +38,11 @@ data class LapRecord(
  */
 class LapBook {
 
+    companion object {
+        /** RF-6.1 (spec 009): un tramo final más corto no se guarda */
+        const val MIN_PARTIAL_METERS = 10f
+    }
+
     private val _laps = mutableListOf<LapRecord>()
 
     private var autoStartSeconds = 0
@@ -100,6 +105,39 @@ class LapBook {
         autoStartWallMs = endWallMs
         return lap
     }
+
+    /**
+     * Spec 009, RF-6.1: al parar, cierra el tramo AUTO a medias (desde el último km).
+     * @return la vuelta creada, o null si dura menos de 5 s o mide menos de [MIN_PARTIAL_METERS]
+     */
+    fun addAutoPartial(nowSeconds: Int, nowMeters: Float, nowWallMs: Long): LapRecord? {
+        if (LapGuard.check(nowSeconds - autoStartSeconds) != LapGuard.Verdict.OK) return null
+        if (nowMeters - autoStartMeters < MIN_PARTIAL_METERS) return null
+
+        val lap = LapRecord(
+            order = _laps.size + 1,
+            type = LapType.AUTO,
+            typeNumber = autoCount + 1,
+            startSeconds = autoStartSeconds,
+            endSeconds = nowSeconds,
+            startMeters = autoStartMeters,
+            endMeters = nowMeters,
+            startWallMs = autoStartWallMs,
+            endWallMs = nowWallMs
+        )
+        _laps += lap
+        autoStartSeconds = nowSeconds
+        autoStartMeters = nowMeters
+        autoStartWallMs = nowWallMs
+        return lap
+    }
+
+    /**
+     * Spec 009, RF-6.2: al parar, cierra la vuelta manual en curso. Sin ninguna manual previa no se crea
+     * (sería la ruta entera repetida).
+     */
+    fun addFinalManual(nowSeconds: Int, nowMeters: Float, nowWallMs: Long): LapRecord? =
+        if (manualCount == 0) null else addManual(nowSeconds, nowMeters, nowWallMs)
 
     /**
      * Cierra una vuelta manual hasta ([nowSeconds], [nowMeters]).

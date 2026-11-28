@@ -11,7 +11,7 @@ data class AutoLapCrossing(val km: Int, val timeSeconds: Double) {
  * - Cada autolap mide exactamente 1000 m: el instante del cruce se interpola entre la muestra
  *   anterior y la actual, así que el tiempo de la vuelta no depende de cuándo llegó el fix GPS.
  * - Si una muestra salta varios km (hueco de GPS), devuelve todos los cruces intermedios.
- * - No hay vuelta parcial: solo existen cruces completos.
+ * - Aquí solo existen cruces completos; el tramo final a medias lo cierra [LapBook.addAutoPartial] al parar.
  * - Sin reloj propio: el tiempo entra por parámetro (testeable con JUnit puro).
  */
 class AutoLapTracker {

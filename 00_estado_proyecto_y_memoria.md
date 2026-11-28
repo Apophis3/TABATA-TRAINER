@@ -6,6 +6,19 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-11-28 (noche, 2.ª parte) — Spec 009 · T-05, T-06 y T-07 (código hecho, sin compilar)
+- El usuario compiló T-01..T-03 (BUILD 165) y pasó la suite: **373/373** (XML de las 19:31). Falta la prueba en el móvil.
+- Pedido por el usuario: desnivel con barómetro, vuelta parcial al parar y poder arrastrar el mapa en vivo.
+- **T-07 Mapa:** el cambio de ventana se quedaba con el arrastre horizontal. Ahora, en el Mapa, `HorizontalPager` no
+  desliza (`userScrollEnabled` con `settledPage`); se cambia de ventana con los puntos o deslizando por la franja de
+  métricas (`MapFollowPolicy.swipeTarget`, 48 dp). Sigue volviendo a la posición a los 10 s (RF-9.1 de la spec 006).
+- **T-05 Desnivel:** `util/elevation/BaroAscent` (media por segundo, media de 10 s, subidas de 3 m o más valle→cima) y
+  `sensor/BarometerAltimeter`. Solo Ruta Libre; sin barómetro, GPS como antes. Comprobado con los `baro.csv` reales
+  mediante una copia en Python: mañana **110,7 m** (Garmin 165, app por GPS 471), tarde **33,8 m**.
+- **T-06 Vuelta parcial:** `LapBook.addAutoPartial` / `addFinalManual` y `FreeRideService.closePartialLaps` al parar.
+- Tests +24 (14 + 7 + 3) → suite esperada **397**. Sin tocar Room, `NavGraph`, `WorkoutService` ni `SensorManager`.
+- Salida de la tarde (`rawlog_9e36f675…`, coche y feria): grabada con 1.6.163; sin analizar salvo el barómetro.
+
 ## 2026-11-28 (noche) — Spec 009 · T-01, T-02 y T-03 (código hecho, sin compilar)
 - Aprobado por el usuario en el chat; se hicieron las tres seguidas porque estaba fuera 1 h. Spec, plan y tareas
   en `specs/009-route-laps-stride/`. Sin rama: todo en `main`.

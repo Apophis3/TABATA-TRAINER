@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -213,9 +215,28 @@ fun FreeRideScreen(
             .fillMaxSize()
             .background(backgroundGradient)
     ) {
-        // Tanto en Portrait como Landscape: 4 páginas con swipe
+        // Spec 009, R7: en el Mapa el dedo mueve el mapa; para cambiar de ventana se desliza por la franja de
+        // métricas o por los puntos (o se toca un punto)
+        val pageSwipe = Modifier.pointerInput(pagerState) {
+            val thresholdPx = 48.dp.toPx()
+            var dragged = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { dragged = 0f },
+                onDragEnd = {
+                    MapFollowPolicy.swipeTarget(pagerState.currentPage, PAGE_COUNT, dragged, thresholdPx)
+                        ?.let { target -> pagerScope.launch { pagerState.animateScrollToPage(target) } }
+                }
+            ) { change, amount ->
+                change.consume()
+                dragged += amount
+            }
+        }
+
+        // Tanto en Portrait como Landscape: 4 páginas con swipe (menos en el Mapa, R7).
+        // settledPage y no currentPage: con currentPage se cortaría a medias el deslizamiento con el que se entra
         HorizontalPager(
             state = pagerState,
+            userScrollEnabled = pagerState.settledPage != PAGE_MAP,
             modifier = Modifier.fillMaxSize()
         ) { page ->
             when (page) {
@@ -226,7 +247,7 @@ fun FreeRideScreen(
                         MetricsPage(stats, onStart, onPause, onResume, onStop, onLap, onReconnect, onOpenDevices)
                     }
                 }
-                PAGE_MAP -> MapPage(stats, mapPoints, lapMarks, onPause, onResume)
+                PAGE_MAP -> MapPage(stats, mapPoints, lapMarks, onPause, onResume, pageSwipe)
                 PAGE_LAPS -> {
                     if (isLandscape) {
                         LandscapeLapsPage(stats, laps, onStart, onPause, onResume, onStop, onLap, onOpenDevices)
@@ -245,6 +266,7 @@ fun FreeRideScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 16.dp)
+                .then(if (pagerState.settledPage == PAGE_MAP) pageSwipe else Modifier)
         )
 
         // R8 (RF-8.5): botón de vuelta manual siempre al alcance. Las ventanas 1 y 3 ya traen el suyo;
@@ -522,7 +544,8 @@ private fun MapPage(
     mapPoints: List<MapPoint>,
     lapMarks: List<LapMark>,
     onPause: () -> Unit,
-    onResume: () -> Unit
+    onResume: () -> Unit,
+    pageSwipe: Modifier
 ) {
     Box(
         modifier = Modifier
@@ -560,6 +583,7 @@ private fun MapPage(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .then(pageSwipe)
         )
 
         // FAB pausa/resume
@@ -621,7 +645,8 @@ private fun RealTimeGoogleMap(
     }
 
     // Se marca al empezar y al terminar el gesto: los 10 s de margen cuentan desde que suelta
-    LaunchedEffect(cameraPositionState.isMoving) {
+    // `reason` también es clave: si el dedo entra mientras la cámara ya se movía sola, isMoving no cambia
+    LaunchedEffect(cameraPositionState.isMoving, reason) {
         if (!isUserMove) return@LaunchedEffect
         lastUserInteractionMs = SystemClock.elapsedRealtime()
         // RF-2.3: el zoom tocado en «Ver todo» no pasa a ser el zoom de seguimiento

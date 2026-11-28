@@ -137,4 +137,82 @@ class LapBookTest {
         assertEquals(1, first.typeNumber)
         assertEquals(t0 + 5_000_000, first.startWallMs)
     }
+
+    // --- Spec 009, R6: tramos a medias al parar ---
+
+    @Test
+    fun auto_partial_goes_from_last_km_to_the_stop() {
+        val book = book()
+        book.addAuto(AutoLapCrossing(1, 300.0), t0 + 300_000)
+        val partial = book.addAutoPartial(420, 1400f, t0 + 420_000)!!
+
+        assertEquals(LapType.AUTO, partial.type)
+        assertEquals(2, partial.typeNumber)
+        assertEquals(300 to 420, partial.startSeconds to partial.endSeconds)
+        assertEquals(400f, partial.distanceMeters, 0.01f)
+        assertEquals(t0 + 300_000, partial.startWallMs)
+        assertEquals(t0 + 420_000, partial.endWallMs)
+    }
+
+    @Test
+    fun auto_partial_without_any_full_km_covers_the_whole_ride() {
+        val partial = book().addAutoPartial(200, 600f, t0 + 200_000)!!
+        assertEquals(1, partial.typeNumber)
+        assertEquals(0, partial.startSeconds)
+        assertEquals(600f, partial.distanceMeters, 0.01f)
+    }
+
+    @Test
+    fun auto_partial_too_short_is_not_saved() {
+        val book = book()
+        book.addAuto(AutoLapCrossing(1, 300.0), t0 + 300_000)
+        assertNull(book.addAutoPartial(304, 1050f, t0 + 304_000))   // menos de 5 s
+        assertNull(book.addAutoPartial(360, 1009f, t0 + 360_000))   // menos de 10 m
+        assertEquals(1, book.laps.size)
+    }
+
+    @Test
+    fun auto_partial_twice_does_not_duplicate() {
+        val book = book()
+        book.addAutoPartial(200, 600f, t0 + 200_000)
+        assertNull(book.addAutoPartial(200, 600f, t0 + 200_000))
+        assertEquals(1, book.laps.size)
+    }
+
+    @Test
+    fun final_manual_only_exists_if_a_manual_was_marked() {
+        val book = book()
+        assertNull(book.addFinalManual(200, 600f, t0 + 200_000))
+        assertTrue(book.laps.isEmpty())
+
+        book.addManual(200, 600f, t0 + 200_000)
+        val last = book.addFinalManual(260, 780f, t0 + 260_000)!!
+        assertEquals(LapType.MANUAL, last.type)
+        assertEquals(2, last.typeNumber)
+        assertEquals(200 to 260, last.startSeconds to last.endSeconds)
+        assertEquals(180f, last.distanceMeters, 0.01f)
+    }
+
+    @Test
+    fun final_manual_too_short_or_repeated_is_not_saved() {
+        val book = book()
+        book.addManual(200, 600f, t0 + 200_000)
+        assertNull(book.addFinalManual(204, 610f, t0 + 204_000))
+        book.addFinalManual(260, 780f, t0 + 260_000)
+        assertNull(book.addFinalManual(260, 780f, t0 + 260_000))
+        assertEquals(2, book.manualCount)
+    }
+
+    @Test
+    fun closing_both_series_keeps_them_independent() {
+        val book = book()
+        book.addAuto(AutoLapCrossing(1, 300.0), t0 + 300_000)
+        book.addManual(350, 1150f, t0 + 350_000)
+        val auto = book.addAutoPartial(420, 1400f, t0 + 420_000)!!
+        val manual = book.addFinalManual(420, 1400f, t0 + 420_000)!!
+
+        assertEquals(400f, auto.distanceMeters, 0.01f)
+        assertEquals(250f, manual.distanceMeters, 0.01f)
+        assertEquals(listOf(1, 2, 3, 4), book.laps.map { it.order })
+    }
 }

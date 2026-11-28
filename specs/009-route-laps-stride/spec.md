@@ -53,9 +53,34 @@ Origen: salida del 2026-11-28 (`specs/008-raw-logging/salida_2026-11-28.md`, §3
   Si no hay ninguno, la tarjeta no aparece.
 - **RF-4.5** Las sesiones antiguas (sin este dato) se ven como hoy.
 
+### R5 — Desnivel con barómetro (aprobado en el chat, 2026-11-28 noche)
+- **RF-5.1** En Ruta Libre, si el móvil tiene barómetro, el desnivel positivo (en vivo, por vuelta y el de la sesión)
+  sale del barómetro y **no** de la altitud del GPS.
+- **RF-5.2** Cálculo: media por segundo → media de los últimos **10 s** → solo cuentan las subidas de **3 m o más**
+  medidas de valle a cima (una bajada de 3 m o más cierra la subida).
+- **RF-5.3** En pausa no cuenta: la subida en curso se cierra al pausar y al reanudar se empieza de cero.
+- **RF-5.4** Sin barómetro, todo sigue como hoy (GPS). Nunca se mezclan las dos fuentes en una sesión.
+- **RF-5.5** No depende del interruptor del registro bruto y no lo cambia. Las sesiones antiguas no se recalculan.
+- Referencia (registro bruto del 28-nov): mañana **~111 m** (Garmin 165, app 471); tarde, coche + feria, **~34 m**.
+
+### R6 — Vuelta parcial al parar (aprobado en el chat, 2026-11-28 noche)
+- **RF-6.1** Al parar se guarda como vuelta AUTO el tramo desde el último km, si dura ≥ 5 s y mide ≥ 10 m.
+  Así la suma de las AUTO es la distancia total. Se distingue porque mide menos de 1 km.
+- **RF-6.2** Si hubo **alguna** vuelta manual, se guarda también como MANUAL el tramo desde la última banderita hasta
+  parar (≥ 5 s). Sin manuales no se crea: sería la ruta entera repetida.
+- **RF-6.3** Estas vueltas no vibran, ni suenan, ni dejan aviso o marcador.
+- **RF-6.4** Si se para estando en pausa, la vuelta termina en el momento de la pausa. Parar dos veces no duplica.
+
+### R7 — Mover el mapa con el dedo (problema contado por el usuario, 2026-11-28 noche)
+- **RF-7.1** En la ventana Mapa, arrastrar el dedo sobre el mapa mueve **solo** el mapa, en cualquier dirección;
+  no cambia de ventana.
+- **RF-7.2** Desde el Mapa se cambia de ventana con los puntos de abajo (como hoy) o deslizando el dedo por la franja
+  negra de velocidad/tiempo/distancia.
+- **RF-7.3** En las otras ventanas se sigue cambiando deslizando, como hoy.
+
 ## Fuera de alcance (anotado, no aprobado todavía)
-- Desnivel calculado con barómetro (hoy +471 m en una ruta llana).
-- Guardar la vuelta parcial al parar.
+- Desnivel con barómetro en el Timer Tabata (`WorkoutService`).
+- Que el mapa no vuelva solo a los 10 s tras arrastrarlo (RF-9.1 de la spec 006; hoy para eso está «Ver todo»).
 - Anotar en el registro bruto los cambios ANT+ ↔ Bluetooth.
 - Prueba de fotos con Logcat (la app se para ~5 s al abrir la cámara).
 - Lo apuntado en `specs/008-raw-logging/plan.md` §11 (saltos de GPS al empezar, puntos parados…).

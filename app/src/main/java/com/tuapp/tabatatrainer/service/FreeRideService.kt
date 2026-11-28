@@ -184,6 +184,7 @@ class FreeRideService : Service() {
     @Inject lateinit var gpsDao: GpsDao
     @Inject lateinit var sensorReadingDao: SensorReadingDao
     @Inject lateinit var stepCounter: StepCounter
+    @Inject lateinit var barometer: BarometerAltimeter
     @Inject lateinit var soundPlayer: SoundPlayer
     @Inject lateinit var rawLogger: RawSessionLogger
 
@@ -262,7 +263,12 @@ class FreeRideService : Service() {
     private var autoLapMaxSpeed = 0f
 
     private var previousAltitude: Float? = null
-    private var totalElevationGain = 0f
+    @Volatile private var totalElevationGain = 0f
+    // Spec 009, R5: fuente del desnivel, fija para toda la sesión (true = barómetro, false = GPS como antes)
+    @Volatile private var useBarometer = false
+    @Volatile private var barometerHasData = false
+    // Spec 009, RF-6.4: reloj de pared de la pausa en curso (0 = sin pausa)
+    private var pausedAtWallMs = 0L
 
     inner class LocalBinder : Binder() {
         fun getService(): FreeRideService = this@FreeRideService
@@ -604,6 +610,10 @@ class FreeRideService : Service() {
         synchronized(strideSpeedBins) { strideSpeedBins.reset() }
         totalElevationGain = 0f
         previousAltitude = null
+        pausedAtWallMs = 0L
+        barometerHasData = false
+        useBarometer = barometer.start()   // sin barómetro: desnivel por GPS, como antes
+        Log.d(TAG, "⛰️ Desnivel por ${if (useBarometer) "barómetro" else "GPS"}")
 
         gpsManager.resetStats()
         Log.d(TAG, "📍 GPS stats reseteadas")
@@ -668,6 +678,8 @@ class FreeRideService : Service() {
         gpsManager.pause()
         paceCalculator.reset()
         synchronized(strideSpeedBins) { strideSpeedBins.interrupt() }   // el bloque a medias no cuenta
+        barometer.pause()
+        pausedAtWallMs = System.currentTimeMillis()
         _stats.update { it.copy(isPaused = true, paceSecPerKm = null) }
         updateNotification("Pausado", "Toca para continuar")
 
@@ -679,6 +691,8 @@ class FreeRideService : Service() {
         if (!_stats.value.isPaused) return
 
         _stats.update { it.copy(isPaused = false) }
+        pausedAtWallMs = 0L
+        barometer.resume()
         gpsManager.resume()
         lastRawSteps = stepCounter.rawSteps.value  // los pasos dados en pausa no cuentan
         recentStepDeltas.clear()
@@ -695,6 +709,9 @@ class FreeRideService : Service() {
 
         timerJob?.cancel()
         flushGpsBuffer()
+        updateBarometerGain()
+        barometer.stop()
+        closePartialLaps()
 
         // Foto de las vueltas AHORA: el reset a idle no debe poder vaciarlas antes de guardarlas
         val lapsToSave = _laps.value
@@ -789,11 +806,58 @@ class FreeRideService : Service() {
         Log.d(TAG, "⚡ AUTO-LAP ${record.typeNumber}: ${String.format("%.2f", record.distanceMeters / 1000)}km en ${formatDuration(record.durationSeconds)}")
     }
 
+    /**
+     * Spec 009, R6: al parar se guardan los tramos a medias (desde el último km y desde la última banderita).
+     * Sin vibración, sonido ni aviso. Solo con la ruta en marcha o en pausa: parar dos veces no duplica.
+     */
+    private fun closePartialLaps() {
+        val s = _stats.value
+        if (!s.isRunning) return
+        val endWallMs = if (s.isPaused && pausedAtWallMs > 0L) pausedAtWallMs else System.currentTimeMillis()
+        val endCounters = currentCounters()
+
+        lapBook.addAutoPartial(s.totalTimeSeconds, s.totalDistanceMeters, endWallMs)?.let { record ->
+            val lap = record.toLapData(
+                avgSpeedKmh = speedOf(record.distanceMeters, record.durationSeconds),
+                maxSpeedKmh = autoLapMaxSpeed,
+                hr = autoLapHr,
+                cadence = autoLapCadence,
+                metrics = LapBlockMetrics.of(autoWindowStartCounters, endCounters, !autoLapCadence.isEmpty())
+            )
+            _laps.update { it + lap }
+            Log.d(TAG, "🏁 Tramo final AUTO ${record.typeNumber}: ${record.distanceMeters} m")
+        }
+        lapBook.addFinalManual(s.totalTimeSeconds, s.totalDistanceMeters, endWallMs)?.let { record ->
+            val lap = record.toLapData(
+                avgSpeedKmh = speedOf(record.distanceMeters, record.durationSeconds),
+                maxSpeedKmh = lastLapMaxSpeed,
+                hr = manualLapHr,
+                cadence = manualLapCadence,
+                metrics = LapBlockMetrics.of(manualWindowStartCounters, endCounters, !manualLapCadence.isEmpty())
+            )
+            _laps.update { it + lap }
+            Log.d(TAG, "🏁 Tramo final MANUAL ${record.typeNumber}: ${record.distanceMeters} m")
+        }
+        _stats.update { it.copy(lapsCount = lapBook.laps.size, manualLapsCount = lapBook.manualCount) }
+    }
+
+    /** Spec 009, R5: pasa el desnivel del barómetro al acumulado de la sesión (tic de 1 s y al parar) */
+    private fun updateBarometerGain() {
+        if (!useBarometer) return
+        val gain = barometer.gainM() ?: return   // aún sin lecturas
+        barometerHasData = true
+        totalElevationGain = gain
+        _stats.update { it.copy(elevationGainM = gain) }
+    }
+
     /** Pasos y desnivel acumulados ahora mismo; null = aún sin dato (sin podómetro / sin altitud) */
-    private fun currentCounters() = BlockCounters(
-        steps = if (stepsSeen) _stats.value.steps else null,
-        elevationGain = if (previousAltitude != null) totalElevationGain else null
-    )
+    private fun currentCounters(): BlockCounters {
+        val hasElevation = if (useBarometer) barometerHasData else previousAltitude != null
+        return BlockCounters(
+            steps = if (stepsSeen) _stats.value.steps else null,
+            elevationGain = if (hasElevation) totalElevationGain else null
+        )
+    }
 
     /** Pasos y desnivel+ de la vuelta manual en curso = contadores de ahora − contadores al abrirla */
     private fun updateCurrentLapBlock() {
@@ -925,6 +989,7 @@ class FreeRideService : Service() {
                 }
 
                 updateSteps()
+                updateBarometerGain()
                 updateCurrentLapBlock()
                 updatePace()
                 saveSensorReading()
@@ -981,11 +1046,11 @@ class FreeRideService : Service() {
         val gpsStats = gpsManager.getCurrentStats()
         Log.d(TAG, "📍 Procesando GPS: dist=${gpsStats.totalDistanceMeters}, vel=${gpsStats.currentSpeedKmh}")
 
-        // Calcular ganancia de elevación
+        // Ganancia de elevación por GPS: solo si el móvil no tiene barómetro (spec 009, RF-5.4)
         reading.altitude?.let { alt ->
             previousAltitude?.let { prevAlt ->
                 val diff = alt - prevAlt
-                if (diff > 0) {
+                if (diff > 0 && !useBarometer) {
                     totalElevationGain += diff.toFloat()
                 }
             }
@@ -1140,7 +1205,7 @@ class FreeRideService : Service() {
                         totalDistanceMeters = gpsStats.totalDistanceMeters,
                         avgSpeedKmh = gpsStats.avgSpeedKmh,
                         maxSpeedKmh = gpsStats.maxSpeedKmh,
-                        elevationGain = gpsStats.elevationGain,
+                        elevationGain = if (useBarometer) totalElevationGain else gpsStats.elevationGain,
                         totalSteps = stats.steps.takeIf { it > 0 },
                         avgStrideM = strideOf(gpsStats.totalDistanceMeters, stats.steps).takeIf { it > 0f },
                         avgStepCadence = if (stats.steps > 0 && stats.totalTimeSeconds > 0)
@@ -1169,6 +1234,7 @@ class FreeRideService : Service() {
     private fun stopAllTracking() {
         timerJob?.cancel()
         stepCounter.stop()
+        barometer.stop()
         stopSensorCollectors()
     }
 

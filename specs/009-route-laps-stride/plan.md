@@ -50,7 +50,27 @@
 - `StrideSpeedBins.decode(texto)` → tramos; `StrideBySpeedCard` debajo de las métricas del podómetro, solo si hay
   tramos con ≥ 100 pasos. Filas: «2–3 km/h · 0,61 m · 354 pasos · 4:40».
 
+## 5b. R5 — Desnivel con barómetro
+- `util/elevation/BaroAscent` (Kotlin puro): `onPressure(elapsedMs, hPa)`, `interrupt()`, `reset()`, `gainM`, `hasData`.
+  Altitud = fórmula estándar `44330·(1−(p/1013,25)^(1/5,255))`; solo importan diferencias. Histéresis de 3 m valle→cima.
+  `gainM` nunca baja (la subida en curso ya cuenta al llegar a 3 m).
+- `sensor/BarometerAltimeter` (`@Singleton`, mismo patrón que `StepCounter`): `TYPE_PRESSURE` a 200 ms,
+  `start(): Boolean` (false = sin barómetro), `pause()`, `resume()`, `stop()`. Acceso sincronizado.
+- `FreeRideService`: `startRide` lo arranca y fija la fuente para toda la sesión (`useBarometer`); el tic de 1 s copia
+  `gainM` a `totalElevationGain`; `processGpsReading` no suma GPS si `useBarometer`; `saveFinalStats` guarda ese valor.
+  Se para en `stopRide` y `stopAllTracking`. Room sin cambios. `GpsManager` y `rawlog/` sin cambios.
+
+## 5c. R6 — Vuelta parcial
+- `LapBook.addAutoPartial(...)` y `LapBook.addFinalManual(...)`: null si no cumplen RF-6.1 / RF-6.2.
+- `stopRide` las añade antes de la foto `lapsToSave`, solo si `isRunning`. Room sin cambios.
+
+## 5d. R7 — Gestos del mapa
+- `HorizontalPager(userScrollEnabled = settledPage != PAGE_MAP)`. Se usa `settledPage` y no `currentPage` para no cortar
+  a medias el deslizamiento con el que se entra en el Mapa.
+- Franja de métricas e indicador de páginas: `detectHorizontalDragGestures` → `MapFollowPolicy.swipeTarget` (48 dp).
+
 ## 6. Impacto (Clave 3)
+- R5–R7: el ciclo de vida del servicio no cambia; el barómetro se suelta en los mismos sitios que el podómetro.
 - `NavGraph`: sin cambios.
 - `FreeRideService`: no cambia su ciclo de vida (crear/arrancar/parar/destruir). Solo añade dos flujos
   (`lapMarks`, `lapEvents`), cambia el contenido de `mapPoints` y añade un campo al guardado final. Los flujos viven
