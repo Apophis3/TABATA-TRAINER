@@ -14,6 +14,7 @@ memoria privada de Claude. **Lo más reciente arriba.**
   el mapa** (con vibración al cogerlo). `Modifier.holdToPan` en `FreeRideScreen`, arrastre propio del mapa apagado,
   `MapFollowPolicy.HOLD_TO_PAN_MS`. Con dos dedos no se cambia de ventana.
 - Tests +2 → suite esperada **399**.
+- T-01 y T-02 marcadas como hechas con el visto bueno del usuario (397/397 y su prueba en el móvil).
 
 ## 2026-11-28 (noche, 2.ª parte) — Spec 009 · T-05, T-06 y T-07 (código hecho, sin compilar)
 - El usuario compiló T-01..T-03 (BUILD 165) y pasó la suite: **373/373** (XML de las 19:31). Falta la prueba en el móvil.
