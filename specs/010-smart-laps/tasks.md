@@ -14,7 +14,10 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
 - [x] T-03 **Series desde Room.** *(Validada 2026-12-02: `./gradlew test` 443/443, `GaitSeriesBuilderTest` 16/16. Aclarado en
   `plan.md` §4 que los huecos de más de 10 s y los puntos con la misma hora no suman distancia.)* `GaitSeriesBuilder` y `GaitSummary`. Tests: `GaitSeriesBuilderTest` (huecos de GPS,
   saltos, segundos sin lectura, sesión sin pasos).
-- [ ] T-04 **Tarjeta en el detalle.** `SessionDetailViewModel` y `GaitSegmentsCard`.
+- [x] T-04 **Tarjeta en el detalle.** *(Validada 2026-12-02: `./gradlew test` 450/450, `GaitCardFormatterTest` 7/7, y
+  la tarjeta en el S22 con una salida real: con Nerviosa, andar 0:24 → correr 0:42 → andar 1:31, como lo hizo el
+  usuario; con Normal, los 24 s iniciales se unen al correr por el tramo mínimo, RF-2.4. Los textos salen de
+  `GaitCardFormatter`; la cabecera de pasos/min es «ppm» para que no se parta.)* `SessionDetailViewModel` y `GaitSegmentsCard`.
 - [ ] T-05 **Prueba del usuario (fase A).** Compilar, `./gradlew test`, instalar y salir: 3 min andando, 3 min
   corriendo, 30 s parado, 2 min andando y 1 min corriendo. Evidencia: número de tests y capturas de la tarjeta con
   Suave, Normal y Nerviosa (anotar en qué minuto real cambiaste). Abrir también una sesión antigua (aviso «solo

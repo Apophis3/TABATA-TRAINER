@@ -87,6 +87,18 @@ por cambios de velocidad cuando uno va caminando a corriendo, poder poner opcion
 - **RF-6.7** En la lista de vueltas en vivo, en el detalle y en las exportaciones, las vueltas de actividad se
   muestran como su propia serie, con su icono.
 
+## Visión completa del usuario (2026-12-02, para specs futuras; esta spec solo cubre «por ritmo» y las paradas)
+Un apartado **«Vueltas»** en los ajustes de cada actividad (correr, bici, montaña) para activar, apagar y añadir
+vueltas:
+- Vuelta por distancia: sí/no y cada cuánto (1 km, X km o una milla).
+- Vueltas manuales: sí/no y cómo se marcan (botón o gesto).
+- Vueltas automáticas: **por ritmo** (andar ↔ correr: esta spec); por pulso (entrar o salir de una zona, pasar de un
+  valor); por terreno (empezar una subida, la cima, cada 100 m de desnivel); por lugar (volver a la salida o a un
+  punto marcado); por tiempo, o al reanudar tras una parada.
+- Aviso de cada tipo de vuelta por separado: voz, vibración, solo pitido o silenciosa (solo sale en el resumen).
+
+Al diseñar la fase B (`plan.md` §5) se revisa si el ajuste de RF-6.1 debe ir ya en ese apartado «Vueltas».
+
 ## Fuera de alcance (anotado, no aprobado todavía)
 - Vueltas por zonas de pulso y tiempo de recuperación.
 - Tramos de subida y bajada con el barómetro (desnivel, pendiente, VAM).

@@ -34,6 +34,11 @@ import androidx.lifecycle.viewModelScope
 import com.tuapp.tabatatrainer.data.local.*
 import com.tuapp.tabatatrainer.rawlog.RawLogExporter
 import com.tuapp.tabatatrainer.util.ExportUtils
+import com.tuapp.tabatatrainer.util.laps.GaitCardFormatter
+import com.tuapp.tabatatrainer.util.laps.GaitSample
+import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
+import com.tuapp.tabatatrainer.util.laps.GaitSeriesBuilder
+import com.tuapp.tabatatrainer.util.laps.GaitSummary
 import com.tuapp.tabatatrainer.util.laps.ManualLapSummary
 import com.tuapp.tabatatrainer.util.laps.SessionDeletion
 import com.tuapp.tabatatrainer.util.laps.SessionLapSummaryModel
@@ -74,6 +79,27 @@ class SessionDetailViewModel @Inject constructor(
     private val _laps = MutableStateFlow<List<LapEntity>>(emptyList())
     val laps: StateFlow<List<LapEntity>> = _laps.asStateFlow()
 
+    /**
+     * Spec 010, fase A (R4): una muestra por segundo de la sesión (puntos GPS + lecturas), calculada una sola vez
+     * al abrirla. `null` si no es Ruta Libre o tiene menos de 2 puntos GPS (RF-4.1): entonces no hay tarjeta.
+     */
+    private val _gaitSamples = MutableStateFlow<List<GaitSample>?>(null)
+
+    /** Nivel del selector de la tarjeta; empieza en Normal y no se guarda (RF-4.2) */
+    private val _gaitSensitivity = MutableStateFlow(GaitSensitivity.NORMAL)
+    val gaitSensitivity: StateFlow<GaitSensitivity> = _gaitSensitivity.asStateFlow()
+
+    /** Tramos con la sensibilidad elegida; se recalculan al cambiarla, sin guardarse (RF-4.2, RF-4.6) */
+    val gaitSummary: StateFlow<GaitSummary?> = combine(_gaitSamples, _gaitSensitivity) { samples, sensitivity ->
+        samples?.let { GaitSummary.build(it, sensitivity) }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setGaitSensitivity(sensitivity: GaitSensitivity) {
+        _gaitSensitivity.value = sensitivity
+    }
+
     /** `null` si la sesión no tiene carpeta de registro en bruto: entonces no se muestra nada (R13). */
     private val _rawLog = MutableStateFlow<RawLogInfo?>(null)
     val rawLog: StateFlow<RawLogInfo?> = _rawLog.asStateFlow()
@@ -84,6 +110,13 @@ class SessionDetailViewModel @Inject constructor(
             _readings.value = sensorReadingDao.getReadingsForSessionSync(sessionId)
             _gpsPoints.value = gpsDao.getPointsForSessionSync(sessionId)
             _laps.value = gpsDao.getLapsForSessionSync(sessionId)
+            val points = _gpsPoints.value
+            _gaitSamples.value =
+                if (_session.value?.activityType == "FREE_RIDE" && points.size >= 2) {
+                    val readings = _readings.value
+                    withContext(Dispatchers.Default) { GaitSeriesBuilder.build(points, readings) }
+                        .takeIf { it.isNotEmpty() }
+                } else null
             _rawLog.value = withContext(Dispatchers.IO) {
                 rawLogExporter.sessionDir(sessionId)
                     ?.takeIf { it.isDirectory }
@@ -152,6 +185,8 @@ fun SessionDetailScreen(
     val gpsPoints by viewModel.gpsPoints.collectAsState()
     val laps by viewModel.laps.collectAsState()
     val rawLog by viewModel.rawLog.collectAsState()
+    val gaitSummary by viewModel.gaitSummary.collectAsState()
+    val gaitSensitivity by viewModel.gaitSensitivity.collectAsState()
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showNotesDialog by remember { mutableStateOf(false) }
@@ -212,6 +247,16 @@ fun SessionDetailScreen(
                 if (strideBins.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     StrideBySpeedCard(strideBins)
+                }
+
+                // Spec 010, R4: tramos andando / corriendo (solo Ruta Libre con al menos 2 puntos GPS)
+                gaitSummary?.let { summary ->
+                    Spacer(modifier = Modifier.height(16.dp))
+                    GaitSegmentsCard(
+                        summary = summary,
+                        sensitivity = gaitSensitivity,
+                        onSensitivityChange = viewModel::setGaitSensitivity
+                    )
                 }
 
                 // Resumen por vuelta manual (solo si hubo)
@@ -956,6 +1001,80 @@ private fun ManualLapsSummaryCard(summaries: List<ManualLapSummary>) {
                         }
                         // Relleno para que la última fila no estire sus celdas
                         repeat(3 - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Spec 010, R4: tramos andando / corriendo / parado calculados al abrir la sesión (no se guardan).
+ * Selector de sensibilidad (RF-4.2), resumen por actividad (RF-4.3), una fila por tramo (RF-4.4) y aviso si la
+ * sesión no tiene pasos guardados (RF-4.5). Los textos salen de [GaitCardFormatter].
+ */
+@Composable
+private fun GaitSegmentsCard(
+    summary: GaitSummary,
+    sensitivity: GaitSensitivity,
+    onSensitivityChange: (GaitSensitivity) -> Unit
+) {
+    val rows = remember(summary) { summary.segments.map { GaitCardFormatter.row(it, summary.hasSteps) } }
+    val lines = remember(summary) { summary.totals.map { GaitCardFormatter.summaryLine(it) } }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = GaitCardFormatter.TITLE,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GaitSensitivity.values().forEach { level ->
+                    FilterChip(
+                        selected = level == sensitivity,
+                        onClick = { onSensitivityChange(level) },
+                        label = { Text(GaitCardFormatter.label(level)) }
+                    )
+                }
+            }
+            if (!summary.hasSteps) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    GaitCardFormatter.NO_STEPS_WARNING,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            lines.forEach { line ->
+                Text(line, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 2.dp))
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            val headers = buildList {
+                addAll(listOf("", "Tiempo", "Distancia", "Ritmo", "Pulso"))
+                if (summary.hasSteps) add("ppm")
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                headers.forEachIndexed { i, header ->
+                    Text(
+                        header,
+                        modifier = if (i == 0) Modifier.width(28.dp) else Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            // Letra más pequeña: hasta 6 columnas tienen que caber a lo ancho del móvil
+            ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                rows.forEach { row ->
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text(row.icon, modifier = Modifier.width(28.dp))
+                        Text(row.duration, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                        Text(row.distance, modifier = Modifier.weight(1f), maxLines = 1)
+                        Text(row.pace, modifier = Modifier.weight(1f))
+                        Text(row.hr, modifier = Modifier.weight(1f))
+                        row.spm?.let { Text(it, modifier = Modifier.weight(1f)) }
                     }
                 }
             }
