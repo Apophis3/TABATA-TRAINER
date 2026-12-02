@@ -76,6 +76,12 @@ corte retroactivo), aunque aparezca en la lista `minDurationFor(C)` segundos des
 Ejemplo en Normal: corres desde 2:02 → el cambio se confirma a 2:16 (ventana de 15 s con el 80 % corriendo) → la
 vuelta «Andando 0:00–2:02» queda fija a 2:32.
 
+*(Aclarado en la T-06:)* «C ya dura su mínimo» se mide hasta el **primer cambio aún sin confirmar** dentro de C, si lo
+hay, y no hasta ahora. Como el corte es retroactivo, C puede acabar cerrándose en ese segundo. Ejemplo en Normal:
+corres desde 1:40 y te paras a 2:05; a 2:10 el tramo de correr lleva 30 s, pero si la parada se confirma a 2:14,
+correr acaba en 2:05 (25 s, corto) y se une a la vuelta anterior. Por eso `GaitSegmenter` da también
+`pendingChangeSec` (de solo lectura), además de `currentStartSec`.
+
 ### 5.2 `util/laps/ActivityLapTracker` (Kotlin puro, nuevo)
 - `ActivitySecond(tSec, wallMs, distanceM, speedKmh, spm?, hr1?, hr2?, bikeCadence1?, bikeCadence2?, steps?,
   elevationGainM?)`: una por segundo, con los contadores acumulados. Da el `GaitSample` del detector.
@@ -87,7 +93,8 @@ vuelta «Andando 0:00–2:02» queda fija a 2:32.
   - Por dentro: un `GaitSegmenter` (tramos en bruto), la unión de cortos sobre la marcha (L, C y el «tramo corto
     inicial» que se pega al primero) y los `ActivitySecond` desde el inicio de L. Al fijar L, se calculan sus métricas
     sobre esos segundos y se borran: la memoria no pasa de la duración de L + C (1 h ≈ 3600 filas pequeñas).
-  - `GaitSegmenter` gana un `currentStartSec` de solo lectura para saber cuánto dura C. No cambia nada más.
+  - `GaitSegmenter` gana `currentStartSec` y `pendingChangeSec` (aclarado en la T-06, ver 5.1), los dos de solo
+    lectura, para saber cuánto dura C con seguridad. No cambia nada más.
 - `ActivityLap(kind, startSec, endSec, startM, endM, startWallMs, endWallMs, avgHr, maxHr, avgBikeCadence,
   maxSpeedKmh, steps?, elevationGainM?, cadenceSource)`: las mismas métricas que una AUTO (RF-6.3). Pulso y cadencia:
   HR1/C1 si los hay, si no HR2/C2, como `DualSlotSamples.primaryAvg`. Pasos y desnivel: diferencia de contadores, como
@@ -115,6 +122,7 @@ vuelta «Andando 0:00–2:02» queda fija a 2:32.
 | Vuelta fija | `lapBook.addActivity` → `LapData` con `label` → `_laps.update { it + lap }` → `lapsCount` | Igual que `addAutoLap`; no toca `manualLapsCount` ni `currentLap*` |
 | Pausa / reanudar | Ninguno: en pausa no hay tic y no llegan segundos (RF-2.5) | — |
 | `stopRide` → `closePartialLaps` | `tracker.finish(...)` con el fin de la pausa si se para en pausa; añade las vueltas sin vibrar ni avisar (RF-6.6) | Se llama después de `timerJob.cancel()`, como los tramos finales AUTO/MANUAL |
+| Bici (RF-6.8) | En el tic, si `_stats.anyCadenceActive`, `activityTracker = null` (dentro del mismo `synchronized`) y un `Log.d` | Desde ahí no hay `onSecond` ni `finish`: sin vueltas nuevas, sin aviso ni vibración; las ya añadidas no se tocan |
 | `resetToIdle` | `activityTracker = null` | Sin fugas: el tracker solo vive mientras dura la ruta |
 | No cambia | `onStartCommand`, `onDestroy`, `onTaskRemoved`, notificación, binder, sensores, GPS, series AUTO y MANUAL, aviso de km, `saveSensorReading` | — |
 

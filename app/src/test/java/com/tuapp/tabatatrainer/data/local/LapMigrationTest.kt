@@ -3,6 +3,7 @@ package com.tuapp.tabatatrainer.data.local
 import com.tuapp.tabatatrainer.service.LapData
 import com.tuapp.tabatatrainer.service.toEntity
 import com.tuapp.tabatatrainer.util.laps.CadenceSource
+import com.tuapp.tabatatrainer.util.laps.GaitKind
 import com.tuapp.tabatatrainer.util.laps.LapType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -117,5 +118,19 @@ class LapMigrationTest {
         assertNull(e.avgHeartRate)
         assertNull(e.maxHeartRate)
         assertNull(e.steps)
+        assertNull(e.label)                    // solo las vueltas ACTIVITY llevan actividad
+    }
+
+    @Test
+    fun activity_lap_saves_its_kind_in_label() {
+        val lap = LapData(
+            number = 3, type = LapType.ACTIVITY, typeNumber = 2, startTimeSeconds = 122, endTimeSeconds = 400,
+            distanceMeters = 1130f, startDistanceMeters = 170f, avgSpeedKmh = 14.6f, avgHeartRate = 0,
+            label = GaitKind.RUN
+        )
+        val e = lap.toEntity("s")
+        assertEquals("ACTIVITY", e.type)
+        assertEquals(2, e.typeNumber)
+        assertEquals("RUN", e.label)
     }
 }

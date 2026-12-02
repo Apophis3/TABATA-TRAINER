@@ -118,6 +118,15 @@ class GaitSegmenter(private val sensitivity: GaitSensitivity = GaitSensitivity.N
     /** Actividad del tramo en curso (null antes de la primera muestra) */
     val currentKind: GaitKind? get() = current
 
+    /** Segundo en que empezó el tramo en curso (bruto, sin unir cortos); 0 antes de la primera muestra */
+    val currentStartSec: Int get() = startSec
+
+    /**
+     * Primer segundo de un cambio aún sin confirmar (null si no hay). Como el corte es retroactivo, el tramo en
+     * curso puede acabar cerrándose en ese segundo: lo que dura «seguro» llega hasta aquí, no hasta ahora.
+     */
+    val pendingChangeSec: Int? get() = tail.firstOrNull()?.sample?.tSec
+
     fun reset() {
         current = null
         startSec = 0

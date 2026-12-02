@@ -91,6 +91,11 @@ por cambios de velocidad cuando uno va caminando a corriendo, poder poner opcion
 - **RF-6.6** Al Detener se guarda el tramo en curso como última vuelta de actividad, si dura ≥ 5 s. No vibra ni avisa.
 - **RF-6.7** En la lista de vueltas en vivo, en el detalle y en las exportaciones, las vueltas de actividad se
   muestran como su propia serie, con su icono.
+- **RF-6.8** *(Añadido 2026-12-02 tras una sesión de spinning: sin GPS ni pasos, toda la sesión salía como una sola
+  vuelta «Parado».)* Si el cadenciómetro de bici (C1 o C2) emite durante la ruta, desde ese momento no se crean
+  vueltas por actividad: se apagan para esa ruta sin cerrar el tramo en curso, sin vibrar ni avisar. Las ya creadas
+  se quedan. En spinning, con el cadenciómetro desde el principio, no sale ninguna. Las vueltas por cadencia de bici
+  son otra spec (ver «Fuera de alcance»).
 
 ## Visión completa del usuario (2026-12-02, para specs futuras; esta spec solo cubre «por ritmo» y las paradas)
 Un apartado **«Vueltas»** en los ajustes de cada actividad (correr, bici, montaña) para activar, apagar y añadir
@@ -110,6 +115,13 @@ Al diseñar la fase B (`plan.md` §5) se revisa si el ajuste de RF-6.1 debe ir y
 - Vuelta al pasar por un punto (circuitos) y autolap configurable (400 m, 1 milla, cada N minutos).
 - Intervalos guiados por pulso dentro de Ruta Libre.
 - Detectar el cambio bici ↔ a pie.
+- **Vueltas de bici por cadencia y pulso, también en interior (spinning)** — idea del usuario, 2026-12-02, para una
+  spec propia. Evidencia (sesión de spinning del 2026-12-02 12:16, 4:44, sin GPS): con un corte en ~85 rpm salen
+  limpios los dos intervalos (1:05–1:34 y 2:32–3:02, 96–106 rpm) y las recuperaciones (48–73 rpm); sin cadencia desde
+  4:06 = parado. El pulso va con retraso (máximo 4–7 s después de acabar cada intervalo y baja despacio: 149 → 139
+  en 50 s), así que sirve para las métricas de cada vuelta y la recuperación, no para decidir el corte. Interior =
+  cadenciómetro emitiendo y sin puntos GPS. La tarjeta del detalle también tendría que salir sin GPS (hoy RF-4.1 la
+  exige).
 - Umbral de pasos/min automático, buscando el valle entre los dos picos de cadencia de la salida.
 - Colorear la ruta del mapa por actividad.
 - Avisos por voz.

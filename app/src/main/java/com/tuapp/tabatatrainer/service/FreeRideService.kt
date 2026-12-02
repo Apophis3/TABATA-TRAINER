@@ -27,6 +27,7 @@ import com.tuapp.tabatatrainer.util.laps.CadenceDisplayPolicy
 import com.tuapp.tabatatrainer.util.laps.CadenceSource
 import com.tuapp.tabatatrainer.util.laps.CadenceSlotMode
 import com.tuapp.tabatatrainer.util.laps.DualSlotSamples
+import com.tuapp.tabatatrainer.util.laps.GaitKind
 import com.tuapp.tabatatrainer.util.laps.KmAlert
 import com.tuapp.tabatatrainer.util.laps.KmAlertGate
 import com.tuapp.tabatatrainer.util.laps.LapBlockMetrics
@@ -123,7 +124,8 @@ data class LapData(
     val elevationGain: Float? = null,
     val cadenceSource: CadenceSource = CadenceSource.NONE,
     val startTimestamp: Long = 0L,
-    val timestamp: Long = System.currentTimeMillis()   // fin de la vuelta (reloj de pared)
+    val timestamp: Long = System.currentTimeMillis(),  // fin de la vuelta (reloj de pared)
+    val label: GaitKind? = null           // actividad, solo en las vueltas ACTIVITY (spec 010, RF-6.3)
 ) {
     val isAutoLap: Boolean get() = type == LapType.AUTO
 }
@@ -145,7 +147,8 @@ fun LapData.toEntity(sessionId: String) = LapEntity(
     type = type.name,
     typeNumber = typeNumber,
     steps = steps,
-    cadenceSource = cadenceSource.name
+    cadenceSource = cadenceSource.name,
+    label = label?.name
 )
 
 // Punto simplificado para el mapa (más ligero que GpsPointEntity)

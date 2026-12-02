@@ -215,4 +215,73 @@ class LapBookTest {
         assertEquals(250f, manual.distanceMeters, 0.01f)
         assertEquals(listOf(1, 2, 3, 4), book.laps.map { it.order })
     }
+
+    // --- Spec 010, RF-6.2: serie ACTIVITY ---
+
+    private fun activity(kind: GaitKind, startSec: Int, endSec: Int, startM: Float, endM: Float) = ActivityLap(
+        kind = kind, startSec = startSec, endSec = endSec, startM = startM, endM = endM,
+        startWallMs = t0 + startSec * 1000L, endWallMs = t0 + endSec * 1000L,
+        avgHr = null, maxHr = null, avgBikeCadence = null, maxSpeedKmh = 0f,
+        steps = null, elevationGainM = null, cadenceSource = CadenceSource.NONE
+    )
+
+    @Test
+    fun activity_series_has_own_numbering_and_keeps_the_lap_times() {
+        val book = book()
+        book.addAuto(AutoLapCrossing(1, 300.0), t0 + 300_000)
+        val walk = book.addActivity(activity(GaitKind.WALK, 0, 122, 0f, 170f))
+        book.addManual(200, 600f, t0 + 200_000)
+        val run = book.addActivity(activity(GaitKind.RUN, 122, 400, 170f, 1300f))
+
+        assertEquals(listOf(1, 2, 3, 4), book.laps.map { it.order })
+        assertEquals(
+            listOf(LapType.AUTO, LapType.ACTIVITY, LapType.MANUAL, LapType.ACTIVITY),
+            book.laps.map { it.type }
+        )
+        assertEquals(listOf(1, 1, 1, 2), book.laps.map { it.typeNumber })
+        assertEquals(2, book.activityCount)
+        assertEquals(1, book.autoCount)
+        assertEquals(1, book.manualCount)
+
+        assertEquals(0 to 122, walk.startSeconds to walk.endSeconds)
+        assertEquals(170f, walk.distanceMeters, 0f)
+        assertEquals(t0 + 122_000L, walk.endWallMs)
+        assertEquals(walk.endSeconds, run.startSeconds)
+        assertEquals(1130f, run.distanceMeters, 0.01f)
+    }
+
+    @Test
+    fun activity_laps_do_not_move_auto_or_manual_windows() {
+        fun ride(withActivity: Boolean): LapBook {
+            val book = book()
+            val tracker = AutoLapTracker()
+            for (t in 1..1200) {
+                val meters = t * 1000f / 330
+                tracker.onSample(t.toDouble(), meters).forEach { book.addAuto(it, t0 + t * 1000L) }
+                if (t == 500) book.addManual(t, meters, t0 + t * 1000L)
+                if (withActivity && t % 150 == 0) book.addActivity(activity(GaitKind.RUN, t - 150, t, 0f, meters))
+            }
+            return book
+        }
+        val without = ride(false)
+        val with = ride(true)
+
+        fun LapBook.series(type: LapType) = laps.filter { it.type == type }
+            .map { listOf(it.typeNumber, it.startSeconds, it.endSeconds, it.startMeters, it.endMeters, it.endWallMs) }
+        assertEquals(without.series(LapType.AUTO), with.series(LapType.AUTO))
+        assertEquals(without.series(LapType.MANUAL), with.series(LapType.MANUAL))
+        assertEquals(without.currentAutoStartSeconds, with.currentAutoStartSeconds)
+        assertEquals(without.currentManualStartSeconds, with.currentManualStartSeconds)
+        assertEquals(8, with.activityCount)
+        assertEquals(0, without.activityCount)
+    }
+
+    @Test
+    fun reset_clears_the_activity_series_too() {
+        val book = book()
+        book.addActivity(activity(GaitKind.WALK, 0, 60, 0f, 80f))
+        book.reset(t0)
+        assertEquals(0, book.activityCount)
+        assertEquals(1, book.addActivity(activity(GaitKind.STOPPED, 0, 15, 0f, 0f)).typeNumber)
+    }
 }

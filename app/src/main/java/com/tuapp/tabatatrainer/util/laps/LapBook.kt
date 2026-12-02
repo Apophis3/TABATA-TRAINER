@@ -1,7 +1,10 @@
 package com.tuapp.tabatatrainer.util.laps
 
-/** Tipo de vuelta: AUTO = cada 1000 m exactos; MANUAL = la marca el usuario con el botón */
-enum class LapType { AUTO, MANUAL }
+/**
+ * Tipo de vuelta: AUTO = cada 1000 m exactos; MANUAL = la marca el usuario con el botón;
+ * ACTIVITY = cambio de actividad andar / correr / parado (spec 010, R6)
+ */
+enum class LapType { AUTO, MANUAL, ACTIVITY }
 
 /** Origen de la cadencia de una vuelta (se persiste como texto en `lap_records.cadenceSource`) */
 enum class CadenceSource { PEDOMETER, BIKE_SENSOR, NONE }
@@ -27,11 +30,12 @@ data class LapRecord(
 }
 
 /**
- * Libro de vueltas de una sesión: dos series independientes.
+ * Libro de vueltas de una sesión: tres series independientes.
  *
  * - AUTO: cada km exacto ([AutoLapCrossing]); su ventana arranca donde terminó la anterior.
  * - MANUAL: cada pulsación acepta un intervalo contiguo con la anterior manual (o con el inicio de la ruta).
  *   Las manuales NO alteran las AUTO ni al revés; cada serie tiene su propia numeración.
+ * - ACTIVITY (spec 010, RF-6.2): las da ya cerradas [ActivityLapTracker]; el libro solo las numera.
  * - Una manual demasiado corta ([LapGuard]) se rechaza y NO mueve la ventana: el tiempo sigue contando
  *   para la siguiente pulsación.
  * - Sin Android y sin reloj: tiempo, distancia y reloj de pared entran por parámetro.
@@ -58,6 +62,7 @@ class LapBook {
 
     val autoCount: Int get() = _laps.count { it.type == LapType.AUTO }
     val manualCount: Int get() = _laps.count { it.type == LapType.MANUAL }
+    val activityCount: Int get() = _laps.count { it.type == LapType.ACTIVITY }
 
     /** Última vuelta manual registrada (con su distancia y tiempo reales), o null si no hay ninguna */
     val lastManual: LapRecord? get() = _laps.lastOrNull { it.type == LapType.MANUAL }
@@ -162,5 +167,25 @@ class LapBook {
         manualStartMeters = lap.endMeters
         manualStartWallMs = nowWallMs
         return lap
+    }
+
+    /**
+     * Spec 010, RF-6.2: añade una vuelta de actividad ya fija, con su propia numeración y el orden global de
+     * siempre. No mueve las ventanas AUTO ni MANUAL.
+     */
+    fun addActivity(lap: ActivityLap): LapRecord {
+        val record = LapRecord(
+            order = _laps.size + 1,
+            type = LapType.ACTIVITY,
+            typeNumber = activityCount + 1,
+            startSeconds = lap.startSec,
+            endSeconds = lap.endSec,
+            startMeters = lap.startM,
+            endMeters = lap.endM,
+            startWallMs = lap.startWallMs,
+            endWallMs = lap.endWallMs
+        )
+        _laps += record
+        return record
     }
 }

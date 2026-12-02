@@ -34,12 +34,18 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   velocidad»).
 
 ### Fase B — en directo (diseño en `plan.md` §5, 2026-12-02; D1 = avisa al confirmarse, D2 = pastilla en Ruta)
-- [ ] T-06 **Lógica de la serie ACTIVITY (sin Android).** `ActivityLapTracker` (§5.2), `GaitSegmenter.currentStartSec`,
+- [x] T-06 *(Validada 2026-12-02: `./gradlew test` **472/472** leído del XML, 0 fallos (454 + 18:
+  `ActivityLapTrackerTest` 14, `LapBookTest` +3, `LapMigrationTest` +1). **Aclarado en `plan.md` §5.1:** «C ya dura su
+  mínimo» se mide hasta el primer cambio sin confirmar, por el corte retroactivo; `GaitSegmenter` da también
+  `pendingChangeSec`. Comprobado antes con un port en Python: 0 diferencias con `segment` en 1500 salidas aleatorias,
+  y 859 sin esa regla. `LapData` vive en `FreeRideService.kt`, pero solo se tocó la data class y `toEntity`, no el
+  servicio.)* **Lógica de la serie ACTIVITY (sin Android).** `ActivityLapTracker` (§5.2), `GaitSegmenter.currentStartSec`,
   `LapType.ACTIVITY` + `LapBook.addActivity` y `LapData.label`/`toEntity` (§5.3). Tests: `ActivityLapTrackerTest`
   (directo = `GaitSegmenter.segment` en series aleatorias, cuándo queda fija una vuelta, tramo corto que se une,
   `finish` y ≥ 5 s, métricas por tramo) y `LapBookTest` (la serie nueva no mueve AUTO ni MANUAL).
-- [ ] T-07 **Integración y avisos.** `ActivityLapSettings`/`ActivityLapToggle` (§5.4), `FreeRideService` (§5.5),
-  vibración y aviso (§5.6), lista, tabla y exportación (§5.7). Tests: `LapRowFormatterTest`, `LapTableModelTest` y
+- [ ] T-07 **Integración y avisos.** `ActivityLapSettings`/`ActivityLapToggle` (§5.4), `FreeRideService` (§5.5,
+  incluida la regla de bici RF-6.8), vibración y aviso (§5.6), lista, tabla y exportación (§5.7). Tests: `LapRowFormatterTest`, `LapTableModelTest` y
   `LapExportTest` con la serie nueva.
 - [ ] T-08 **Prueba del usuario (fase B).** La misma salida con el ajuste en Normal. Evidencia: capturas de la lista
-  de vueltas en vivo, Logcat de los cortes y comprobar que las vueltas AUTO y MANUAL no cambian.
+  de vueltas en vivo, Logcat de los cortes y comprobar que las vueltas AUTO y MANUAL no cambian. Además, una sesión
+  corta de spinning con el ajuste encendido: no debe salir ninguna vuelta de actividad (RF-6.8).
