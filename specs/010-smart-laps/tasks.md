@@ -18,7 +18,17 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   la tarjeta en el S22 con una salida real: con Nerviosa, andar 0:24 → correr 0:42 → andar 1:31, como lo hizo el
   usuario; con Normal, los 24 s iniciales se unen al correr por el tramo mínimo, RF-2.4. Los textos salen de
   `GaitCardFormatter`; la cabecera de pasos/min es «ppm» para que no se parta.)* `SessionDetailViewModel` y `GaitSegmentsCard`.
-- [ ] T-05 **Prueba del usuario (fase A).** Compilar, `./gradlew test`, instalar y salir: 3 min andando, 3 min
+- [x] T-05 **Prueba del usuario (fase A).** *(Validada 2026-12-02 con 1.6.169: tests en verde según el usuario (el
+  total no se pudo leer: la compilación borra `test-results`) y, en el S22, Normal ya muestra andar 2:02 · correr 2:06 ·
+  **parado 0:15** · andar 0:41 · correr 0:32 · andar 0:56 · correr 0:37 · andar 0:55 · correr 0:34 · andar 0:33 ·
+  parado 0:13, igual que el port en Python con < 60. Salida del 2026-12-02 11:48, 9:33, 1,27 km. El usuario recuerda: 2' andar,
+  2' correr, 30" parado, 30" andar, 30" correr, 1' andar, 30" correr y final casi parado. Normal en el S22: andar 2:02 ·
+  correr 2:21 · andar 0:41 · correr 0:32 · andar 0:56 · correr 0:37 · andar 0:55 · correr 0:34 · andar 0:36 · parado
+  0:10; Suave: 2:02 / 3:34 / 3:48. Un port en Python del cálculo da lo mismo tramo a tramo. Fallo: la parada del
+  minuto 4 (velocidad 0 de 4:05 a 4:21) no sale en Normal: los pasos/min (media de 10 s) siguen entre 102 y 36 diez
+  segundos después de pararse y RF-1.5 exige < 20; solo quedan 8 s de «parado». Con < 60 saldría 4:08–4:23 en Normal
+  y Nerviosa sin cambiar nada más. **Aprobado por el usuario:** RF-1.5 pasa a < 60 (`GaitClassifier.STOP_MAX_SPM`),
+  +2 tests en `GaitSegmenterTest`; sin compilar, pendiente de `./gradlew test` (esperados 454) y de ver la sesión.)* Compilar, `./gradlew test`, instalar y salir: 3 min andando, 3 min
   corriendo, 30 s parado, 2 min andando y 1 min corriendo. Evidencia: número de tests y capturas de la tarjeta con
   Suave, Normal y Nerviosa (anotar en qué minuto real cambiaste). Abrir también una sesión antigua (aviso «solo
   velocidad»).

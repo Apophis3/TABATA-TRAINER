@@ -56,6 +56,29 @@ class GaitSegmenterTest {
     }
 
     @Test
+    fun stopped_below_walking_cadence_while_the_step_average_is_still_falling() {
+        // RF-1.5 (cambio de la T-05): sin velocidad, menos de 60 pasos/min ya es parado
+        assertEquals(STOPPED, GaitClassifier.classify(GaitSample(0, 0f, 0f, 54), WALK))
+        assertEquals(STOPPED, GaitClassifier.classify(GaitSample(0, 0f, 1.4f, 59), WALK))
+        assertEquals(WALK, GaitClassifier.classify(GaitSample(0, 0f, 0f, 60), WALK))
+        // Con velocidad de andar, pocos pasos no es parado
+        assertEquals(WALK, GaitClassifier.classify(GaitSample(0, 0f, 4f, 40), WALK))
+    }
+
+    @Test
+    fun stop_is_found_although_the_step_average_lags_after_stopping() {
+        // Como en la salida del 2026-12-02: al pararse, la media de 10 s baja 102 → 84 → 66 → 54 → 42 → 36 sin llegar
+        // a 0. Con el umbral de 20 no salía ninguna parada en Normal.
+        val track = Track().walk(60)
+        listOf(102, 84, 66, 54, 42).forEach { track.add(1, 0f, it) }
+        track.add(10, 0f, 36).walk(60)
+        val segments = GaitSegmenter.segment(track.samples, GaitSensitivity.NORMAL)
+        assertEquals(listOf(WALK, STOPPED, WALK), kinds(segments))
+        assertEquals(63, segments[1].startSec)   // primer segundo con menos de 60 pasos/min
+        assertEquals(75, segments[1].endSec)
+    }
+
+    @Test
     fun steps_win_over_a_gps_speed_of_zero_when_walking_slowly() {
         // GpsManager da velocidad 0 por debajo de 0,7 m/s: con 100 pasos/min se está andando
         assertEquals(WALK, GaitClassifier.classify(GaitSample(0, 0f, 0f, 100), STOPPED))

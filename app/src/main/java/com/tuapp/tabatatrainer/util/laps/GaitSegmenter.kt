@@ -59,7 +59,8 @@ object GaitClassifier {
     const val RUN_MIN_SPM = 145
     const val WALK_MAX_SPM = 135
     const val WALK_MIN_SPM = 60
-    const val STOP_MAX_SPM = 20
+    /** RF-1.5: por debajo del mínimo de andar; los pasos/min (media de 10 s) tardan en bajar al pararse */
+    const val STOP_MAX_SPM = 60
     const val RUN_MIN_SPEED_WITH_STEPS = 3f
     const val RUN_MIN_SPEED_KMH = 8f
     const val WALK_MAX_SPEED_KMH = 7f

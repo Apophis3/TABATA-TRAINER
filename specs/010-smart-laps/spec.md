@@ -22,7 +22,10 @@ por cambios de velocidad cuando uno va caminando a corriendo, poder poner opcion
   sitio no es correr).
 - **RF-1.4** Sin pasos/min (sesiones antiguas, o sin podómetro): solo por velocidad GPS. Corriendo si ≥ **8 km/h**;
   Andando si entre **2** y **7 km/h**. Entre 7 y 8 se mantiene lo que había antes.
-- **RF-1.5** Parado: velocidad < **1,5 km/h** y menos de **20** pasos/min (o sin pasos).
+- **RF-1.5** Parado: velocidad < **1,5 km/h** y menos de **60** pasos/min (o sin pasos). *(Cambiado de 20 a 60 el
+  2026-12-02 tras la prueba T-05: los pasos/min son la media de 10 s y siguen entre 100 y 36 unos 10 s después de
+  pararse, así que con < 20 una parada de 17 s se quedaba en 8 s y no salía en Normal. 60 es el mínimo de andar.
+  Contrapartida: arrastrar los pies a menos de 60 pasos/min sin velocidad GPS cuenta como parado.)*
 - **RF-1.6** Un segundo que no encaja en nada (por ejemplo, 1,5–2 km/h sin pasos) mantiene lo que había antes. Si
   no hay nada antes (primer segundo), cuenta como Andando.
 - **RF-1.7** Los pasos se miran segundo a segundo: un segundo sin dato de pasos se clasifica solo por la velocidad,
