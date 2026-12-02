@@ -1,41 +1,60 @@
-# Traspaso Spec 010 — al empezar la T-02 (2026-12-02)
+# Traspaso Spec 010 — al empezar la T-06 (2026-12-02)
 
 ## Dónde estamos
-- Spec 010 (vueltas por actividad: andar ↔ correr y paradas) **aprobada por el usuario** el 2026-12-02.
-  Léanse `spec.md`, `plan.md` y `tasks.md` de esta carpeta, más `AGENTS.md` y `docs/constitution.md`.
-- Se trabaja en `main`. Último commit: `941fb44` (T-01).
-- **T-01 hecha y validada**: `util/laps/GaitSegmenter.kt` (`GaitKind`, `GaitSensitivity`, `GaitSample`,
-  `GaitSegment`, `GaitClassifier`, `GaitSegmenter` con `onSample`/`finish`/`segment`/`mergeShort`).
-  Prueba: `./gradlew test` → **421/421**, `GaitSegmenterTest` 22/22.
-- Durante la T-01 se aclararon en la spec el RF-1.6, el RF-1.7 (pasos segundo a segundo) y el RF-2.4 (las paradas usan la
-  parada mínima, no el tramo mínimo; los tramos seguidos de la misma actividad se juntan).
+- Spec 010 (vueltas por actividad: andar ↔ correr y paradas). Se trabaja en `main`. Léanse `spec.md`, `plan.md` y
+  `tasks.md` de esta carpeta, más `AGENTS.md` y `docs/constitution.md`.
+- **Fase A terminada y validada** (T-01 a T-05):
+  - T-01 `util/laps/GaitSegmenter.kt` (detector, cortes retroactivos, `mergeShort`).
+  - T-02 Room 12: `sensor_readings.stepCadence` y `lap_records.label`; `FreeRideService.saveSensorReading` guarda los
+    pasos/min.
+  - T-03 `GaitSeriesBuilder` y `GaitSummary`.
+  - T-04 tarjeta «Tramos andando / corriendo» en `SessionDetailScreen` (`GaitCardFormatter`).
+  - T-05 prueba real del usuario (salida del 2026-12-02 11:48). Tras ella, **RF-1.5 pasó de < 20 a < 60 pasos/min**
+    (`GaitClassifier.STOP_MAX_SPM = 60`): la media de 10 s del podómetro tarda ~10 s en bajar al pararse.
+- Fuera de la spec 010, en el mismo día: spec 007 R7.3 (la fila HR2 del detalle solo sale si hubo segunda persona).
+- Tests: **454** esperados tras la T-05 (el último total leído del XML fue 450).
+- **Diseño de la fase B hecho y aprobado** en `plan.md` §5. Decisiones del usuario (§5.8): **D1 = el aviso sale al
+  confirmarse el cambio**; **D2 = el ajuste va en una pastilla en la pantalla de Ruta**, junto a «Registro bruto».
 
-## Siguiente: T-02 — Guardar los pasos/min (Room 11 → 12)
-Ver `plan.md` §2 y §3 y `spec.md` R5.
-1. `data/local/Entities.kt`:
-   - `SensorReadingEntity` (tabla `sensor_readings`): añadir `val stepCadence: Int? = null`.
-   - `LapEntity` (tabla `lap_records`): añadir `val label: String? = null` (`"RUN" | "WALK" | "STOPPED"`, solo
-     para la fase B).
-   - Con valor por defecto, `WorkoutService.kt:1148` no necesita cambios.
-2. `data/local/DatabaseMigrations.kt`:
-   - Añadir `MIGRATION_11_12_STATEMENTS` (dos `ALTER TABLE … ADD COLUMN`, `INTEGER` y `TEXT`, nullable) y
-     `MIGRATION_11_12`, con el mismo patrón que la 10→11.
-   - Añadirla a `ALL_MIGRATIONS` (que `AppDatabase.kt:40` ya registra).
-   - Actualizar la cabecera de versiones.
-3. `data/local/AppDatabase.kt`: `version = 12` y el comentario. `exportSchema = false`, así que no hay carpeta de
-   esquemas que actualizar.
-4. `service/FreeRideService.kt`, en `saveSensorReading()` (~línea 1162):
-   - Añadir `stepCadence = s.stepCadenceSpm.takeIf { it > 0 }`.
-   - Salir sin guardar solo si no hay HR1, ni HR2, ni cadencia, ni pasos/min.
-   - Nada más: el ciclo de vida y el tic de 1 s no se tocan (Clave 3).
-5. Test `app/src/test/.../data/local/ActivityLapMigrationTest.kt`, con el patrón de `SessionStrideMigrationTest` y
-   `LapMigrationTest`.
-6. En `tasks.md`, dejar la T-02 como «hecha, sin compilar» y pedir al usuario `./gradlew test`.
+## Siguiente: T-06 — Lógica de la serie ACTIVITY (sin Android)
+Ver `plan.md` §5.1–§5.3 y `tasks.md`.
+1. `GaitSegmenter`: añadir solo un `currentStartSec` de solo lectura (inicio del tramo en curso). Nada más.
+2. `util/laps/ActivityLapTracker.kt` (nuevo):
+   - `ActivitySecond`, `ActivityTick(fixed, changedTo)`, `ActivityLap` y `ActivityLapTracker(sensitivity)` con
+     `onSecond` y `finish`.
+   - **Regla clave (§5.1):** la vuelta del tramo anterior L queda fija cuando el tramo en curso C es de otra actividad
+     y ya dura `minDurationFor(C.kind)`. Es `mergeShort` hecho sobre la marcha: tramo corto inicial pegado al primero,
+     corto que se une a L y tramos de la misma actividad que se funden.
+   - `changedTo` = el cambio confirmado por el `GaitSegmenter` ese segundo (D1 = a).
+   - Métricas por vuelta sobre los `ActivitySecond` guardados desde el inicio de L. Al fijar L se borran.
+   - `finish` sigue las reglas de `GaitSegmenter.segment` y descarta una vuelta final de menos de 5 s (RF-6.6).
+3. `LapBook`: `LapType.ACTIVITY`, `activityCount`, `addActivity(lap)`, sin tocar AUTO ni MANUAL.
+4. `LapData.label: GaitKind? = null` y `toEntity` → `label = label?.name`. Room no cambia.
+5. Tests:
+   - `ActivityLapTrackerTest`. El más importante: en series aleatorias (como el test aleatorio de `GaitSegmenterTest`),
+     las vueltas de `onSecond`+`finish` deben ser **iguales** a `GaitSegmenter.segment`. Además: cuándo queda fija,
+     tramo corto unido, `finish` y la regla de ≥ 5 s, y métricas.
+   - `LapBookTest` con la serie nueva.
+   - Ojo: `LapType` gana un valor. Revisar los `when` y los `if (type == AUTO) … else …` que tratan todo lo que no es
+     AUTO como MANUAL (`LapRowFormatter`, `LapExportRows.typeOf`, …). En la T-06 solo lo que no compile o rompa
+     tests; el resto es de la T-07.
+6. En `tasks.md`, dejar la T-06 como «hecha, sin compilar» y pedir al usuario `./gradlew test`.
+- **No tocar `FreeRideService` en la T-06** (es la T-07, con el análisis de impacto de §5.5).
 
 ## Reglas que el usuario ya ha dejado claras
+- **Este hilo ES el hilo nuevo:** no abrir otra sesión ni subagentes para la tarea, trabajar aquí.
 - El agente **nunca** ejecuta Gradle ni `adb install`: los bloquea un hook. Se pide al usuario.
-- El usuario no sabe sacar el número de tests. Cuando diga que ha pasado los tests, léelo tú mismo de
+- El usuario no sabe sacar el número de tests. Hay que leerlo de
   `app/build/test-results/testDebugUnitTest/TEST-*.xml`, sumando `tests`, `failures` y `errors` de cada `<testsuite>`.
-- Una tarea cada vez: al acabar la T-02 no se empieza la T-03 sin permiso.
-- No meter en ningún commit `gradle/gradle-daemon-jvm.properties` ni `ver test.txt` (son del usuario).
-- Commit solo cuando el usuario lo apruebe, en `main` y con un mensaje en español como los anteriores.
+  **Al compilar e instalar desde Android Studio se borra esa carpeta:** leerla justo después de `./gradlew test`, o
+  pedir al usuario que avise antes de compilar.
+- El S22 Ultra suele estar conectado por USB. Se puede usar `adb` en modo lectura: `adb exec-out screencap -p`,
+  `uiautomator dump` para leer textos, `run-as com.tuapp.tabatatrainer cat databases/tabata_trainer_db*` para copiar
+  la base de datos, y taps para navegar. Ruta de adb: `$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe`; en Git Bash,
+  `export MSYS_NO_PATHCONV=1`.
+- `specs/010-smart-laps/herramientas/gait_port.py`: port 1:1 en Python del cálculo de la fase A. Sirve para comparar
+  una sesión real copiada del móvil con lo que pinta la app (`python -I gait_port.py <ruta a tabata_trainer_db>`).
+- Una tarea cada vez: al acabar la T-06 no se empieza la T-07 sin permiso.
+- No meter en ningún commit `gradle/gradle-daemon-jvm.properties` ni `ver test.txt`, que son del usuario.
+  `version.properties` lo sube la compilación y se puede commitear con la versión probada.
+- Commit solo cuando el usuario lo pida, en `main` y con un mensaje en español como los anteriores.

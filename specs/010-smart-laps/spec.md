@@ -82,7 +82,9 @@ por cambios de velocidad cuando uno va caminando a corriendo, poder poner opcion
   propia numeración. No altera las vueltas AUTO ni MANUAL, ni al revés.
 - **RF-6.3** Cada vuelta de actividad guarda su actividad (Corriendo / Andando / Parado) y las mismas métricas que una
   vuelta AUTO (tiempo, distancia, velocidad media y máxima, pulso, cadencia, pasos, desnivel).
-- **RF-6.4** Al confirmarse un cambio, el móvil vibra con un patrón propio de cada actividad (distinto del de km y
+- **RF-6.4** *(Aclarado 2026-12-02, D1 de `plan.md` §5.8: el aviso sale al confirmarse el cambio; la vuelta aparece en
+  la lista cuando queda fija, al durar el tramo nuevo su mínimo. Si ese tramo acaba siendo corto, no hay vuelta
+  aunque haya avisado.)* Al confirmarse un cambio, el móvil vibra con un patrón propio de cada actividad (distinto del de km y
   del de vuelta manual) y aparece arriba un aviso «🏃 Corriendo» / «🚶 Andando» / «⏸ Parado» (~1,5 s).
 - **RF-6.5** Con la misma sensibilidad, los tramos en directo coinciden con los que da la fase A sobre esa misma
   salida (salvo el redondeo a segundos).

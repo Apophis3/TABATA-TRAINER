@@ -33,9 +33,13 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   Suave, Normal y Nerviosa (anotar en qué minuto real cambiaste). Abrir también una sesión antigua (aviso «solo
   velocidad»).
 
-### Fase B — en directo (se detalla en `plan.md` §5 antes de empezar)
-- [ ] T-06 **Serie ACTIVITY.** `LapType.ACTIVITY` en `LapBook` e integración en `FreeRideService`. Tests: `LapBookTest`.
-- [ ] T-07 **Ajuste y avisos.** `ActivityLapSettings`/`ActivityLapToggle`, vibración y aviso, lista de vueltas,
-  detalle y exportaciones. Tests: `LapExportTest` y `LapTableModelTest` con la serie nueva.
+### Fase B — en directo (diseño en `plan.md` §5, 2026-12-02; D1 = avisa al confirmarse, D2 = pastilla en Ruta)
+- [ ] T-06 **Lógica de la serie ACTIVITY (sin Android).** `ActivityLapTracker` (§5.2), `GaitSegmenter.currentStartSec`,
+  `LapType.ACTIVITY` + `LapBook.addActivity` y `LapData.label`/`toEntity` (§5.3). Tests: `ActivityLapTrackerTest`
+  (directo = `GaitSegmenter.segment` en series aleatorias, cuándo queda fija una vuelta, tramo corto que se une,
+  `finish` y ≥ 5 s, métricas por tramo) y `LapBookTest` (la serie nueva no mueve AUTO ni MANUAL).
+- [ ] T-07 **Integración y avisos.** `ActivityLapSettings`/`ActivityLapToggle` (§5.4), `FreeRideService` (§5.5),
+  vibración y aviso (§5.6), lista, tabla y exportación (§5.7). Tests: `LapRowFormatterTest`, `LapTableModelTest` y
+  `LapExportTest` con la serie nueva.
 - [ ] T-08 **Prueba del usuario (fase B).** La misma salida con el ajuste en Normal. Evidencia: capturas de la lista
   de vueltas en vivo, Logcat de los cortes y comprobar que las vueltas AUTO y MANUAL no cambian.

@@ -59,20 +59,96 @@ Estado: **borrador, pendiente de aprobación del usuario** (junto con `spec.md`)
   sensibilidad, el resumen y las filas de RF-4.3 y RF-4.4, y el aviso de RF-4.5. Formatos de tiempo y ritmo
   reutilizando `PaceCalculator` y `LapRowFormatter` donde encajen.
 
-## 5. Fase B — en directo (R6). Se diseña en detalle al llegar, con análisis de impacto (Clave 3)
-- `LapType.ACTIVITY` en `LapBook` con su propia serie (`activityCount`) y `addActivity(segment, label, endWallMs)`.
-  No toca las series AUTO y MANUAL.
-- `ActivityLapSettings` (preferencias, mismo patrón que `RawLogSettings`) y el selector compacto
-  `ActivityLapToggle`, junto a `RawLogToggle` en `FreeRideScreen` (solo antes de Iniciar).
-- `FreeRideService`:
-  - En `startRide` lee el ajuste (si es Apagado, no se crea el detector).
-  - En el tic de 1 s, después de `updateSteps`, construye un `GaitSample` y llama a `onSample`.
-  - Métricas por tramo con `DualSlotSamples` y `LapBlockMetrics`, como el AUTO.
-  - Vibración por actividad y `activityEvents: SharedFlow` para el aviso.
-  - En `stopRide`, `finish()` con la regla de ≥ 5 s.
-  - Sin cambios en el ciclo de vida.
-- `LapData`/`toEntity` llevan `label`. Revisar `LapTableModel`, `SessionLapSummaryModel`, `LapExportRows` y
-  `LapRowFormatter` para la serie nueva.
+## 5. Fase B — en directo (R6). Diseño del 2026-12-02 (tras validar la fase A)
+
+### 5.1 El problema: cuándo queda fija una vuelta
+Los cortes son retroactivos (RF-2.2) y un tramo corto se une al anterior (RF-2.4). En directo, el tramo que acaba de
+confirmarse puede quedar corto y acabar unido al anterior, y dos tramos de la misma actividad que quedan juntos se
+funden. Si la vuelta anterior se guardase en el momento del corte, a veces habría que deshacerla, y RF-6.5 (directo =
+detalle) no se cumpliría.
+
+**Regla:** la vuelta del tramo anterior (L) queda **fija** cuando el tramo en curso (C) es de otra actividad y ya dura
+su mínimo (`minDurationFor(C)`: 30 s en Normal, 10 s si C es parada). A partir de ahí nada de lo que pase después puede
+cambiar L: C ya no es corto, y es de otra actividad, así que no se funde con L. Es la misma cuenta que
+`GaitSegmenter.mergeShort`, hecha sobre la marcha. Por eso la vuelta se guarda con su inicio y su fin reales (los del
+corte retroactivo), aunque aparezca en la lista `minDurationFor(C)` segundos después del cambio.
+
+Ejemplo en Normal: corres desde 2:02 → el cambio se confirma a 2:16 (ventana de 15 s con el 80 % corriendo) → la
+vuelta «Andando 0:00–2:02» queda fija a 2:32.
+
+### 5.2 `util/laps/ActivityLapTracker` (Kotlin puro, nuevo)
+- `ActivitySecond(tSec, wallMs, distanceM, speedKmh, spm?, hr1?, hr2?, bikeCadence1?, bikeCadence2?, steps?,
+  elevationGainM?)`: una por segundo, con los contadores acumulados. Da el `GaitSample` del detector.
+- `ActivityLapTracker(sensitivity)`:
+  - `onSecond(s): ActivityTick`, con `fixed: List<ActivityLap>` (vueltas que quedan fijas este segundo, casi siempre
+    vacío) y `changedTo: GaitKind?` (cambio que se confirma este segundo, para el aviso, ver 5.6).
+  - `finish(endSec, endWallMs, endDistanceM): List<ActivityLap>`: cierra con las mismas reglas que
+    `GaitSegmenter.segment` (RF-2.6) y descarta una vuelta final de menos de 5 s (RF-6.6).
+  - Por dentro: un `GaitSegmenter` (tramos en bruto), la unión de cortos sobre la marcha (L, C y el «tramo corto
+    inicial» que se pega al primero) y los `ActivitySecond` desde el inicio de L. Al fijar L, se calculan sus métricas
+    sobre esos segundos y se borran: la memoria no pasa de la duración de L + C (1 h ≈ 3600 filas pequeñas).
+  - `GaitSegmenter` gana un `currentStartSec` de solo lectura para saber cuánto dura C. No cambia nada más.
+- `ActivityLap(kind, startSec, endSec, startM, endM, startWallMs, endWallMs, avgHr, maxHr, avgBikeCadence,
+  maxSpeedKmh, steps?, elevationGainM?, cadenceSource)`: las mismas métricas que una AUTO (RF-6.3). Pulso y cadencia:
+  HR1/C1 si los hay, si no HR2/C2, como `DualSlotSamples.primaryAvg`. Pasos y desnivel: diferencia de contadores, como
+  `LapBlockMetrics`.
+
+### 5.3 `LapBook` y `LapData`
+- `LapType.ACTIVITY` y `LapBook.addActivity(lap: ActivityLap): LapRecord`, con numeración propia (`activityCount`) y
+  el orden global de siempre. No toca las ventanas AUTO ni MANUAL (RF-6.2).
+- `LapData.label: GaitKind? = null`; `toEntity` guarda `label = label?.name` en `lap_records.label` (Room 12, ya hecha
+  en la T-02). Sin cambios en Room.
+
+### 5.4 Ajuste «Vueltas por actividad» (RF-6.1)
+- `ActivityLapSettings` (`@Singleton`, preferencias `activity_laps`, igual que `RawLogSettings`): `OFF | SOFT | NORMAL |
+  TWITCHY`, por defecto `OFF`.
+- `ActivityLapToggle(compact)`: una pastilla junto a `RawLogToggle` en `FreeRideScreen` (vertical y horizontal), solo
+  con la ruta sin iniciar. Al tocarla pasa por Apagado → Suave → Normal → Nerviosa.
+- Va aquí (D2 = a, ver 5.8). Se moverá al apartado «Vueltas» cuando exista (visión completa en `spec.md`).
+
+### 5.5 `FreeRideService`: cambios y análisis de impacto (Clave 3)
+| Punto | Cambio | Riesgo y cómo se evita |
+|---|---|---|
+| Campos | `activityTracker: ActivityLapTracker?` y `_activityEvents: MutableSharedFlow<GaitKind>(extraBufferCapacity = 4)` | null = Apagado: con el ajuste apagado no se ejecuta nada nuevo |
+| `startRide` | Lee `ActivityLapSettings` (inyectado con Hilt, como `RawLogSettings` en `RawSessionLogger`) y crea el tracker después de `lapBook.reset` | Cambiar el ajuste con la ruta en marcha no afecta a esa ruta (RF-6.1) |
+| Tic de 1 s (`startTimer`) | Después de `updateSteps` y `updateBarometerGain`, construye el `ActivitySecond` con `_stats`, `currentHr1/2` frescos (< `HR_STALE_MS`) y `currentCounters()`, y llama a `onSecond` | Mismo bucle y mismo hilo que hoy; acceso con `synchronized(tracker)`, como `strideSpeedBins`, porque `stopRide` llega desde el hilo principal |
+| Vuelta fija | `lapBook.addActivity` → `LapData` con `label` → `_laps.update { it + lap }` → `lapsCount` | Igual que `addAutoLap`; no toca `manualLapsCount` ni `currentLap*` |
+| Pausa / reanudar | Ninguno: en pausa no hay tic y no llegan segundos (RF-2.5) | — |
+| `stopRide` → `closePartialLaps` | `tracker.finish(...)` con el fin de la pausa si se para en pausa; añade las vueltas sin vibrar ni avisar (RF-6.6) | Se llama después de `timerJob.cancel()`, como los tramos finales AUTO/MANUAL |
+| `resetToIdle` | `activityTracker = null` | Sin fugas: el tracker solo vive mientras dura la ruta |
+| No cambia | `onStartCommand`, `onDestroy`, `onTaskRemoved`, notificación, binder, sensores, GPS, series AUTO y MANUAL, aviso de km, `saveSensorReading` | — |
+
+`NavGraph.kt` no se toca. `WorkoutService` no se toca.
+
+### 5.6 Aviso (RF-6.4)
+- Vibración propia, distinta de la del km (200-100-200 ms) y de la manual (80 ms): Corriendo = 3 cortas (70 ms), Andando =
+  1 larga (400 ms), Parado = 2 largas (300-150-300 ms). Sin sonido.
+- `activityEvents` → `FreeRideScreen` pinta arriba «🏃 Corriendo» / «🚶 Andando» / «⏸ Parado» durante ~1,5 s (igual
+  que el aviso de vuelta manual).
+- Avisa **al confirmarse el cambio** (D1 = a, ver 5.8): `ActivityTick.changedTo`. La vuelta aparece en la lista cuando
+  queda fija (5.1).
+
+### 5.7 Listas y exportación (RF-6.7)
+- `LapRowFormatter`: estilo propio para ACTIVITY (color con contraste comprobado por `contrastRatio`) y etiqueta con
+  icono y número de su serie («🏃2», «🚶3», «⏸1»).
+- `LapTableModel` (tabla de la ventana 4) y `LapHistoryList`: la serie nueva sale con su estilo. `LapExportRows`:
+  tipo «Actividad · Corriendo», etc.
+- No cambian: `CurrentLapModel` y `SessionLapSummaryModel`, que solo miran las manuales. En el detalle, la tarjeta
+  «Tramos andando / corriendo» (fase A) ya enseña los mismos tramos (RF-6.5).
+
+### 5.8 Decisiones del usuario (2026-12-02): **D1 = (a)** avisa al confirmarse; **D2 = (a)** pastilla en Ruta
+- **D1 — Cuándo avisa.** (a) Al confirmarse el cambio (15 s en Normal, 8 s en Nerviosa, 10 s en una parada Normal). Es rápido, pero si el
+  tramo nuevo acaba siendo demasiado corto, la vuelta no se crea aunque haya avisado. (b) Cuando la vuelta queda fija
+  (30 s en Normal, 15 s en Nerviosa, 10 s en una parada Normal). Nunca avisa en falso, pero en series de 30 s avisa casi
+  al acabarlas. *Recomendado: (a).*
+- **D2 — Dónde va el ajuste.** (a) Pastilla en la pantalla de Ruta, ya (5.4). (b) Un apartado «Vueltas» en los ajustes
+  de cada actividad, como en la visión completa. Pero la app aún no tiene perfiles de actividad (correr, bici,
+  montaña): eso es otra spec y retrasaría la fase B. *Recomendado: (a), y moverlo cuando exista el apartado «Vueltas».*
+
+### 5.9 Diferencias aceptadas entre directo y detalle (RF-6.5)
+En directo los segundos son los del cronómetro y los datos, los de `_stats`. En el detalle salen de los puntos GPS
+interpolados y de las lecturas de Room. Coinciden salvo el redondeo y los huecos de GPS de más de 10 s, que el detalle
+no cuenta y el directo sí.
 
 ## 6. Riesgos
 - **Umbrales personales:** 145/135 pasos/min son valores típicos, no los del usuario. La fase A sirve para
