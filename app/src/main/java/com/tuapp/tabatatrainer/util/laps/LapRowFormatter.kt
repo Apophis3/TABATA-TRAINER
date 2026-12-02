@@ -15,8 +15,8 @@ data class LapRowStyle(
 
 /** Fila lista para pintar: `etiqueta+nº · distancia · tiempo · ritmo` (R6) */
 data class LapRowModel(
-    val tag: String,          // "A" | "M"
-    val label: String,        // "A3", "M2" (etiqueta + número dentro de su serie)
+    val tag: String,          // "A" | "M" | "🏃" / "🚶" / "⏸" (spec 010, actividad)
+    val label: String,        // "A3", "M2", "🏃2" (etiqueta + número dentro de su serie)
     val distanceKm: String,   // "1.00"
     val time: String,         // "05:30" | "1:02:03"
     val pace: String,         // "5:30" | "--"
@@ -28,33 +28,54 @@ data class LapRowModel(
  *
  * - AUTO: tenue, color secundario, peso normal, etiqueta "A".
  * - MANUAL: negrita, color de acento, etiqueta "M", bandera y fondo tintado.
+ * - ACTIVITY (spec 010, RF-6.7): color propio (cian), peso normal, fondo tintado y, como etiqueta, el icono de su
+ *   actividad ("🏃2", "🚶3", "⏸1").
  * - Ritmo = tiempo de ESA vuelta / distancia de ESA vuelta; distancia 0 → "--" (nunca "0:00").
  */
 object LapRowFormatter {
 
-    /** Contra el fondo más claro de la pantalla (CoolGray 0xFF36454F) ambos colores superan 4.5:1 */
+    /** Contra el fondo más claro de la pantalla (CoolGray 0xFF36454F) los tres colores superan 4.5:1 */
     const val AUTO_COLOR = 0xFFB0BEC5L
     const val MANUAL_COLOR = 0xFFFFB74DL
     const val MANUAL_ROW_BACKGROUND = 0x1FFFB74DL
+    const val ACTIVITY_COLOR = 0xFF80DEEAL
+    const val ACTIVITY_ROW_BACKGROUND = 0x1F80DEEAL
+
+    /** Etiqueta de una vuelta ACTIVITY sin actividad guardada (fila corrupta o de una versión futura) */
+    const val ACTIVITY_UNKNOWN_TAG = "Ac"
 
     /** Por encima de 60:00 /km la vuelta es en la práctica "parado": se muestra "--" */
     const val MAX_LAP_PACE_SEC_PER_KM = 3600
 
     val AUTO_STYLE = LapRowStyle(bold = false, textColorArgb = AUTO_COLOR, rowBackgroundArgb = 0x00000000L, showFlag = false)
     val MANUAL_STYLE = LapRowStyle(bold = true, textColorArgb = MANUAL_COLOR, rowBackgroundArgb = MANUAL_ROW_BACKGROUND, showFlag = true)
+    val ACTIVITY_STYLE = LapRowStyle(bold = false, textColorArgb = ACTIVITY_COLOR, rowBackgroundArgb = ACTIVITY_ROW_BACKGROUND, showFlag = false)
 
-    fun styleOf(type: LapType): LapRowStyle = if (type == LapType.AUTO) AUTO_STYLE else MANUAL_STYLE
+    fun styleOf(type: LapType): LapRowStyle = when (type) {
+        LapType.AUTO -> AUTO_STYLE
+        LapType.MANUAL -> MANUAL_STYLE
+        LapType.ACTIVITY -> ACTIVITY_STYLE
+    }
 
-    fun tagOf(type: LapType): String = if (type == LapType.AUTO) "A" else "M"
+    /** [kind] solo cuenta en las ACTIVITY: su icono es la etiqueta */
+    fun tagOf(type: LapType, kind: GaitKind? = null): String = when (type) {
+        LapType.AUTO -> "A"
+        LapType.MANUAL -> "M"
+        LapType.ACTIVITY -> kind?.let { GaitCardFormatter.icon(it) } ?: ACTIVITY_UNKNOWN_TAG
+    }
+
+    /** Spec 010, RF-6.4: texto del aviso al confirmarse un cambio de actividad («🏃 Corriendo») */
+    fun activityBanner(kind: GaitKind): String = "${GaitCardFormatter.icon(kind)} ${GaitCardFormatter.name(kind)}"
 
     fun format(
         type: LapType,
         typeNumber: Int,
         distanceMeters: Float,
         durationSeconds: Int,
-        locale: Locale = Locale.getDefault()
+        locale: Locale = Locale.getDefault(),
+        kind: GaitKind? = null
     ): LapRowModel {
-        val tag = tagOf(type)
+        val tag = tagOf(type, kind)
         val paceSec = PaceCalculator.secPerKm(durationSeconds, distanceMeters)
             ?.takeIf { it <= MAX_LAP_PACE_SEC_PER_KM }
         return LapRowModel(

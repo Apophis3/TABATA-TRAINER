@@ -20,7 +20,8 @@ class LapTableModelTest {
         steps: Int? = 940,
         elevation: Float? = 8f,
         source: CadenceSource = CadenceSource.PEDOMETER,
-        avgCadence: Float = 0f
+        avgCadence: Float = 0f,
+        label: GaitKind? = null
     ) = LapData(
         number = number,
         type = type,
@@ -34,7 +35,8 @@ class LapTableModelTest {
         avgCadence = avgCadence,
         steps = steps,
         elevationGain = elevation,
-        cadenceSource = source
+        cadenceSource = source,
+        label = label
     )
 
     private fun cells(l: LapData) = LapTableModel.rows(listOf(l), Locale.US).single().cells
@@ -127,6 +129,49 @@ class LapTableModelTest {
         val l = lap(1, meters = 10f, seconds = 3600)
         assertEquals("--", cell(l, "Ritmo"))
         assertEquals("1:00:00", cell(l, "Tiempo"))
+    }
+
+    // ---- Spec 010, RF-6.7: serie de actividad ----
+
+    @Test
+    fun activity_lap_shows_icon_its_series_number_and_every_value() {
+        val l = lap(3, LapType.ACTIVITY, 2, meters = 400f, seconds = 120, steps = 340, label = GaitKind.RUN)
+        assertEquals("🏃2", cell(l, "Tipo"))
+        assertEquals("0.40", cell(l, "Km"))
+        assertEquals("02:00", cell(l, "Tiempo"))
+        assertEquals("5:00", cell(l, "Ritmo"))
+        assertEquals("150", cell(l, "FC"))
+        assertEquals("340", cell(l, "Pasos"))
+        assertEquals("170 ppm", cell(l, "Cadencia"))
+        assertEquals(LapRowFormatter.ACTIVITY_STYLE, LapTableModel.rows(listOf(l), Locale.US).single().style)
+    }
+
+    @Test
+    fun stopped_activity_lap_has_no_pace() {
+        val l = lap(1, LapType.ACTIVITY, 1, meters = 2f, seconds = 15, steps = 3, label = GaitKind.STOPPED)
+        assertEquals("⏸1", cell(l, "Tipo"))
+        assertEquals("--", cell(l, "Ritmo"))
+    }
+
+    @Test
+    fun three_series_mixed_keep_global_order_own_numbers_and_own_styles() {
+        val laps = listOf(
+            lap(1, LapType.ACTIVITY, 1, label = GaitKind.WALK),
+            lap(2, LapType.AUTO, 1),
+            lap(3, LapType.MANUAL, 1),
+            lap(4, LapType.ACTIVITY, 2, label = GaitKind.RUN),
+            lap(5, LapType.AUTO, 2)
+        )
+        val rows = LapTableModel.rows(laps, Locale.US)
+        assertEquals(listOf(5, 4, 3, 2, 1), rows.map { it.order })
+        assertEquals(listOf("A2", "🏃2", "M1", "A1", "🚶1"), rows.map { it.cells[0] })
+        assertEquals(
+            listOf(
+                LapRowFormatter.AUTO_STYLE, LapRowFormatter.ACTIVITY_STYLE, LapRowFormatter.MANUAL_STYLE,
+                LapRowFormatter.AUTO_STYLE, LapRowFormatter.ACTIVITY_STYLE
+            ),
+            rows.map { it.style }
+        )
     }
 
     @Test

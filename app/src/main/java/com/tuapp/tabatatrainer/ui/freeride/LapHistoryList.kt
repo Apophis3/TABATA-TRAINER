@@ -28,7 +28,8 @@ import com.tuapp.tabatatrainer.util.laps.LapRowFormatter
 /**
  * Lista de vueltas compartida por portrait y landscape (spec 006, R5/R6).
  * Fila: `[bandera] etiqueta+nº · distancia · tiempo · ritmo · FC · pasos`. El estilo sale de [LapRowFormatter]
- * (solo del tipo de vuelta): AUTO tenue y normal, MANUAL en negrita, acento, bandera y fondo tintado.
+ * (solo del tipo de vuelta): AUTO tenue y normal, MANUAL en negrita, acento, bandera y fondo tintado, ACTIVITY en
+ * cian con fondo tintado y el icono de su actividad (spec 010).
  * La más reciente arriba.
  */
 @Composable
@@ -66,7 +67,8 @@ internal fun LapHistoryList(
                     type = lap.type,
                     typeNumber = lap.typeNumber,
                     distanceMeters = lap.distanceMeters,
-                    durationSeconds = lap.endTimeSeconds - lap.startTimeSeconds
+                    durationSeconds = lap.endTimeSeconds - lap.startTimeSeconds,
+                    kind = lap.label   // spec 010, RF-6.7: icono de la actividad en las vueltas ACTIVITY
                 )
                 val color = Color(row.style.textColorArgb)
                 val weight = if (row.style.bold) FontWeight.Bold else FontWeight.Normal

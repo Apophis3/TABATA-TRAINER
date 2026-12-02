@@ -19,7 +19,8 @@ data class LapTableRow(
  * - Dato ausente → "--", nunca 0 (RF-7.6). Ritmo con la misma regla que la lista ([LapRowFormatter]).
  * - Cadencia: pasos ÷ minutos de ESA vuelta (ppm); con sensor de bici (rpm ≠ ppm) se muestra la cadencia del sensor
  *   con su unidad, nunca ppm (RF-7.5).
- * - Estilo AUTO tenue / MANUAL negrita sale del tipo (RF-5.2), igual que en la lista.
+ * - Estilo AUTO tenue / MANUAL negrita / ACTIVITY cian sale del tipo (RF-5.2), igual que en la lista; la etiqueta
+ *   de una ACTIVITY es el icono de su actividad («🏃2», spec 010, RF-6.7).
  */
 object LapTableModel {
 
@@ -38,7 +39,7 @@ object LapTableModel {
 
     private fun rowOf(lap: LapData, locale: Locale): LapTableRow {
         val duration = lap.endTimeSeconds - lap.startTimeSeconds
-        val base = LapRowFormatter.format(lap.type, lap.typeNumber, lap.distanceMeters, duration, locale)
+        val base = LapRowFormatter.format(lap.type, lap.typeNumber, lap.distanceMeters, duration, locale, lap.label)
         return LapTableRow(
             order = lap.number,
             style = base.style,

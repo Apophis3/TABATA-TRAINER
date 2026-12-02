@@ -17,8 +17,12 @@ import com.tuapp.tabatatrainer.rawlog.RawSessionCore
 import com.tuapp.tabatatrainer.rawlog.RawSessionLogger
 import com.tuapp.tabatatrainer.sensor.*
 import com.tuapp.tabatatrainer.sensor.StepCounter
+import com.tuapp.tabatatrainer.util.ActivityLapSettings
 import com.tuapp.tabatatrainer.util.Sound
 import com.tuapp.tabatatrainer.util.SoundPlayer
+import com.tuapp.tabatatrainer.util.laps.ActivityLap
+import com.tuapp.tabatatrainer.util.laps.ActivityLapTracker
+import com.tuapp.tabatatrainer.util.laps.ActivitySecond
 import com.tuapp.tabatatrainer.util.laps.AutoLapCrossing
 import com.tuapp.tabatatrainer.util.laps.AutoLapTracker
 import com.tuapp.tabatatrainer.util.laps.BlockCounters
@@ -84,7 +88,7 @@ data class FreeRideStats(
     val cadence2Active: Boolean = false,
     // Ritmo en vivo (s/km) sobre ventana de 10 s; null = sin movimiento fiable
     val paceSecPerKm: Int? = null,
-    // Total de vueltas (AUTO + MANUAL)
+    // Total de vueltas (AUTO + MANUAL + ACTIVITY)
     val lapsCount: Int = 0,
     // Solo vueltas manuales: la tarjeta "Vuelta" de la página 3 cuenta solo estas
     val manualLapsCount: Int = 0,
@@ -179,6 +183,10 @@ class FreeRideService : Service() {
         private const val CHANNEL_ID = "freeride_channel"
         private const val LAP_VIBRATION_MS = 80L  // spec 009, RF-3.1
         private const val HR_STALE_MS = 5_000L   // un pulso más viejo no se graba (spec 007, R2.1)
+        // Spec 010, RF-6.4 (`plan.md` §5.6): vibración propia de cada actividad, distinta de la del km y la manual
+        private val VIBRATION_RUN = longArrayOf(0, 70, 80, 70, 80, 70)
+        private val VIBRATION_WALK = longArrayOf(0, 400)
+        private val VIBRATION_STOPPED = longArrayOf(0, 300, 150, 300)
     }
 
     @Inject lateinit var sensorManager: SensorManager
@@ -190,6 +198,7 @@ class FreeRideService : Service() {
     @Inject lateinit var barometer: BarometerAltimeter
     @Inject lateinit var soundPlayer: SoundPlayer
     @Inject lateinit var rawLogger: RawSessionLogger
+    @Inject lateinit var activityLapSettings: ActivityLapSettings
 
     // Podómetro: último valor bruto visto y pasos de los últimos 10 s (para pasos/min)
     private var lastRawSteps: Long? = null
@@ -227,6 +236,17 @@ class FreeRideService : Service() {
     val kmAlerts: SharedFlow<KmAlert> = _kmAlerts.asSharedFlow()
     private val autoLapTracker = AutoLapTracker()
     private val lapBook = LapBook()
+
+    // Spec 010, fase B (`plan.md` §5.5): vueltas por actividad. null = Apagado, o apagadas por el cadenciómetro de
+    // bici (RF-6.8). Solo vive mientras dura la ruta. Todo acceso con synchronized(activityLock): el tic va en
+    // Dispatchers.Default y stopRide llega desde el hilo principal.
+    private val activityLock = Any()
+    private var activityTracker: ActivityLapTracker? = null
+    private var activityStarted = false      // ya se mandó el segundo 0 (la primera vuelta empieza en 0, como la fase A)
+    private var rideStartWallMs = 0L
+    // Cambio de actividad confirmado (RF-6.4): la UI pinta el aviso; la vibración la pone el servicio
+    private val _activityEvents = MutableSharedFlow<GaitKind>(extraBufferCapacity = 4)
+    val activityEvents: SharedFlow<GaitKind> = _activityEvents.asSharedFlow()
     // Contadores acumulados (pasos, desnivel) al abrirse la ventana de cada serie; la métrica de la vuelta es la diferencia
     private var manualWindowStartCounters = BlockCounters()
     private var autoWindowStartCounters = BlockCounters()
@@ -604,7 +624,15 @@ class FreeRideService : Service() {
         clearLiveMap()
         resetLapCounters()
         resetAutoLapCounters()
-        lapBook.reset(System.currentTimeMillis())
+        rideStartWallMs = System.currentTimeMillis()
+        lapBook.reset(rideStartWallMs)
+        // Spec 010, RF-6.1: el ajuste se lee solo aquí; cambiarlo con la ruta en marcha no afecta a esta ruta
+        val activityMode = activityLapSettings.current()
+        synchronized(activityLock) {
+            activityTracker = activityMode.sensitivity?.let { ActivityLapTracker(it) }
+            activityStarted = false
+        }
+        Log.d(TAG, "🏃 Vueltas por actividad: ${activityMode.label}")
         stepsSeen = false
         manualWindowStartCounters = BlockCounters()
         autoWindowStartCounters = BlockCounters()
@@ -841,7 +869,107 @@ class FreeRideService : Service() {
             _laps.update { it + lap }
             Log.d(TAG, "🏁 Tramo final MANUAL ${record.typeNumber}: ${record.distanceMeters} m")
         }
+        // Spec 010, RF-6.6: el tramo en curso como última vuelta de actividad (si dura ≥ 5 s), sin vibrar ni avisar.
+        // Se suelta el tracker: un tic que llegue tarde ya no lo encuentra.
+        synchronized(activityLock) {
+            val tracker = activityTracker
+            activityTracker = null
+            tracker?.finish(s.totalTimeSeconds, endWallMs, s.totalDistanceMeters)?.forEach { addActivityLap(it, isFinal = true) }
+        }
         _stats.update { it.copy(lapsCount = lapBook.laps.size, manualLapsCount = lapBook.manualCount) }
+    }
+
+    /**
+     * Spec 010, fase B (`plan.md` §5.5): pasa el segundo del cronómetro al [ActivityLapTracker]; las vueltas que
+     * quedan fijas van a la lista y el cambio confirmado avisa (RF-6.4). Va en el tic de 1 s, después de
+     * [updateSteps] y [updateBarometerGain], para usar los mismos pasos/min que se guardan en Room (RF-6.5).
+     */
+    private fun updateActivityLaps() {
+        val s = _stats.value
+        val changedTo = synchronized(activityLock) {
+            val tracker = activityTracker ?: return
+            if (s.anyCadenceActive) {
+                // RF-6.8: con el cadenciómetro de bici emitiendo se apagan para esta ruta, sin cerrar el tramo en
+                // curso ni avisar; las vueltas ya añadidas se quedan
+                activityTracker = null
+                Log.d(TAG, "🏃 Vueltas por actividad apagadas en ${s.totalTimeSeconds}s: cadenciómetro de bici emitiendo (RF-6.8)")
+                return
+            }
+            val second = activitySecondOf(s)
+            if (!activityStarted) {
+                // El primer tic es el segundo 1: se manda antes el 0 para que la primera vuelta empiece en 0,
+                // como las series AUTO y MANUAL y como la fase A (su primera muestra es tSec = 0)
+                activityStarted = true
+                tracker.onSecond(
+                    second.copy(tSec = 0, wallMs = rideStartWallMs, distanceM = 0f, hr1 = null, hr2 = null,
+                        bikeCadence1 = null, bikeCadence2 = null, steps = null, elevationGainM = null)
+                )
+            }
+            val tick = tracker.onSecond(second)
+            tick.fixed.forEach { addActivityLap(it, isFinal = false) }
+            if (tick.fixed.isNotEmpty()) _stats.update { it.copy(lapsCount = lapBook.laps.size) }
+            tick.changedTo
+        }
+        changedTo?.let { announceActivity(it, s.totalTimeSeconds) }
+    }
+
+    /** El segundo en marcha para el detector: los datos de [_stats], el pulso fresco y los contadores acumulados */
+    private fun activitySecondOf(s: FreeRideStats): ActivitySecond {
+        val now = System.currentTimeMillis()
+        val counters = currentCounters()
+        return ActivitySecond(
+            tSec = s.totalTimeSeconds,
+            wallMs = now,
+            distanceM = s.totalDistanceMeters,
+            speedKmh = s.currentSpeedKmh,
+            spm = s.stepCadenceSpm.takeIf { it > 0 },   // igual que `stepCadence` en Room (RF-6.5)
+            hr1 = currentHr1?.takeIf { it > 0 && now - currentHr1Ms < HR_STALE_MS },
+            hr2 = currentHr2?.takeIf { it > 0 && now - currentHr2Ms < HR_STALE_MS },
+            bikeCadence1 = s.cadence.takeIf { s.cadenceActive && it > 0f },
+            bikeCadence2 = s.cadence2.takeIf { s.cadence2Active && it > 0f },
+            steps = counters.steps,
+            elevationGainM = counters.elevationGain
+        )
+    }
+
+    /** Spec 010, RF-6.2/RF-6.3: vuelta de actividad ya fija → serie ACTIVITY del libro y lista en vivo */
+    private fun addActivityLap(lap: ActivityLap, isFinal: Boolean) {
+        val record = lapBook.addActivity(lap)
+        val data = LapData(
+            number = record.order,
+            type = record.type,
+            typeNumber = record.typeNumber,
+            startTimeSeconds = record.startSeconds,
+            endTimeSeconds = record.endSeconds,
+            distanceMeters = record.distanceMeters,
+            startDistanceMeters = record.startMeters,
+            avgSpeedKmh = speedOf(record.distanceMeters, record.durationSeconds),
+            maxSpeedKmh = lap.maxSpeedKmh,
+            avgHeartRate = lap.avgHr ?: 0,
+            maxHeartRate = lap.maxHr ?: 0,
+            avgCadence = lap.avgBikeCadence ?: 0f,
+            steps = lap.steps,
+            elevationGain = lap.elevationGainM,
+            cadenceSource = lap.cadenceSource,
+            startTimestamp = record.startWallMs,
+            timestamp = record.endWallMs,
+            label = lap.kind
+        )
+        _laps.update { it + data }
+        Log.d(TAG, "🏃 ${if (isFinal) "Tramo final " else ""}ACTIVIDAD ${record.typeNumber} ${lap.kind}: " +
+            "${lap.startSec}–${lap.endSec}s, ${String.format("%.0f", record.distanceMeters)} m")
+    }
+
+    /** Spec 010, RF-6.4 (D1): cambio confirmado → aviso en pantalla y vibración propia de la actividad */
+    private fun announceActivity(kind: GaitKind, atSec: Int) {
+        Log.d(TAG, "🏃 Cambio confirmado a $kind en ${atSec}s")
+        _activityEvents.tryEmit(kind)
+        val pattern = when (kind) {
+            GaitKind.RUN -> VIBRATION_RUN
+            GaitKind.WALK -> VIBRATION_WALK
+            GaitKind.STOPPED -> VIBRATION_STOPPED
+        }
+        vibrate { VibrationEffect.createWaveform(pattern, -1) }
     }
 
     /** Spec 009, R5: pasa el desnivel del barómetro al acumulado de la sesión (tic de 1 s y al parar) */
@@ -968,6 +1096,7 @@ class FreeRideService : Service() {
         }
         _laps.update { emptyList() }
         clearLiveMap()
+        synchronized(activityLock) { activityTracker = null }   // spec 010: el tracker solo vive durante la ruta
         currentSessionId = null
         updateNotification("Ruta Libre", "Preparado para iniciar")
     }
@@ -993,6 +1122,7 @@ class FreeRideService : Service() {
 
                 updateSteps()
                 updateBarometerGain()
+                updateActivityLaps()
                 updateCurrentLapBlock()
                 updatePace()
                 saveSensorReading()

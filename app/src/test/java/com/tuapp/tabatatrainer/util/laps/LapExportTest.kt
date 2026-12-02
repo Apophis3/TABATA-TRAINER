@@ -15,7 +15,8 @@ class LapExportTest {
         meters: Float,
         seconds: Int,
         hr: Int? = null,
-        steps: Int? = null
+        steps: Int? = null,
+        label: String? = null
     ) = LapEntity(
         sessionId = "s1",
         lapNumber = order,
@@ -31,7 +32,8 @@ class LapExportTest {
         elevationGain = null,
         type = type,
         typeNumber = typeNumber,
-        steps = steps
+        steps = steps,
+        label = label
     )
 
     @Test
@@ -84,6 +86,41 @@ class LapExportTest {
         assertEquals(null, r.avgHeartRate)
         assertEquals(null, r.steps)
         assertEquals(0.0, r.distanceMeters, 0.001)   // serie explosiva en el sitio
+    }
+
+    // ---- Spec 010, RF-6.7: serie de actividad ----
+
+    @Test
+    fun activity_laps_are_their_own_series_with_the_activity_in_the_type() {
+        val rows = LapExportRows.from(
+            listOf(
+                lap(1, "ACTIVITY", 1, 300f, 150, label = "WALK"),
+                lap(2, "AUTO", 1, 1000f, 330),
+                lap(3, "ACTIVITY", 2, 900f, 270, label = "RUN"),
+                lap(4, "MANUAL", 1, 1200f, 450),
+                lap(5, "ACTIVITY", 3, 5f, 20, label = "STOPPED")
+            )
+        )
+        assertEquals(
+            listOf(LapType.ACTIVITY, LapType.AUTO, LapType.ACTIVITY, LapType.MANUAL, LapType.ACTIVITY),
+            rows.map { it.type }
+        )
+        assertEquals(
+            listOf("Actividad · Andando", "Auto", "Actividad · Corriendo", "Manual", "Actividad · Parado"),
+            rows.map { it.typeLabel }
+        )
+        assertEquals(listOf(1, 1, 2, 1, 3), rows.map { it.typeNumber })
+    }
+
+    @Test
+    fun activity_lap_without_a_known_activity_is_still_an_activity() {
+        assertEquals("Actividad", LapExportRows.from(listOf(lap(1, "ACTIVITY", 1, 300f, 150))).single().typeLabel)
+        assertEquals("Actividad", LapExportRows.typeLabel(LapType.ACTIVITY, "SALTAR"))
+        assertEquals(null, LapExportRows.kindOf(null))
+        assertEquals(GaitKind.STOPPED, LapExportRows.kindOf("STOPPED"))
+        // La actividad no se mezcla en AUTO ni MANUAL aunque la fila la traiga
+        assertEquals("Auto", LapExportRows.typeLabel(LapType.AUTO, "RUN"))
+        assertEquals("Manual", LapExportRows.typeLabel(LapType.MANUAL, "RUN"))
     }
 
     @Test

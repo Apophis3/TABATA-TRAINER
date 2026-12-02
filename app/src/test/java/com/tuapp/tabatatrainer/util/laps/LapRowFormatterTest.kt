@@ -72,10 +72,63 @@ class LapRowFormatterTest {
         // Fondo de la pantalla: degradado CoolGray 0xFF36454F ↔ 0xFF2D2D2D (el más claro es el caso peor)
         val lightestBackground = 0xFF36454FL
         val darkestBackground = 0xFF2D2D2DL
-        listOf(LapRowFormatter.AUTO_COLOR, LapRowFormatter.MANUAL_COLOR).forEach { c ->
+        listOf(LapRowFormatter.AUTO_COLOR, LapRowFormatter.MANUAL_COLOR, LapRowFormatter.ACTIVITY_COLOR).forEach { c ->
             assertTrue(LapRowFormatter.contrastRatio(c, lightestBackground) >= 4.5)
             assertTrue(LapRowFormatter.contrastRatio(c, darkestBackground) >= 4.5)
         }
+    }
+
+    // ---- Spec 010, RF-6.7: serie de actividad ----
+
+    private fun activity(kind: GaitKind?, n: Int, meters: Float = 400f, seconds: Int = 120) =
+        LapRowFormatter.format(LapType.ACTIVITY, n, meters, seconds, Locale.US, kind)
+
+    @Test
+    fun activity_lap_label_is_its_icon_and_its_own_series_number() {
+        assertEquals("🏃2", activity(GaitKind.RUN, 2).label)
+        assertEquals("🚶3", activity(GaitKind.WALK, 3).label)
+        assertEquals("⏸1", activity(GaitKind.STOPPED, 1).label)
+        assertEquals("🏃", activity(GaitKind.RUN, 2).tag)
+        // Fila sin actividad guardada (corrupta): sigue siendo de la serie, con una etiqueta neutra
+        assertEquals("Ac4", activity(null, 4).label)
+    }
+
+    @Test
+    fun activity_lap_keeps_time_distance_and_pace_rules() {
+        val r = activity(GaitKind.RUN, 1, meters = 400f, seconds = 120)   // 2:00 por 400 m = 5:00/km
+        assertEquals("0.40", r.distanceKm)
+        assertEquals("02:00", r.time)
+        assertEquals("5:00", r.pace)
+        assertEquals("--", activity(GaitKind.STOPPED, 1, meters = 0f, seconds = 15).pace)
+    }
+
+    @Test
+    fun kind_is_ignored_for_auto_and_manual() {
+        assertEquals("A", LapRowFormatter.tagOf(LapType.AUTO, GaitKind.RUN))
+        assertEquals("M", LapRowFormatter.tagOf(LapType.MANUAL, GaitKind.WALK))
+        assertEquals("A3", LapRowFormatter.format(LapType.AUTO, 3, 1000f, 330, Locale.US, GaitKind.RUN).label)
+    }
+
+    @Test
+    fun activity_style_is_its_own_and_does_not_depend_on_the_activity() {
+        val s = LapRowFormatter.ACTIVITY_STYLE
+        assertEquals(s, LapRowFormatter.styleOf(LapType.ACTIVITY))
+        assertNotEquals(LapRowFormatter.AUTO_STYLE, s)
+        assertNotEquals(LapRowFormatter.MANUAL_STYLE, s)
+        assertNotEquals(LapRowFormatter.AUTO_COLOR, s.textColorArgb)
+        assertNotEquals(LapRowFormatter.MANUAL_COLOR, s.textColorArgb)
+        assertFalse(s.showFlag)   // la bandera es solo de las manuales
+        assertEquals(activity(GaitKind.RUN, 1).style, activity(GaitKind.STOPPED, 9).style)
+        // El estilo de AUTO y MANUAL no cambia con la serie nueva
+        assertEquals(LapRowFormatter.AUTO_STYLE, LapRowFormatter.styleOf(LapType.AUTO))
+        assertEquals(LapRowFormatter.MANUAL_STYLE, LapRowFormatter.styleOf(LapType.MANUAL))
+    }
+
+    @Test
+    fun activity_banner_text_has_icon_and_name() {
+        assertEquals("🏃 Corriendo", LapRowFormatter.activityBanner(GaitKind.RUN))
+        assertEquals("🚶 Andando", LapRowFormatter.activityBanner(GaitKind.WALK))
+        assertEquals("⏸ Parado", LapRowFormatter.activityBanner(GaitKind.STOPPED))
     }
 
     @Test

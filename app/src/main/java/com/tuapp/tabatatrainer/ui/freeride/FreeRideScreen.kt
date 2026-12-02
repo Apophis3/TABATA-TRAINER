@@ -68,6 +68,7 @@ import com.tuapp.tabatatrainer.service.LapData
 import com.tuapp.tabatatrainer.service.LapMark
 import com.tuapp.tabatatrainer.service.MapPoint
 import com.tuapp.tabatatrainer.sensor.SlotStatus
+import com.tuapp.tabatatrainer.ui.components.ActivityLapToggle
 import com.tuapp.tabatatrainer.ui.components.BatteryLowWarnings
 import com.tuapp.tabatatrainer.ui.components.RawLogToggle
 import com.tuapp.tabatatrainer.ui.components.SENSOR_SLOT_LABELS
@@ -81,10 +82,13 @@ import com.tuapp.tabatatrainer.ui.theme.TabataColors
 import com.tuapp.tabatatrainer.ui.theme.TabataSizes
 import com.tuapp.tabatatrainer.util.laps.CadenceDisplayPolicy
 import com.tuapp.tabatatrainer.util.laps.CurrentLapModel
+import com.tuapp.tabatatrainer.util.laps.GaitKind
 import com.tuapp.tabatatrainer.util.laps.HeartRateCardLayout
 import com.tuapp.tabatatrainer.util.laps.HeartRateCardPolicy
 import com.tuapp.tabatatrainer.util.laps.KmAlert
 import com.tuapp.tabatatrainer.util.laps.LastManualLap
+import com.tuapp.tabatatrainer.util.laps.LapRowFormatter
+import com.tuapp.tabatatrainer.util.laps.LapType
 import com.tuapp.tabatatrainer.util.map.MapFollowPolicy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -100,6 +104,9 @@ private const val KM_BANNER_MILLIS = 4000L
 private const val LAP_BANNER_MILLIS = 1500L
 private const val LAP_BANNER_ZOOM_MILLIS = 500
 private const val LAP_BANNER_START_SCALE = 1.4f
+
+/** Spec 010, RF-6.4: aviso «🏃 Corriendo» / «🚶 Andando» / «⏸ Parado» al confirmarse un cambio de actividad */
+private const val ACTIVITY_BANNER_MILLIS = 1500L
 
 /** Ventanas del pager (R8): 1 Métricas · 2 Mapa · 3 Vueltas resumida · 4 Tabla de vueltas */
 private const val PAGE_METRICS = 0
@@ -158,6 +165,16 @@ fun FreeRideScreen(
             lapBannerScale.animateTo(1f, tween(LAP_BANNER_ZOOM_MILLIS, easing = FastOutSlowInEasing))
             delay(LAP_BANNER_MILLIS - LAP_BANNER_ZOOM_MILLIS)
             lapBanner = null
+        }
+    }
+
+    // Spec 010, RF-6.4: aviso del cambio de actividad confirmado (la vibración la pone el servicio)
+    var activityBanner by remember { mutableStateOf<GaitKind?>(null) }
+    LaunchedEffect(service) {
+        service?.activityEvents?.collectLatest { kind ->
+            activityBanner = kind
+            delay(ACTIVITY_BANNER_MILLIS)
+            activityBanner = null
         }
     }
 
@@ -336,6 +353,28 @@ fun FreeRideScreen(
             }
         }
 
+        // Spec 010, RF-6.4: aviso de cambio de actividad (debajo de los de km y vuelta manual si coinciden)
+        activityBanner?.let { kind ->
+            val stacked = listOf(kmBanner != null, lapBanner != null).count { it }
+            Surface(
+                color = Color(LapRowFormatter.ACTIVITY_COLOR),
+                shape = RoundedCornerShape(24.dp),
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 12.dp + 60.dp * stacked)
+            ) {
+                Text(
+                    text = LapRowFormatter.activityBanner(kind),
+                    color = Color.Black,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
+                )
+            }
+        }
+
         // Botón volver
         IconButton(
             onClick = onFinish,
@@ -399,6 +438,9 @@ private fun MetricsPage(
         if (!stats.isRunning) {
             Spacer(modifier = Modifier.height(6.dp))
             RawLogToggle(compact = true)
+            // Spec 010, RF-6.1: vueltas por actividad, también solo antes de Iniciar
+            Spacer(modifier = Modifier.height(6.dp))
+            ActivityLapToggle()
         }
 
         // Timer grande
@@ -1531,7 +1573,12 @@ private fun LandscapeMetricsPage(
                 StatusLabel(stats = stats, fontSize = 12)
                 Text(formatDuration(stats.totalTimeSeconds), fontSize = 70.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 // Registro en bruto (spec 008, R1): solo antes de Iniciar
-                if (!stats.isRunning) RawLogToggle(compact = true)
+                if (!stats.isRunning) {
+                    RawLogToggle(compact = true)
+                    // Spec 010, RF-6.1: vueltas por actividad, también solo antes de Iniciar
+                    Spacer(modifier = Modifier.height(4.dp))
+                    ActivityLapToggle()
+                }
             }
 
             // Controles compactos
@@ -1819,8 +1866,11 @@ private fun FreeRideControlsCompact(
  */
 @Composable
 private fun LapTablePage(laps: List<LapData>) {
-    val autos = laps.count { it.isAutoLap }
-    val manuals = laps.size - autos
+    val autos = laps.count { it.type == LapType.AUTO }
+    val manuals = laps.count { it.type == LapType.MANUAL }
+    // Spec 010, RF-6.7: la serie de actividad solo aparece en el resumen si hay alguna
+    val activities = laps.count { it.type == LapType.ACTIVITY }
+    val activityPart = if (activities > 0) " · Act $activities" else ""
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1828,7 +1878,7 @@ private fun LapTablePage(laps: List<LapData>) {
             .padding(start = 8.dp, end = 8.dp, top = 48.dp, bottom = 76.dp)
     ) {
         Text(
-            text = "Vueltas · ${laps.size} (A $autos · M $manuals)",
+            text = "Vueltas · ${laps.size} (A $autos · M $manuals$activityPart)",
             color = Color.White,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,

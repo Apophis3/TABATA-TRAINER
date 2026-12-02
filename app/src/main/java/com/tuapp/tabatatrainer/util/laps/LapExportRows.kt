@@ -6,7 +6,7 @@ import com.tuapp.tabatatrainer.data.local.LapEntity
 data class LapExportRow(
     val order: Int,                 // orden global (AUTO y MANUAL mezcladas)
     val type: LapType,
-    val typeLabel: String,          // "Auto" | "Manual"
+    val typeLabel: String,          // "Auto" | "Manual" | "Actividad · Corriendo" (spec 010, RF-6.7)
     val typeNumber: Int,            // número dentro de su serie
     val durationSeconds: Int,
     val distanceMeters: Double,
@@ -30,7 +30,7 @@ object LapExportRows {
             LapExportRow(
                 order = lap.lapNumber,
                 type = type,
-                typeLabel = if (type == LapType.AUTO) "Auto" else "Manual",
+                typeLabel = typeLabel(type, lap.label),
                 typeNumber = lap.typeNumber,
                 durationSeconds = LapDuration.secondsOf(lap),
                 distanceMeters = (lap.endDistanceMeters - lap.startDistanceMeters).coerceAtLeast(0f).toDouble(),
@@ -45,4 +45,14 @@ object LapExportRows {
 
     /** Valor desconocido (fila de una versión futura o corrupta) → MANUAL, que es el valor por defecto de la columna */
     fun typeOf(raw: String): LapType = LapType.values().firstOrNull { it.name == raw } ?: LapType.MANUAL
+
+    /** `lap_records.label` (spec 010) → actividad; null si no hay o no se reconoce */
+    fun kindOf(raw: String?): GaitKind? = GaitKind.values().firstOrNull { it.name == raw }
+
+    /** «Auto», «Manual» o, en la serie de actividad, «Actividad · Corriendo» («Actividad» si falta la actividad) */
+    fun typeLabel(type: LapType, rawLabel: String?): String = when (type) {
+        LapType.AUTO -> "Auto"
+        LapType.MANUAL -> "Manual"
+        LapType.ACTIVITY -> kindOf(rawLabel)?.let { "Actividad · ${GaitCardFormatter.name(it)}" } ?: "Actividad"
+    }
 }

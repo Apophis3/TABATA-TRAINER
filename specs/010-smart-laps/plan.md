@@ -158,6 +158,27 @@ En directo los segundos son los del cronómetro y los datos, los de `_stats`. En
 interpolados y de las lecturas de Room. Coinciden salvo el redondeo y los huecos de GPS de más de 10 s, que el detalle
 no cuenta y el directo sí.
 
+### 5.10 Aclaraciones de la T-07 (2026-12-02, al integrar)
+- **Ajuste:** el modo es `util/laps/ActivityLapMode` (`OFF | SOFT | NORMAL | TWITCHY`, Kotlin puro, con `next()` y
+  su nombre en pantalla) y lo guarda `util/ActivityLapSettings` (preferencias `activity_laps`, clave `mode`). La
+  pastilla `ActivityLapToggle()` va debajo de `RawLogToggle` (vertical y horizontal); no tiene versión tarjeta.
+- **Segundo 0:** el primer tic del cronómetro es el segundo 1. En ese primer tic se manda antes al tracker un segundo
+  `tSec = 0` (distancia 0, reloj del Iniciar, misma velocidad y pasos/min, sin pulso ni contadores) para que la primera
+  vuelta empiece en 0, como las series AUTO y MANUAL y como la fase A (su primera muestra es `tSec = 0`).
+- **Datos del segundo:** velocidad = `currentSpeedKmh`; pasos/min = `stepCadenceSpm.takeIf { it > 0 }` (lo mismo que
+  `stepCadence` en Room); pulso solo si es fresco (< `HR_STALE_MS`, como `saveSensorReading`); contadores con
+  `currentCounters()`.
+- **Hilos:** `activityTracker` y todo lo que hace (incluido `lapBook.addActivity` y `_laps`) va dentro de
+  `synchronized(activityLock)`. `closePartialLaps` suelta el tracker (`null`) antes de `finish`, así un tic que llegue
+  tarde tras `timerJob.cancel()` ya no lo encuentra. *Riesgo previo, no cambiado:* `LapBook` no es seguro entre hilos
+  y ya lo tocaban el GPS (AUTO) y el botón (MANUAL) sin cerrojo; la serie ACTIVITY añade el tic como tercer escritor.
+- **Aviso:** fondo cian (`LapRowFormatter.ACTIVITY_COLOR`), debajo de los avisos de km y de vuelta manual si
+  coinciden. Texto de `LapRowFormatter.activityBanner`.
+- **Resumen de la tabla (ventana 4):** «Vueltas · N (A x · M y · Act z)»; «Act» solo si hay alguna. Antes las
+  manuales se contaban como «todo lo que no es AUTO».
+- **Exportación:** solo el Excel tiene hoja de vueltas; la columna «Tipo» dice «Actividad · Corriendo» (o
+  «Actividad» si la fila no trae actividad).
+
 ## 6. Riesgos
 - **Umbrales personales:** 145/135 pasos/min son valores típicos, no los del usuario. La fase A sirve para
   comprobarlos con salidas reales antes de la fase B. Si no encajan, se cambian en la spec.
