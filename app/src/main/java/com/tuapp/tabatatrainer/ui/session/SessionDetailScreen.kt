@@ -39,6 +39,7 @@ import com.tuapp.tabatatrainer.util.laps.GaitSample
 import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
 import com.tuapp.tabatatrainer.util.laps.GaitSeriesBuilder
 import com.tuapp.tabatatrainer.util.laps.GaitSummary
+import com.tuapp.tabatatrainer.util.laps.HeartRateCardPolicy
 import com.tuapp.tabatatrainer.util.laps.ManualLapSummary
 import com.tuapp.tabatatrainer.util.laps.SessionDeletion
 import com.tuapp.tabatatrainer.util.laps.SessionLapSummaryModel
@@ -590,30 +591,31 @@ private fun MetricsGrid(
         )
     }
 
-    Spacer(modifier = Modifier.height(12.dp))
+    // Segunda fila: HR2, HR2 Máx. Solo si hubo segunda persona (spec 007, R7.3)
+    if (HeartRateCardPolicy.hasHr2(hr2ValidReadings, session.avgHeartRate2, session.maxHeartRate2)) {
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            MetricCard(
+                icon = Icons.Default.Favorite,
+                label = "HR2",
+                value = avgHr2?.toString() ?: "--",
+                unit = "bpm",
+                color = Color(0xFF00BCD4),
+                modifier = Modifier.weight(1f)
+            )
 
-    // Segunda fila: HR2, HR2 Máx
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        MetricCard(
-            icon = Icons.Default.Favorite,
-            label = "HR2",
-            value = avgHr2?.toString() ?: "--",
-            unit = "bpm",
-            color = Color(0xFF00BCD4),
-            modifier = Modifier.weight(1f)
-        )
-
-        MetricCard(
-            icon = Icons.AutoMirrored.Filled.TrendingUp,
-            label = "HR2 Máx",
-            value = maxHr2?.toString() ?: "--",
-            unit = "bpm",
-            color = Color(0xFF00BCD4),
-            modifier = Modifier.weight(1f)
-        )
+            MetricCard(
+                icon = Icons.AutoMirrored.Filled.TrendingUp,
+                label = "HR2 Máx",
+                value = maxHr2?.toString() ?: "--",
+                unit = "bpm",
+                color = Color(0xFF00BCD4),
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 
     // Tercera fila: podómetro (pasos, zancada media = distancia GPS / pasos, pasos/min)

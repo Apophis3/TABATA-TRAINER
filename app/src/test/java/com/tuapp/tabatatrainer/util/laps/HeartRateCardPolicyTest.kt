@@ -10,6 +10,21 @@ import org.junit.Test
 class HeartRateCardPolicyTest {
 
     @Test
+    fun `detalle sin pulso de HR2 - no se muestra HR2`() {
+        assertEquals(false, HeartRateCardPolicy.hasHr2(listOf(null, null), null, null))
+        assertEquals(false, HeartRateCardPolicy.hasHr2(listOf(0, null), 0, 0))
+        assertEquals(false, HeartRateCardPolicy.hasHr2(emptyList(), null, null))
+    }
+
+    @Test
+    fun `detalle con algun pulso de HR2 - se muestra HR2`() {
+        assertEquals(true, HeartRateCardPolicy.hasHr2(listOf(null, 0, 132), null, null))
+        // Ruta antigua sin lecturas por segundo: cuentan las medias guardadas en la sesión
+        assertEquals(true, HeartRateCardPolicy.hasHr2(emptyList(), 128, null))
+        assertEquals(true, HeartRateCardPolicy.hasHr2(emptyList(), null, 150))
+    }
+
+    @Test
     fun `dos bandas con senal - tarjeta partida`() {
         assertEquals(SPLIT, HeartRateCardPolicy.desired(true, true, SINGLE_HR1))
     }

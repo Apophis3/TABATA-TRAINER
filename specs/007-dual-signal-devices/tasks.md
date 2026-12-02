@@ -93,6 +93,10 @@ usuario confirme la anterior con evidencia. El agente **no** ejecuta Gradle ni `
   fuera de T-06 y T-07; se empieza tras probar el de BLE)*: búsqueda cada 120 s con un canal enganchado;
   reintentos espaciados (30 s → 300 s) con el pincho no detectado; aviso «Pincho ANT+ no detectado»; cierre de
   canal fuera del tick.
+- [x] HR2 oculto sin datos en el detalle *(pedido por el usuario 2026-12-02; `spec.md` R7.3; fuera de T-06 y T-07)*:
+  `HeartRateCardPolicy.hasHr2` y `MetricsGrid` en `SessionDetailScreen`. Tests en `HeartRateCardPolicyTest` (+2).
+  *Validado 2026-12-02 (1.6.167): tests en verde según el usuario y, en el S22, la ruta sin segunda persona ya no
+  muestra la fila HR2.*
 - [ ] T-07 **Validación real (usuario).** Una banda dual; dos bandas; cadenciómetro dual; caída/vuelta ANT+.
   Incluye lo aplazado: cadencia real de T-03 (C1 al pedalear, 0 rpm en ~3 s al parar sin perder hueco, C1/C2 con
   dos aparatos) y, de T-02, HR2 apagado en Home al quitar una banda.

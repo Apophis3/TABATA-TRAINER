@@ -26,6 +26,13 @@ object HeartRateCardPolicy {
         else -> current
     }
 
+    /**
+     * Spec 007, R7.3: el detalle de la sesión enseña HR2 solo si hubo segunda persona, es decir, algún pulso de HR2
+     * mayor que 0 en las lecturas ([hr2Readings]) o en las medias guardadas de la sesión ([avgHr2], [maxHr2]).
+     */
+    fun hasHr2(hr2Readings: List<Int?>, avgHr2: Int?, maxHr2: Int?): Boolean =
+        hr2Readings.any { it != null && it > 0 } || (avgHr2 ?: 0) > 0 || (maxHr2 ?: 0) > 0
+
     /** Tiempo que [to] debe seguir siendo la deseada antes de sustituir a [from] */
     fun holdMs(from: HeartRateCardLayout, to: HeartRateCardLayout): Long = when {
         from == to -> 0L
