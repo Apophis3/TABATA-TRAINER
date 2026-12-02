@@ -11,7 +11,8 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
 - [x] T-02 **Guardar pasos/min.** *(Validada 2026-12-02: `./gradlew test` 427/427, `ActivityLapMigrationTest` 6/6.
   También se ajustó `LapMigrationTest` (7/7) para que ignore `label` y la cadena llegue a la 12.)* Room 11→12 (`sensor_readings.stepCadence`, `lap_records.label`) y
   `saveSensorReading`. Tests: `ActivityLapMigrationTest`.
-- [ ] T-03 **Series desde Room.** `GaitSeriesBuilder` y `GaitSummary`. Tests: `GaitSeriesBuilderTest` (huecos de GPS,
+- [x] T-03 **Series desde Room.** *(Validada 2026-12-02: `./gradlew test` 443/443, `GaitSeriesBuilderTest` 16/16. Aclarado en
+  `plan.md` §4 que los huecos de más de 10 s y los puntos con la misma hora no suman distancia.)* `GaitSeriesBuilder` y `GaitSummary`. Tests: `GaitSeriesBuilderTest` (huecos de GPS,
   saltos, segundos sin lectura, sesión sin pasos).
 - [ ] T-04 **Tarjeta en el detalle.** `SessionDetailViewModel` y `GaitSegmentsCard`.
 - [ ] T-05 **Prueba del usuario (fase A).** Compilar, `./gradlew test`, instalar y salir: 3 min andando, 3 min

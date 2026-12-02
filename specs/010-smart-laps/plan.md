@@ -41,8 +41,10 @@ Estado: **borrador, pendiente de aprobación del usuario** (junto con `spec.md`)
 ## 4. Fase A — `util/laps/GaitSeriesBuilder` y la tarjeta del detalle (R4)
 - `GaitSeriesBuilder.build(points: List<GpsPointEntity>, readings: List<SensorReadingEntity>): List<GaitSample>`,
   Kotlin puro:
-  - La distancia acumulada es la suma de haversine entre puntos seguidos (misma fórmula que `GpsManager`). Un salto
-    > 50 m/s entre dos puntos no suma (salto de GPS).
+  - La distancia acumulada es la suma de haversine entre puntos seguidos (la de `ExportUtils`; `GpsManager` usa
+    `Location.distanceTo`, que no existe en los tests JVM, y la diferencia es < 0,5 %). Un salto > 50 m/s entre dos
+    puntos no suma (salto de GPS). *(Aclarado en la T-03:)* tampoco suma lo recorrido en un hueco de más de 10 s
+    (pausa o pérdida de GPS: sería distancia sin tiempo dentro de un tramo) ni entre dos puntos con la misma hora.
   - Una muestra por segundo desde el primer punto: la velocidad del punto (`speed` en m/s → km/h) y la distancia se
     interpolan. Los segundos con un hueco de puntos de más de 10 s no generan muestras, porque son pausas o pérdida
     de GPS.
