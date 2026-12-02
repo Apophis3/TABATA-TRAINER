@@ -1,0 +1,26 @@
+# Tasks 010 — Vueltas por actividad (andar ↔ correr y paradas)
+
+Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja en `main`. Una tarea cada vez
+(Clave 4): el agente no empieza la siguiente sin que el usuario lo diga.
+
+### Fase A — en diferido
+- [x] T-01 **Detector.** *(Validada 2026-12-02: `./gradlew test` 421/421, `GaitSegmenterTest` 22/22.)* `GaitSegmenter` (clasificar, cortes con confirmación al 80 %, corte retroactivo, paradas,
+  unión de tramos cortos, sensibilidades, modo solo velocidad). Tests: `GaitSegmenterTest`, con series sintéticas
+  (andar → correr → parar, parpadeo que no corta, histéresis 135–145, corte en el segundo exacto, tramo corto
+  unido, `onSample` en bucle = `segment`).
+- [ ] T-02 **Guardar pasos/min.** Room 11→12 (`sensor_readings.stepCadence`, `lap_records.label`) y
+  `saveSensorReading`. Tests: `ActivityLapMigrationTest`.
+- [ ] T-03 **Series desde Room.** `GaitSeriesBuilder` y `GaitSummary`. Tests: `GaitSeriesBuilderTest` (huecos de GPS,
+  saltos, segundos sin lectura, sesión sin pasos).
+- [ ] T-04 **Tarjeta en el detalle.** `SessionDetailViewModel` y `GaitSegmentsCard`.
+- [ ] T-05 **Prueba del usuario (fase A).** Compilar, `./gradlew test`, instalar y salir: 3 min andando, 3 min
+  corriendo, 30 s parado, 2 min andando y 1 min corriendo. Evidencia: número de tests y capturas de la tarjeta con
+  Suave, Normal y Nerviosa (anotar en qué minuto real cambiaste). Abrir también una sesión antigua (aviso «solo
+  velocidad»).
+
+### Fase B — en directo (se detalla en `plan.md` §5 antes de empezar)
+- [ ] T-06 **Serie ACTIVITY.** `LapType.ACTIVITY` en `LapBook` e integración en `FreeRideService`. Tests: `LapBookTest`.
+- [ ] T-07 **Ajuste y avisos.** `ActivityLapSettings`/`ActivityLapToggle`, vibración y aviso, lista de vueltas,
+  detalle y exportaciones. Tests: `LapExportTest` y `LapTableModelTest` con la serie nueva.
+- [ ] T-08 **Prueba del usuario (fase B).** La misma salida con el ajuste en Normal. Evidencia: capturas de la lista
+  de vueltas en vivo, Logcat de los cortes y comprobar que las vueltas AUTO y MANUAL no cambian.
