@@ -14,6 +14,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * - Versión 7: Añadida tabla device_profiles para persistencia de sensores
  * - Versión 9: Añadidos totalSteps, avgStrideM y avgStepCadence a workout_sessions
  * - Versión 10: lap_records distingue vueltas AUTO/MANUAL (type, typeNumber) y guarda steps y cadenceSource
+ * - Versión 11: workout_sessions.strideBySpeed (zancada por tramos de velocidad, spec 009)
+ * - Versión 12: sensor_readings.stepCadence (pasos/min por segundo) y lap_records.label (actividad), spec 010
  */
 object DatabaseMigrations {
 
@@ -203,6 +205,24 @@ object DatabaseMigrations {
     }
 
     /**
+     * Sentencias de la migración 11 → 12 (spec 010): pasos/min de cada segundo (R5) y actividad de la
+     * vuelta (fase B). Las dos columnas son nullable: las filas antiguas quedan con null.
+     */
+    val MIGRATION_11_12_STATEMENTS = listOf(
+        "ALTER TABLE sensor_readings ADD COLUMN stepCadence INTEGER",
+        "ALTER TABLE lap_records ADD COLUMN label TEXT"
+    )
+
+    /**
+     * Migración de versión 11 a 12: vueltas por actividad (andar / correr / parado)
+     */
+    val MIGRATION_11_12 = object : Migration(11, 12) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            MIGRATION_11_12_STATEMENTS.forEach { database.execSQL(it) }
+        }
+    }
+
+    /**
      * Lista de todas las migraciones disponibles
      */
     val ALL_MIGRATIONS = arrayOf(
@@ -211,6 +231,7 @@ object DatabaseMigrations {
         MIGRATION_6_7,
         MIGRATION_8_9,
         MIGRATION_9_10,
-        MIGRATION_10_11
+        MIGRATION_10_11,
+        MIGRATION_11_12
     )
 }

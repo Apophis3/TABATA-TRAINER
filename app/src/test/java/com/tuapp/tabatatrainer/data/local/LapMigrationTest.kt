@@ -43,7 +43,8 @@ class LapMigrationTest {
     @Test
     fun migrations_form_an_unbroken_chain_to_the_current_version() {
         val byStart = DatabaseMigrations.ALL_MIGRATIONS.associateBy { it.startVersion }
-        // 4→5→6→7 y 8→9→10→11 (el 7→8 no cambió el esquema y no tiene migración propia)
+        // 4→5→6→7 y 8→9→10→11→12 (el 7→8 no cambió el esquema y no tiene migración propia)
+        assertEquals(12, byStart.getValue(11).endVersion)
         assertEquals(11, byStart.getValue(10).endVersion)
         assertEquals(10, byStart.getValue(9).endVersion)
         assertEquals(9, byStart.getValue(8).endVersion)
@@ -51,7 +52,8 @@ class LapMigrationTest {
 
     @Test
     fun migration_adds_exactly_the_new_entity_columns() {
-        val newColumns = entityColumns() - columnsV9
+        // label llega después, con la 11→12 (spec 010); lo comprueba ActivityLapMigrationTest
+        val newColumns = entityColumns() - columnsV9 - setOf("label")
         assertEquals(setOf("type", "typeNumber", "steps", "cadenceSource"), newColumns)
         assertEquals(newColumns, migratedColumns().toSet())
         assertEquals(migratedColumns().size, migratedColumns().toSet().size)

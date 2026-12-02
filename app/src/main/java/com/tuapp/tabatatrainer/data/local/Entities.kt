@@ -165,7 +165,9 @@ data class SensorReadingEntity(
     val heartRate2: Int?,
     val cadence: Float?,
     val phase: String,
-    val round: Int
+    val round: Int,
+    // v12 (spec 010, R5): pasos/min del podómetro en ese segundo (Ruta Libre); null si no hay o en Tabata
+    val stepCadence: Int? = null
 )
 
 // ============================================================================
@@ -214,7 +216,9 @@ data class LapEntity(
     val typeNumber: Int = 0,
     val steps: Int? = null,
     // "PEDOMETER" | "BIKE_SENSOR" | "NONE"
-    val cadenceSource: String? = null
+    val cadenceSource: String? = null,
+    // v12 (spec 010, fase B): actividad de la vuelta ("RUN" | "WALK" | "STOPPED"), solo en vueltas por actividad
+    val label: String? = null
 )
 
 // ============================================================================

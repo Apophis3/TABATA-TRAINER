@@ -1171,9 +1171,13 @@ class FreeRideService : Service() {
             heartRate2 = currentHr2?.takeIf { it > 0 && now - currentHr2Ms < HR_STALE_MS },
             cadence = s.cadence.takeIf { s.isCadenceConnected && it > 0f },
             phase = "FREE_RIDE",
-            round = s.lapsCount + 1
+            round = s.lapsCount + 1,
+            // Spec 010, R5: pasos/min en vivo (media de 10 s, el mismo que se ve en pantalla)
+            stepCadence = s.stepCadenceSpm.takeIf { it > 0 }
         )
-        if (reading.heartRate == null && reading.heartRate2 == null && reading.cadence == null) return
+        if (reading.heartRate == null && reading.heartRate2 == null && reading.cadence == null &&
+            reading.stepCadence == null
+        ) return
         serviceScope.launch {
             try { sensorReadingDao.insertReading(reading) } catch (e: Exception) {
                 Log.e(TAG, "Error guardando lectura: ${e.message}")
