@@ -1,6 +1,7 @@
 package com.tuapp.tabatatrainer.util.laps
 
 import com.tuapp.tabatatrainer.data.local.LapEntity
+import com.tuapp.tabatatrainer.util.sport.RideSport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,7 +21,8 @@ class SessionLapSummaryModelTest {
         hrMax: Int? = 170,
         steps: Int? = 520,
         elevation: Float? = 12f,
-        source: String? = "PEDOMETER"
+        source: String? = "PEDOMETER",
+        cadence: Float? = null
     ) = LapEntity(
         sessionId = "s1",
         lapNumber = order,
@@ -32,7 +34,7 @@ class SessionLapSummaryModelTest {
         maxSpeedKmh = 0f,
         avgHeartRate = hrAvg,
         maxHeartRate = hrMax,
-        avgCadence = null,
+        avgCadence = cadence,
         elevationGain = elevation,
         type = type,
         typeNumber = typeNumber,
@@ -105,5 +107,44 @@ class SessionLapSummaryModelTest {
     @Test
     fun no_manual_laps_gives_empty_list() {
         assertTrue(SessionLapSummaryModel.from(listOf(lap(1, "AUTO", 1, 1000f, 330)), Locale.US).isEmpty())
+    }
+
+    // ---------------------------------------------------------------- bici (spec 011, RF-4.4)
+
+    private fun bikeSummary(l: LapEntity) = SessionLapSummaryModel.from(listOf(l), Locale.US, RideSport.BIKE).single()
+
+    @Test
+    fun bike_lap_shows_speed_instead_of_pace_and_rpm_instead_of_steps() {
+        // 3 km en 6 min = 30 km/h; cadenciómetro 78,4 rpm
+        val s = bikeSummary(lap(1, meters = 3000f, seconds = 360, steps = 33, source = "BIKE_SENSOR", cadence = 78.4f))
+        assertEquals(
+            listOf("Tiempo", "Distancia", "Vel. media", "FC media", "FC máx", "Cadencia", "Desnivel +"),
+            s.items.map { it.label }
+        )
+        val m = items(s)
+        assertEquals("30.0 km/h", m["Vel. media"])
+        assertEquals("78 rpm", m["Cadencia"])
+        assertFalse(m.containsKey("Ritmo medio"))
+        assertFalse(m.containsKey("Pasos"))
+    }
+
+    @Test
+    fun bike_lap_never_shows_pedometer_ppm() {
+        // Vuelta en bici sin dato del cadenciómetro (el podómetro contó el pedaleo): "--", nunca ppm
+        val m = items(bikeSummary(lap(1, meters = 1000f, seconds = 180, steps = 200, source = "PEDOMETER")))
+        assertEquals("--", m["Cadencia"])
+        val zero = items(bikeSummary(lap(1, source = "BIKE_SENSOR", cadence = 0f)))
+        assertEquals("--", zero["Cadencia"])
+    }
+
+    @Test
+    fun foot_is_the_default_and_unchanged() {
+        val l = lap(1, source = "BIKE_SENSOR", cadence = 80f)
+        assertEquals(
+            SessionLapSummaryModel.from(listOf(l), Locale.US),
+            SessionLapSummaryModel.from(listOf(l), Locale.US, RideSport.FOOT)
+        )
+        assertTrue(items(summary(l)).containsKey("Ritmo medio"))
+        assertTrue(items(summary(l)).containsKey("Pasos"))
     }
 }

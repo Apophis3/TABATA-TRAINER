@@ -132,4 +132,11 @@ decisiones D5–D9 de la spec.
 - **Una sola cadencia segundo a segundo:** desde la T-05 (RF-2.4) se graba C1 o, si no emite, C2. Las rutas grabadas
   antes con el cadenciómetro en C2 (p. ej. la del 03/12 17:41) no tienen cadencia por segundo: el detalle por
   cadencia no tendrá datos en ellas.
+- **C1 un rato y C2 el resto (aceptado, 2026-12-03):** la cadencia media guardada de la sesión (`primaryAvg`) elige un
+  hueco para toda la ruta (C1 si dio alguna lectura), y RF-2.4 elige cada segundo. Si C1 emite un rato (p. ej. el
+  sensor de la spinning se despierta en casa) y C2 el resto, la media guardada es la de C1 y las lecturas por segundo
+  casi todas de C2; la cadencia media del detalle, que se recalcula con las lecturas, enseña entonces la de C2. Con un
+  solo cadenciómetro emitiendo (el caso normal) dan lo mismo.
+- **«Emite» = dato en los últimos 5 s (aceptado, 2026-12-03, no se cambia ahora):** si el cadenciómetro deja de mandar
+  al dejar de pedalear, durante hasta 5 s se puede grabar su último rpm en vez de 0. Ya pasaba con C1.
 - **Room:** una columna nullable, mismo patrón que las dos últimas migraciones.

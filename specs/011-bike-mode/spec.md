@@ -77,8 +77,10 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   **A pie** si no. No se reescriben. Las sesiones de Tabata no tienen deporte: esta regla no se les aplica.
 - **RF-2.3** El Timer Tabata no cambia.
 - **RF-2.4** (D12) Cada lectura segundo a segundo de la ruta guarda la cadencia del cadenciómetro de **C1 si emite y,
-  si no, la de C2** (la misma regla que la cadencia media de la sesión). Si emiten los dos, C1. Sin ninguno emitiendo,
-  sin cadencia, como hoy. A pie y en bici. Las rutas ya grabadas no cambian.
+  si no, la de C2** (la regla de RF-2.4, por segundo: la cadencia media de la sesión, en cambio, elige un hueco para
+  toda la ruta). Si emiten los dos, C1. Sin ninguno emitiendo, sin cadencia, como hoy. A pie y en bici. Las rutas ya
+  grabadas no cambian. «Emite» = dato del cadenciómetro en los últimos 5 s (el vigilante de la pantalla en vivo).
+  Revisado con el usuario el 2026-12-03; los dos casos límite aceptados están en `plan.md` §9.
 
 #### R3 — Pantalla en vivo en Bici
 - **RF-3.1** El hueco «Cadencia / Ritmo» enseña siempre la cadencia en rpm, con la tarjeta única o partida de RF-3.6

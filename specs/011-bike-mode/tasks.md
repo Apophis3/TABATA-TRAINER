@@ -25,8 +25,13 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   ruta; tarjeta única con un cadenciómetro, partida con los dos, se queda sin ninguno, esperas de 8 s y 2 s),
   `CurrentLapModelTest`, `LapRowFormatterTest` y `LapTableModelTest` (tabla en vivo de la página 4) con
   `sport = BIKE` (y a pie sin cambios).
-- [ ] T-05 **Detalle en bici, exportación, paradas y cadencia de C1 o C2** (§4 fila `saveSensorReading`, §5 detalle,
-  §6, §6 bis; RF-2.4, RF-4.1 a RF-4.4, RF-5.1 a RF-5.3, D5, D7, D12).
+- [x] T-05 **Detalle en bici, exportación, paradas y cadencia de C1 o C2** (§4 fila `saveSensorReading`, §5 detalle,
+  §6, §6 bis; RF-2.4, RF-4.1 a RF-4.4, RF-5.1 a RF-5.3, D5, D7, D12). Validada el 2026-12-03: `./gradlew test` =
+  549/549 (19 nuevos); port `herramientas/stop_gap_port.py`: en `ac20a013` los 17 huecos de parada (0–1,6 m,
+  96–100 %) son parado y el de 48,6 m (51 %) no; la serie pasa de 10:30 a 21:11 (lo que falta: ese hueco de 63 s,
+  9 s antes del primer punto, 32 s tras el último y 12 s sin lecturas) con las paradas 5:32–11:56 y 15:23–21:10.
+  `74fc985b` no tiene huecos de más de 10 s; confirma el estado de antes de RF-2.4 (0 de 110 lecturas con cadencia,
+  6 vueltas `BIKE_SENSOR` con cadencia, media 24,6 rpm).
   - Deporte en `loadSession` de `SessionDetailViewModel`, sin mover nada más.
   - `RecordedCadence` y `saveSensorReading` graban C1 o, si no emite, C2 (RF-2.4). Test: `RecordedCadenceTest`.
   - Tests: `SessionLapSummaryModelTest` y `LapExportTest` con `sport = BIKE` (km/h y rpm) y a pie sin cambios
@@ -37,13 +42,17 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
     (`adb exec-out run-as com.tuapp.tabatatrainer cat databases/tabata_trainer_db`, y `-wal` y `-shm`) y repite la
     comprobación de D5 sobre la salida del 03/12: los 17 huecos de parada (0–1,6 m, lecturas 96–100 %) cuentan como
     parado y el de 48 m del minuto 21 (51 %) no. La serie debe cubrir ~23 min con las dos paradas de ~6 min (RF-5.3).
+    Segundo caso de paradas: la ruta `74fc985b` (03/12 18:14, Bici, con GPS). De esa ruta se confirma además el estado
+    de antes de RF-2.4 (lecturas por segundo sin cadencia, vueltas y media de la sesión con la de C2); la comprobación
+    real de RF-2.4 es de la T-06.
 - [ ] T-06 **Prueba del usuario (fase A).** Compilar, `./gradlew test`, instalar y salir en bici con el ajuste en Auto
   (y una vuelta corta andando con Auto, que debe seguir a pie). **Ubicación del móvil activada.** Evidencia: total de
   tests (leído del XML), capturas de la pantalla en bici parado y rodando, y el detalle de la sesión (deporte, sin
   zancada, tarjeta con las paradas, tabla de vueltas y exportación en km/h y rpm). Pendiente de la T-04: pulsar
   **NUEVA VUELTA con la ruta en marcha** y, **antes de Detener**, capturar la franja «Última vuelta» de la página 3
   («Vel. media», «Cadencia» en rpm) y la fila M1 de la página 4 («Vel.», «V. máx», «Cadencia» en rpm); y una captura
-  en horizontal. Cubre R1 a R6.
+  en horizontal. RF-2.4: la salida en bici con el cadenciómetro de carretera en **C2** debe tener cadencia en sus
+  lecturas por segundo (el agente lo comprueba copiando la base). Cubre R1 a R6.
 
 ### Fase B — vueltas por actividad en bici
 - [ ] T-07 **Motor común y clasificadores (sin Android)** (§7, §9 umbrales; RF-7.1 a RF-7.4, RF-8.1, RF-8.2, D6).

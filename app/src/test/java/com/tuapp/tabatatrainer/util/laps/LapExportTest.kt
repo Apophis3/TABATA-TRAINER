@@ -1,6 +1,7 @@
 package com.tuapp.tabatatrainer.util.laps
 
 import com.tuapp.tabatatrainer.data.local.LapEntity
+import com.tuapp.tabatatrainer.util.sport.RideSport
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,7 +17,9 @@ class LapExportTest {
         seconds: Int,
         hr: Int? = null,
         steps: Int? = null,
-        label: String? = null
+        label: String? = null,
+        cadence: Float? = null,
+        source: String? = null
     ) = LapEntity(
         sessionId = "s1",
         lapNumber = order,
@@ -28,12 +31,13 @@ class LapExportTest {
         maxSpeedKmh = 0f,
         avgHeartRate = hr,
         maxHeartRate = hr,
-        avgCadence = null,
+        avgCadence = cadence,
         elevationGain = null,
         type = type,
         typeNumber = typeNumber,
         steps = steps,
-        label = label
+        label = label,
+        cadenceSource = source
     )
 
     @Test
@@ -86,6 +90,41 @@ class LapExportTest {
         assertEquals(null, r.avgHeartRate)
         assertEquals(null, r.steps)
         assertEquals(0.0, r.distanceMeters, 0.001)   // serie explosiva en el sitio
+    }
+
+    // ---- Spec 011, RF-4.4: exportación en bici ----
+
+    @Test
+    fun bike_export_has_no_steps_column_and_foot_keeps_it() {
+        assertEquals("Pasos", LapExportRows.headers(RideSport.FOOT).last())
+        assertEquals(12, LapExportRows.headers(RideSport.FOOT).size)
+        assertEquals(LapExportRows.HEADERS.dropLast(1), LapExportRows.headers(RideSport.BIKE))
+        assertTrue(LapExportRows.headers(RideSport.BIKE).contains("Vel. Media (km/h)"))
+        assertTrue(LapExportRows.headers(RideSport.BIKE).contains("Cadencia Media (rpm)"))
+    }
+
+    @Test
+    fun bike_rows_keep_speed_and_sensor_rpm_and_drop_steps() {
+        val l = lap(1, "MANUAL", 1, 3000f, 360, hr = 140, steps = 33, cadence = 78.4f, source = "BIKE_SENSOR")
+        val r = LapExportRows.from(listOf(l), RideSport.BIKE).single()
+        assertEquals(30.0, r.avgSpeedKmh, 0.01)
+        assertEquals(78.4f, r.avgCadence!!, 0.001f)
+        assertEquals(null, r.steps)
+    }
+
+    @Test
+    fun bike_rows_without_sensor_cadence_have_no_cadence() {
+        val pedometer = lap(1, "AUTO", 1, 1000f, 180, steps = 200, cadence = 0f, source = "PEDOMETER")
+        val zero = lap(2, "AUTO", 2, 1000f, 180, cadence = 0f, source = "BIKE_SENSOR")
+        val rows = LapExportRows.from(listOf(pedometer, zero), RideSport.BIKE)
+        assertEquals(listOf<Float?>(null, null), rows.map { it.avgCadence })
+    }
+
+    @Test
+    fun foot_is_the_default_and_unchanged() {
+        val l = lap(1, "MANUAL", 1, 500f, 180, hr = 150, steps = 520, cadence = 80f, source = "BIKE_SENSOR")
+        assertEquals(LapExportRows.from(listOf(l)), LapExportRows.from(listOf(l), RideSport.FOOT))
+        assertEquals(520, LapExportRows.from(listOf(l)).single().steps)
     }
 
     // ---- Spec 010, RF-6.7: serie de actividad ----

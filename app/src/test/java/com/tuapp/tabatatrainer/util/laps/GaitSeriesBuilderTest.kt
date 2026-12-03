@@ -142,6 +142,64 @@ class GaitSeriesBuilderTest {
         assertEquals(150, s[1].spm)
     }
 
+    // ---------------------------------------------------------------- paradas con el GPS callado (spec 011, R5)
+
+    /**
+     * 0–5 s rodando a 3 m/s (0 → 15 m), hueco de 25 s sin puntos (segundos de reloj 6 a 30) y 30–35 s otra vez desde
+     * [resumeAtM]. [readingSecs] = segundos con lectura grabada (pulso 120).
+     */
+    private fun stopGap(resumeAtM: Double, readingSecs: Iterable<Int>): List<GaitSample> =
+        GaitSeriesBuilder.build(
+            steady(0, 5, 0.0, 3f) + steady(30, 35, resumeAtM, 3f),
+            readingSecs.map { rd(it, spm = null, hr = 120) }
+        )
+
+    @Test
+    fun stop_gap_close_points_and_readings_gives_stopped_samples() {
+        // RF-5.1: puntos a 5 m y lecturas en todos los segundos del hueco → una muestra por segundo, parado
+        val s = stopGap(resumeAtM = 20.0, readingSecs = 6..30)
+        assertEquals(36, s.size)
+        assertEquals((0..35).toList(), s.map { it.tSec })   // el cronómetro sí avanza en la parada
+        val stop = s.subList(6, 31)
+        assertTrue(stop.all { it.speedKmh == 0f })
+        assertTrue(stop.all { kotlin.math.abs(it.distanceM - 15f) < DELTA })   // la distancia del último punto
+        assertTrue(stop.all { it.hr == 120 })
+        assertEquals(30f, s.last().distanceM, DELTA)           // los 5 m del hueco no suman
+    }
+
+    @Test
+    fun stop_gap_keeps_steps_of_its_readings() {
+        val readings = (6..30).map { rd(it, spm = if (it == 10) 40 else null, hr = 120) }
+        val s = GaitSeriesBuilder.build(steady(0, 5, 0.0, 3f) + steady(30, 35, 20.0, 3f), readings)
+        assertEquals(40, s[10].spm)
+        assertNull(s[11].spm)
+    }
+
+    @Test
+    fun gap_with_readings_but_points_far_apart_gives_no_samples() {
+        // RF-5.2: GPS perdido en marcha (túnel): 26 m entre los dos puntos, aunque haya lecturas
+        val s = stopGap(resumeAtM = 41.0, readingSecs = 6..30)
+        assertEquals(12, s.size)
+        assertEquals(15f, s[6].distanceM, DELTA)
+        // a 24 m sí es parada
+        assertEquals(36, stopGap(resumeAtM = 39.0, readingSecs = 6..30).size)
+    }
+
+    @Test
+    fun gap_with_readings_in_less_than_eighty_percent_gives_no_samples() {
+        // 25 segundos de hueco: 19 con lectura (76 %) no basta; 20 (80 %) sí
+        assertEquals(12, stopGap(resumeAtM = 20.0, readingSecs = 6..24).size)
+        assertEquals(36, stopGap(resumeAtM = 20.0, readingSecs = 6..25).size)
+    }
+
+    @Test
+    fun gap_without_readings_gives_no_samples() {
+        // RF-5.2: pausa o ruta sin sensores, aunque los puntos estén en el mismo sitio
+        val s = stopGap(resumeAtM = 15.0, readingSecs = emptyList())
+        assertEquals(12, s.size)
+        assertEquals((0..11).toList(), s.map { it.tSec })
+    }
+
     // ---------------------------------------------------------------- resumen
 
     @Test

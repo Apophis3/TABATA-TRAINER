@@ -1,17 +1,22 @@
-# Traspaso Spec 011 — tras la T-04, antes de la T-05 (2026-12-03)
+# Traspaso Spec 011 — tras la T-05, antes de la T-06 (2026-12-03)
 
 ## Dónde estamos
 - **Spec 010** (vueltas andar ↔ correr): T-01 a T-07 validadas (último total `./gradlew test` = **486/486**). La
   **T-08 (prueba del usuario de la fase B) queda aparcada** (decisión del usuario del 2026-12-03, cabecera de
   `spec.md`): va a hacer salidas en bici y la retoma más adelante. RF-6.8 de la 010 (apagar las vueltas por actividad
   con cadenciómetro) lo sustituye RF-9.3 de la 011.
-- **Spec 011** (modo bici): spec aprobada el 2026-12-03 (D5–D9) y ampliada tras las pruebas (D10–D12). **T-01 a T-04
-  validadas**; último total `./gradlew test` = **530/530** (T-04). La franja «Última vuelta» y una fila de la página 4
-  con una vuelta real se comprueban en la T-06 (ver `tasks.md`). **Siguiente: la T-05**, solo cuando el usuario diga
-  «empieza la T-05».
-- La T-05 incluye ahora RF-2.4 (cadencia por segundo de C1 o, si no emite, C2) además del detalle en bici, la
-  exportación y las paradas. `LapTableModel` (tabla en vivo de la página 4) ya se hizo en la T-04; en la T-05 quedan
-  `SessionLapSummaryModel` y `LapExportRows`.
+- **Spec 011** (modo bici): spec aprobada el 2026-12-03 (D5–D9) y ampliada tras las pruebas (D10–D12). **T-01 a T-05
+  validadas**; último total `./gradlew test` = **549/549** (T-05). La franja «Última vuelta» y una fila de la página 4
+  con una vuelta real se comprueban en la T-06 (ver `tasks.md`). **Siguiente: la T-06** (prueba del usuario, fase A),
+  solo cuando el usuario lo diga.
+- T-05: RF-2.4 con la regla por segundo (C1 si emite, si no C2; «emite» = dato en los últimos 5 s) y los dos casos
+  límite aceptados en `plan.md` §9; paradas con el GPS callado en `GaitSeriesBuilder` (port
+  `herramientas/stop_gap_port.py`, resultados en `tasks.md`); detalle, vueltas manuales y hoja «Laps» del Excel en
+  bici. La comprobación real de RF-2.4 (salida con el cadenciómetro de carretera en C2) es de la T-06.
+- Abierto para la T-06 (sin decidir): en una sesión en Bici de la fase A no hay tarjeta que enseñe las paradas
+  (RF-4.2 quita la de andar/correr y «Tramos en bici» es de la T-08), y ningún RF pide enseñar el deporte en el
+  detalle. La T-06 pide ver «deporte» y «tarjeta con las paradas»: o se añade una etiqueta «Bici» / «A pie» (RF
+  nuevo) o se corrige el texto de la T-06 (paradas solo en una ruta a pie con huecos de GPS, o por el port).
 - Hallazgos de las pruebas en el S22: el cadenciómetro de la spinning entra en **C1** y el de la bici de carretera en
   **C2**; el botón NUEVA VUELTA solo sale con la ruta en marcha y sin pausa (las capturas tras Detener no lo tienen).
   La regla RF-6.8 de la 010 sigue apagando las vueltas por actividad al detectar cadenciómetro hasta la T-08.

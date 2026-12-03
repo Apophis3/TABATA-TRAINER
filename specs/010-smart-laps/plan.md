@@ -47,7 +47,8 @@ Estado: **borrador, pendiente de aprobación del usuario** (junto con `spec.md`)
     (pausa o pérdida de GPS: sería distancia sin tiempo dentro de un tramo) ni entre dos puntos con la misma hora.
   - Una muestra por segundo desde el primer punto: la velocidad del punto (`speed` en m/s → km/h) y la distancia se
     interpolan. Los segundos con un hueco de puntos de más de 10 s no generan muestras, porque son pausas o pérdida
-    de GPS.
+    de GPS. *(Aclarado en la 011, R5:)* salvo que sea una parada con el GPS callado (los dos puntos a ≤ 25 m y
+    lecturas en ≥ 80 % de sus segundos): entonces cada segundo es una muestra parada (`specs/011-bike-mode/plan.md` §6).
   - Los pasos/min y el pulso salen de la lectura de ese segundo (`timestamp / 1000`), o null si no la hay.
   - `tSec` cuenta solo los segundos con muestra, que es lo más parecido al cronómetro sin pausas.
 - `GaitSummary(segments, hasSteps)` con totales por actividad. El pulso medio y los pasos/min de cada tramo se

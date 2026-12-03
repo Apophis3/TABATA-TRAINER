@@ -42,6 +42,7 @@ import com.tuapp.tabatatrainer.util.laps.LapType
 import com.tuapp.tabatatrainer.util.laps.PaceCalculator
 import com.tuapp.tabatatrainer.util.laps.StrideSpeedBins
 import com.tuapp.tabatatrainer.util.map.RouteSimplifier
+import com.tuapp.tabatatrainer.util.sport.RecordedCadence
 import com.tuapp.tabatatrainer.util.sport.RideSport
 import com.tuapp.tabatatrainer.util.sport.RideSportDetector
 import dagger.hilt.android.AndroidEntryPoint
@@ -1341,7 +1342,8 @@ class FreeRideService : Service() {
             // Sin valor congelado (R2.1): un pulso de hace más de HR_STALE_MS no se graba
             heartRate = currentHr1?.takeIf { it > 0 && now - currentHr1Ms < HR_STALE_MS },
             heartRate2 = currentHr2?.takeIf { it > 0 && now - currentHr2Ms < HR_STALE_MS },
-            cadence = s.cadence.takeIf { s.isCadenceConnected && it > 0f },
+            // Spec 011, RF-2.4: C1 si emite y, si no, C2 (la regla es por segundo)
+            cadence = RecordedCadence.of(s.cadenceActive, s.cadence, s.cadence2Active, s.cadence2),
             phase = "FREE_RIDE",
             round = s.lapsCount + 1,
             // Spec 010, R5: pasos/min en vivo (media de 10 s, el mismo que se ve en pantalla)

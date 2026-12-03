@@ -45,6 +45,7 @@ import com.tuapp.tabatatrainer.util.laps.SessionDeletion
 import com.tuapp.tabatatrainer.util.laps.SessionLapSummaryModel
 import com.tuapp.tabatatrainer.util.laps.StrideBin
 import com.tuapp.tabatatrainer.util.laps.StrideSpeedBins
+import com.tuapp.tabatatrainer.util.sport.RideSport
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +102,13 @@ class SessionDetailViewModel @Inject constructor(
         _gaitSensitivity.value = sensitivity
     }
 
+    /**
+     * Spec 011, R4: deporte de la sesión (guardado o, en rutas antiguas, por su cadencia; RF-2.2). `null` en Tabata,
+     * que se pinta como hoy.
+     */
+    private val _sport = MutableStateFlow<RideSport?>(null)
+    val sport: StateFlow<RideSport?> = _sport.asStateFlow()
+
     /** `null` si la sesión no tiene carpeta de registro en bruto: entonces no se muestra nada (R13). */
     private val _rawLog = MutableStateFlow<RawLogInfo?>(null)
     val rawLog: StateFlow<RawLogInfo?> = _rawLog.asStateFlow()
@@ -108,6 +116,7 @@ class SessionDetailViewModel @Inject constructor(
     fun loadSession(sessionId: String) {
         viewModelScope.launch {
             _session.value = sessionDao.getSessionById(sessionId)
+            _sport.value = _session.value?.let { RideSport.ofLegacy(it.activityType, it.sport, it.avgCadence) }
             _readings.value = sensorReadingDao.getReadingsForSessionSync(sessionId)
             _gpsPoints.value = gpsDao.getPointsForSessionSync(sessionId)
             _laps.value = gpsDao.getLapsForSessionSync(sessionId)
@@ -188,6 +197,9 @@ fun SessionDetailScreen(
     val rawLog by viewModel.rawLog.collectAsState()
     val gaitSummary by viewModel.gaitSummary.collectAsState()
     val gaitSensitivity by viewModel.gaitSensitivity.collectAsState()
+    val sport by viewModel.sport.collectAsState()
+    // Spec 011, RF-4.1 / RF-6.1: en bici sin pasos ni zancada; Tabata (sin deporte) y a pie, como hoy
+    val showSteps = sport?.showsSteps ?: true
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showNotesDialog by remember { mutableStateOf(false) }
@@ -232,7 +244,7 @@ fun SessionDetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Métricas principales (HR + Cadencia)
-                MetricsGrid(session = sess, readings = readings)
+                MetricsGrid(session = sess, readings = readings, showSteps = showSteps)
 
                 // Métricas GPS (si hay datos)
                 val distance = sess.totalDistanceMeters
@@ -245,13 +257,14 @@ fun SessionDetailScreen(
                 val strideBins = remember(sess.strideBySpeed) {
                     StrideSpeedBins.visible(StrideSpeedBins.decode(sess.strideBySpeed))
                 }
-                if (strideBins.isNotEmpty()) {
+                if (showSteps && strideBins.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     StrideBySpeedCard(strideBins)
                 }
 
-                // Spec 010, R4: tramos andando / corriendo (solo Ruta Libre con al menos 2 puntos GPS)
-                gaitSummary?.let { summary ->
+                // Spec 010, R4: tramos andando / corriendo (solo Ruta Libre con al menos 2 puntos GPS).
+                // Spec 011, RF-4.2: en bici no sale (la de «Tramos en bici» llega en la fase B)
+                gaitSummary?.takeIf { sport != RideSport.BIKE }?.let { summary ->
                     Spacer(modifier = Modifier.height(16.dp))
                     GaitSegmentsCard(
                         summary = summary,
@@ -261,7 +274,10 @@ fun SessionDetailScreen(
                 }
 
                 // Resumen por vuelta manual (solo si hubo)
-                val manualSummaries = remember(laps) { SessionLapSummaryModel.from(laps) }
+                // Spec 011, RF-4.4: en bici velocidad media y cadencia en rpm
+                val manualSummaries = remember(laps, sport) {
+                    SessionLapSummaryModel.from(laps, sport = sport ?: RideSport.FOOT)
+                }
                 if (manualSummaries.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     ManualLapsSummaryCard(manualSummaries)
@@ -543,7 +559,8 @@ private fun SessionHeader(session: WorkoutSessionEntity) {
 @Composable
 private fun MetricsGrid(
     session: WorkoutSessionEntity,
-    readings: List<SensorReadingEntity>
+    readings: List<SensorReadingEntity>,
+    showSteps: Boolean = true
 ) {
     // Calcular métricas solo desde el primer dato válido de cada sensor
     val hr1ValidReadings = readings.mapNotNull { it.heartRate?.takeIf { it > 0 } }
@@ -618,8 +635,8 @@ private fun MetricsGrid(
         }
     }
 
-    // Tercera fila: podómetro (pasos, zancada media = distancia GPS / pasos, pasos/min)
-    session.totalSteps?.let { steps ->
+    // Tercera fila: podómetro (pasos, zancada media = distancia GPS / pasos, pasos/min). En bici no sale (RF-4.1)
+    session.totalSteps?.takeIf { showSteps }?.let { steps ->
         Spacer(modifier = Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),

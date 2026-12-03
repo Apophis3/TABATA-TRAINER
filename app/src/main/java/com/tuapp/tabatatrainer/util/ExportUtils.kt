@@ -8,6 +8,7 @@ import androidx.core.content.FileProvider
 import com.tuapp.tabatatrainer.data.local.GpsPointEntity
 import com.tuapp.tabatatrainer.data.local.LapEntity
 import com.tuapp.tabatatrainer.util.laps.LapExportRows
+import com.tuapp.tabatatrainer.util.sport.RideSport
 import com.tuapp.tabatatrainer.data.local.SensorReadingEntity
 import com.tuapp.tabatatrainer.data.local.WorkoutSessionEntity
 import org.apache.poi.ss.usermodel.*
@@ -49,7 +50,9 @@ object ExportUtils {
             
             // === HOJA 4: LAPS (solo para FreeRide) ===
             if (session.activityType == "FREE_RIDE" && laps.isNotEmpty()) {
-                createLapsSheet(workbook, laps)
+                // Spec 011, RF-4.4: en bici sin pasos y cadencia solo del cadenciómetro
+                val sport = RideSport.ofLegacy(session.activityType, session.sport, session.avgCadence) ?: RideSport.FOOT
+                createLapsSheet(workbook, laps, sport)
             }
             
             // === HOJA 5: SENSORES (solo para FreeRide, estadísticas agregadas) ===
@@ -523,7 +526,8 @@ object ExportUtils {
      */
     private fun createLapsSheet(
         workbook: XSSFWorkbook,
-        laps: List<LapEntity>
+        laps: List<LapEntity>,
+        sport: RideSport
     ) {
         val sheet = workbook.createSheet("Laps")
 
@@ -538,10 +542,7 @@ object ExportUtils {
 
         // Cabeceras
         val headerRow = sheet.createRow(0)
-        val headers = listOf(
-            "Lap #", "Tipo", "Nº en su serie", "Tiempo (s)", "Distancia (m)", "Distancia (km)",
-            "Vel. Media (km/h)", "Vel. Máx (km/h)", "HR Media", "HR Máx", "Cadencia Media (rpm)", "Pasos"
-        )
+        val headers = LapExportRows.headers(sport)
         headers.forEachIndexed { index, header ->
             headerRow.createCell(index).apply {
                 setCellValue(header)
@@ -549,7 +550,7 @@ object ExportUtils {
             }
         }
 
-        LapExportRows.from(laps).forEachIndexed { i, lap ->
+        LapExportRows.from(laps, sport).forEachIndexed { i, lap ->
             val row = sheet.createRow(i + 1)
             row.createCell(0).setCellValue(lap.order.toDouble())
             row.createCell(1).setCellValue(lap.typeLabel)
@@ -566,11 +567,11 @@ object ExportUtils {
             numberOrDash(8, lap.avgHeartRate?.toDouble())
             numberOrDash(9, lap.maxHeartRate?.toDouble())
             numberOrDash(10, lap.avgCadence?.toDouble())
-            numberOrDash(11, lap.steps?.toDouble())
+            if (sport.showsSteps) numberOrDash(11, lap.steps?.toDouble())
         }
 
         // Ajustar anchos
-        for (i in 0..11) {
+        for (i in headers.indices) {
             sheet.setColumnWidth(i, 18 * 256)
         }
     }
