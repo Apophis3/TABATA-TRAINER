@@ -69,6 +69,7 @@ import com.tuapp.tabatatrainer.service.LapMark
 import com.tuapp.tabatatrainer.service.MapPoint
 import com.tuapp.tabatatrainer.sensor.SlotStatus
 import com.tuapp.tabatatrainer.ui.components.ActivityLapToggle
+import com.tuapp.tabatatrainer.ui.components.RideSportToggle
 import com.tuapp.tabatatrainer.ui.components.BatteryLowWarnings
 import com.tuapp.tabatatrainer.ui.components.RawLogToggle
 import com.tuapp.tabatatrainer.ui.components.SENSOR_SLOT_LABELS
@@ -441,6 +442,9 @@ private fun MetricsPage(
             // Spec 010, RF-6.1: vueltas por actividad, también solo antes de Iniciar
             Spacer(modifier = Modifier.height(6.dp))
             ActivityLapToggle()
+            // Spec 011, RF-1.2: deporte (Auto / A pie / Bici), también solo antes de Iniciar
+            Spacer(modifier = Modifier.height(6.dp))
+            RideSportToggle()
         }
 
         // Timer grande
@@ -1578,6 +1582,9 @@ private fun LandscapeMetricsPage(
                     // Spec 010, RF-6.1: vueltas por actividad, también solo antes de Iniciar
                     Spacer(modifier = Modifier.height(4.dp))
                     ActivityLapToggle()
+                    // Spec 011, RF-1.2: deporte, también solo antes de Iniciar
+                    Spacer(modifier = Modifier.height(4.dp))
+                    RideSportToggle()
                 }
             }
 

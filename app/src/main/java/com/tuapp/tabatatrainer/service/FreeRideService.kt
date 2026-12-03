@@ -18,6 +18,7 @@ import com.tuapp.tabatatrainer.rawlog.RawSessionLogger
 import com.tuapp.tabatatrainer.sensor.*
 import com.tuapp.tabatatrainer.sensor.StepCounter
 import com.tuapp.tabatatrainer.util.ActivityLapSettings
+import com.tuapp.tabatatrainer.util.RideSportSettings
 import com.tuapp.tabatatrainer.util.Sound
 import com.tuapp.tabatatrainer.util.SoundPlayer
 import com.tuapp.tabatatrainer.util.laps.ActivityLap
@@ -41,6 +42,8 @@ import com.tuapp.tabatatrainer.util.laps.LapType
 import com.tuapp.tabatatrainer.util.laps.PaceCalculator
 import com.tuapp.tabatatrainer.util.laps.StrideSpeedBins
 import com.tuapp.tabatatrainer.util.map.RouteSimplifier
+import com.tuapp.tabatatrainer.util.sport.RideSport
+import com.tuapp.tabatatrainer.util.sport.RideSportDetector
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -102,7 +105,9 @@ data class FreeRideStats(
     // Podómetro
     val steps: Int = 0,
     val stepCadenceSpm: Int = 0,
-    val avgStrideM: Float = 0f
+    val avgStrideM: Float = 0f,
+    // Spec 011, R1: deporte de la ruta en marcha (en Auto pasa a BIKE con el cadenciómetro y ya no vuelve)
+    val sport: RideSport = RideSport.FOOT
 ) {
     /** Algún cadenciómetro (C1 o C2) emite: la tarjeta "Cadencia / Ritmo" enseña cadencia en vez de ritmo */
     val anyCadenceActive: Boolean get() = cadenceActive || cadence2Active
@@ -199,6 +204,11 @@ class FreeRideService : Service() {
     @Inject lateinit var soundPlayer: SoundPlayer
     @Inject lateinit var rawLogger: RawSessionLogger
     @Inject lateinit var activityLapSettings: ActivityLapSettings
+    @Inject lateinit var rideSportSettings: RideSportSettings
+
+    // Spec 011, R1 (`plan.md` §4): deporte de la ruta. null fuera de ruta. Lo crea startRide (hilo principal) antes de
+    // arrancar el tic y lo usa solo el tic de 1 s; resetToIdle lo suelta.
+    @Volatile private var sportDetector: RideSportDetector? = null
 
     // Podómetro: último valor bruto visto y pasos de los últimos 10 s (para pasos/min)
     private var lastRawSteps: Long? = null
@@ -633,6 +643,11 @@ class FreeRideService : Service() {
             activityStarted = false
         }
         Log.d(TAG, "🏃 Vueltas por actividad: ${activityMode.label}")
+        // Spec 011, RF-1.2: el deporte también se lee solo aquí
+        val sportMode = rideSportSettings.current()
+        val detector = RideSportDetector(sportMode)
+        sportDetector = detector
+        Log.d(TAG, "🚴 Deporte: ${sportMode.label} (empieza ${detector.sport.label})")
         stepsSeen = false
         manualWindowStartCounters = BlockCounters()
         autoWindowStartCounters = BlockCounters()
@@ -691,7 +706,8 @@ class FreeRideService : Service() {
                 currentLapDistanceMeters = 0f,
                 currentLapTimeSeconds = 0,
                 currentLapSteps = null,
-                currentLapElevationGainM = null
+                currentLapElevationGainM = null,
+                sport = detector.sport
             )
         }
 
@@ -877,6 +893,23 @@ class FreeRideService : Service() {
             tracker?.finish(s.totalTimeSeconds, endWallMs, s.totalDistanceMeters)?.forEach { addActivityLap(it, isFinal = true) }
         }
         _stats.update { it.copy(lapsCount = lapBook.laps.size, manualLapsCount = lapBook.manualCount) }
+    }
+
+    /**
+     * Spec 011, R1 (`plan.md` §4): pasa el segundo al [RideSportDetector] con la cadencia de bici de C1 o C2 si emite
+     * (la mayor de las dos). Va en el tic de 1 s, antes de [updateActivityLaps]; en pausa no hay tic y no cuenta
+     * (RF-1.3). El paso a Bici no vibra ni avisa (RF-1.6): la pantalla lo lee de [FreeRideStats.sport].
+     */
+    private fun updateSport() {
+        val detector = sportDetector ?: return
+        val s = _stats.value
+        val c1 = s.cadence.takeIf { s.cadenceActive && it > 0f }
+        val c2 = s.cadence2.takeIf { s.cadence2Active && it > 0f }
+        val sport = detector.onSecond(listOfNotNull(c1, c2).maxOrNull())
+        if (detector.switchedThisSecond) {
+            Log.d(TAG, "🚴 Deporte: pasa a ${sport.label} en ${s.totalTimeSeconds}s (cadenciómetro, RF-1.3)")
+        }
+        if (s.sport != sport) _stats.update { it.copy(sport = sport) }
     }
 
     /**
@@ -1097,6 +1130,7 @@ class FreeRideService : Service() {
         _laps.update { emptyList() }
         clearLiveMap()
         synchronized(activityLock) { activityTracker = null }   // spec 010: el tracker solo vive durante la ruta
+        sportDetector = null   // spec 011: el detector también (FreeRideStats() deja sport = FOOT)
         currentSessionId = null
         updateNotification("Ruta Libre", "Preparado para iniciar")
     }
@@ -1122,6 +1156,7 @@ class FreeRideService : Service() {
 
                 updateSteps()
                 updateBarometerGain()
+                updateSport()
                 updateActivityLaps()
                 updateCurrentLapBlock()
                 updatePace()
@@ -1348,6 +1383,7 @@ class FreeRideService : Service() {
                         avgStepCadence = if (stats.steps > 0 && stats.totalTimeSeconds > 0)
                             stats.steps * 60f / stats.totalTimeSeconds else null,
                         strideBySpeed = strideBySpeed,   // spec 009, R4
+                        sport = stats.sport.name,        // spec 011, RF-2.1
                         isCompleted = true
                     )
                 )
