@@ -78,6 +78,12 @@ decisiones D5–D9 de la spec.
   BIKE, velocidad media (km/h) en vez de ritmo y cadencia (rpm) en vez de pasos. A pie, mismas cabeceras y celdas que
   hoy (sus tests actuales no cambian). Tests nuevos con `sport = BIKE` en `SessionLapSummaryModelTest` y
   `LapExportTest`. (`LapTableModel` es solo del directo y se hizo en la T-04.)
+- Deporte en la cabecera (RF-4.5, D13; T-06): `SessionHeader(session, sport: RideSport?)` recibe el `sport` que ya
+  publica `SessionDetailViewModel` (no se toca el ViewModel). Con `sport != null`, un tercer indicador en la fila de
+  «GPS», con el mismo formato (icono de 20 dp + texto `bodySmall`): `Icons.AutoMirrored.Filled.DirectionsBike` o
+  `DirectionsWalk` (ya importados en el archivo) y `RideSport.label` («Bici» / «A pie»). Con null (Tabata), nada.
+  Solo pantalla, sin decisión nueva: no hay test unitario nuevo (el deporte ya lo prueban `RideSportDetectorTest` y
+  los de `ofLegacy`). Sin dependencias nuevas; no cambian Room, el servicio ni `NavGraph.kt`.
 
 ## 6. Paradas en el detalle: `GaitSeriesBuilder` (R5)
 - Hoy, un hueco de más de `MAX_GAP_MS` (10 s) entre puntos no genera muestras (plan 010 §4). Cambio (RF-5.1): si los

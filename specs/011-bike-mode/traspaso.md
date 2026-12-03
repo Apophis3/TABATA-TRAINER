@@ -13,10 +13,12 @@
   límite aceptados en `plan.md` §9; paradas con el GPS callado en `GaitSeriesBuilder` (port
   `herramientas/stop_gap_port.py`, resultados en `tasks.md`); detalle, vueltas manuales y hoja «Laps» del Excel en
   bici. La comprobación real de RF-2.4 (salida con el cadenciómetro de carretera en C2) es de la T-06.
-- Abierto para la T-06 (sin decidir): en una sesión en Bici de la fase A no hay tarjeta que enseñe las paradas
-  (RF-4.2 quita la de andar/correr y «Tramos en bici» es de la T-08), y ningún RF pide enseñar el deporte en el
-  detalle. La T-06 pide ver «deporte» y «tarjeta con las paradas»: o se añade una etiqueta «Bici» / «A pie» (RF
-  nuevo) o se corrige el texto de la T-06 (paradas solo en una ruta a pie con huecos de GPS, o por el port).
+- Resuelto antes de la T-06 (D13, decisión del usuario del 2026-12-03): RF-4.5 nuevo, el deporte («Bici» / «A pie»)
+  en la cabecera del detalle junto a «GPS» (`plan.md` §5; lo programa el agente al empezar la T-06, sin tests nuevos).
+  Las paradas de la salida en bici no tienen tarjeta en la fase A: el agente las comprueba con `stop_gap_port.py`, y
+  en pantalla se ven con una parada de 1 min o más quieto en el paseo con Auto (el GPS pide 1 m de desplazamiento
+  mínimo, así que se calla y la tarjeta «Tramos andando / corriendo» la saca como «Parado»). Texto de la T-06
+  corregido en `tasks.md`. **La T-06 empieza cuando el usuario diga «empieza la T-06».**
 - Hallazgos de las pruebas en el S22: el cadenciómetro de la spinning entra en **C1** y el de la bici de carretera en
   **C2**; el botón NUEVA VUELTA solo sale con la ruta en marcha y sin pausa (las capturas tras Detener no lo tienen).
   La regla RF-6.8 de la 010 sigue apagando las vueltas por actividad al detectar cadenciómetro hasta la T-08.

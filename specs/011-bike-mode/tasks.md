@@ -45,10 +45,16 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
     Segundo caso de paradas: la ruta `74fc985b` (03/12 18:14, Bici, con GPS). De esa ruta se confirma además el estado
     de antes de RF-2.4 (lecturas por segundo sin cadencia, vueltas y media de la sesión con la de C2); la comprobación
     real de RF-2.4 es de la T-06.
-- [ ] T-06 **Prueba del usuario (fase A).** Compilar, `./gradlew test`, instalar y salir en bici con el ajuste en Auto
-  (y una vuelta corta andando con Auto, que debe seguir a pie). **Ubicación del móvil activada.** Evidencia: total de
-  tests (leído del XML), capturas de la pantalla en bici parado y rodando, y el detalle de la sesión (deporte, sin
-  zancada, tarjeta con las paradas, tabla de vueltas y exportación en km/h y rpm). Pendiente de la T-04: pulsar
+- [ ] T-06 **Deporte en el detalle y prueba del usuario (fase A)** (§5 «Deporte en la cabecera»; RF-4.5, D13).
+  - Agente: `SessionHeader` enseña «Bici» / «A pie» junto a «GPS» (rutas; Tabata nada). Sin tests nuevos: el total
+    sigue en 549.
+  - Usuario: compilar, `./gradlew test`, instalar y salir en bici con el ajuste en Auto (y una vuelta corta andando con
+  Auto, que debe seguir a pie, con **una parada de 1 min o más quieto**). **Ubicación del móvil activada.** El
+  cadenciómetro de la spinning no debe emitir durante el paseo. Evidencia: total de tests (leído del XML), capturas de
+  la pantalla en bici parado y rodando, el detalle de la salida en bici («Bici» en la cabecera, sin zancada ni
+  «Tramos andando / corriendo», tabla de vueltas y exportación en km/h y rpm) y el del paseo («A pie» en la cabecera y
+  la parada como «Parado» en «Tramos andando / corriendo»). Las paradas de la salida en bici no tienen tarjeta en la
+  fase A (RF-4.2): el agente las comprueba con `herramientas/stop_gap_port.py` sobre la base copiada. Pendiente de la T-04: pulsar
   **NUEVA VUELTA con la ruta en marcha** y, **antes de Detener**, capturar la franja «Última vuelta» de la página 3
   («Vel. media», «Cadencia» en rpm) y la fila M1 de la página 4 («Vel.», «V. máx», «Cadencia» en rpm); y una captura
   en horizontal. RF-2.4: la salida en bici con el cadenciómetro de carretera en **C2** debe tener cadencia en sus

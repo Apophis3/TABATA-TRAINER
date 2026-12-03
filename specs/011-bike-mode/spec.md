@@ -48,6 +48,11 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   el hueco **C2** (el de la spinning, en C1), y las lecturas segundo a segundo solo guardan C1: esa salida tiene 0 de
   1000 lecturas con cadencia (la media de la sesión sí, 34 rpm). Se graba segundo a segundo **C1 si emite y, si no,
   C2**, en la misma columna (RF-2.4). Entra en la T-05.
+- **D13** (antes de la T-06, 2026-12-03) El detalle de una ruta enseña su **deporte** en la cabecera, junto a «GPS»
+  (RF-4.5): así se ve si Auto acertó. Las **paradas** de una salida en bici no tienen tarjeta en la fase A (RF-4.2;
+  «Tramos en bici» es de la T-08): en la T-06 se comprueban con el port sobre la base copiada, y en pantalla con una
+  parada a pie en la ruta corta andando (tarjeta «Tramos andando / corriendo»). Sin tarjeta de paradas nueva en bici.
+  Entra en la T-06.
 
 ## Requisitos
 
@@ -104,9 +109,13 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
 #### R4 — Detalle de una sesión en Bici
 - **RF-4.1** Sin tarjeta de zancada ni pasos; el ritmo se sustituye por la velocidad media.
 - **RF-4.2** No sale la tarjeta «Tramos andando / corriendo». Sale **«Tramos en bici»** (R10, fase B).
-- **RF-4.3** A pie, todo igual que hoy.
+- **RF-4.3** A pie, todo igual que hoy, salvo RF-4.5.
 - **RF-4.4** La tabla de vueltas del detalle y la exportación de vueltas de una sesión en Bici: velocidad media (km/h)
   en vez de ritmo y cadencia (rpm) en vez de pasos, como RF-3.3. A pie, igual que hoy.
+- **RF-4.5** (D13) La cabecera del detalle de una ruta enseña su deporte junto al indicador «GPS»: icono de bici y
+  «Bici», o icono de andar y «A pie». Es el deporte guardado o, en rutas antiguas, el de RF-2.2 (así que una ruta
+  antigua con cadencia sale como «Bici»). Las sesiones de Tabata no enseñan deporte (D9). En el historial no cambia
+  nada.
 
 #### R5 — Las paradas cuentan en el detalle (corrige la fase A de la 010, a pie y en bici)
 - **RF-5.1** Un hueco de más de 10 s entre puntos GPS es una **parada con el GPS callado** si se cumplen las dos
