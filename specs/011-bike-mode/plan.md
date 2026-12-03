@@ -1,0 +1,104 @@
+# Plan 011 — Modo bici
+
+Estado: **borrador, pendiente de aprobación del usuario** (junto con `spec.md`). Revisado el 2026-12-03 con las
+decisiones D5–D9 de la spec.
+
+## 1. Deporte: `util/sport/` (R1) — Kotlin puro, sin Android
+- `enum class RideSport { FOOT, BIKE }` y `enum class RideSportMode { AUTO, FOOT, BIKE }` con `next()` y su nombre en
+  pantalla («Auto», «A pie», «Bici»), como `util/laps/ActivityLapMode`.
+- `RideSportDetector(mode)`:
+  - `onSecond(bikeCadenceRpm: Float?): RideSport` una vez por tic de 1 s en marcha. En AUTO lleva una ventana de los
+    últimos 10 s con «cadencia > 0 sí/no»; con ≥ 3 síes pasa a BIKE y ya no cambia (RF-1.3, RF-1.4).
+  - `sport: RideSport` de solo lectura; `switchedThisSecond: Boolean` para R9.
+  - FOOT / BIKE forzados: `sport` fijo desde el principio (RF-1.5).
+- `RideSport.ofLegacy(activityType: String, sport: String?, avgCadence: Float?): RideSport?`: el deporte de una
+  sesión guardada (RF-2.2). Con `sport` guardado, ese; si no, en `FREE_RIDE` BIKE con `avgCadence > 0` y FOOT si no;
+  en cualquier otro `activityType` (Tabata), null.
+
+## 2. Room 12 → 13 (R2)
+- `workout_sessions.sport TEXT` (nullable): `"FOOT" | "BIKE"`; null en las antiguas.
+- `MIGRATION_12_13_STATEMENTS` con un `ALTER TABLE … ADD COLUMN`, `MIGRATION_12_13` en `ALL_MIGRATIONS` y
+  `AppDatabase.version = 13` (`data/local/DatabaseMigrations.kt`, `AppDatabase.kt`, `Entities.kt`).
+- Test `RideSportMigrationTest` con el patrón de `ActivityLapMigrationTest`; ajustar `LapMigrationTest` para que la
+  cadena llegue a la 13.
+
+## 3. Ajuste «Deporte» (RF-1.2)
+- `util/RideSportSettings` (`@Singleton`, preferencias `ride_sport`, clave `mode`, por defecto AUTO), igual que
+  `util/ActivityLapSettings`.
+- `ui/components/RideSportToggle()`: pastilla debajo de `ActivityLapToggle` (vertical y horizontal), solo con la ruta
+  sin iniciar. Al tocarla: Auto → A pie → Bici.
+
+## 4. `FreeRideService` (R1, R2, R9) — análisis de impacto (Clave 3)
+| Punto | Cambio | Riesgo y cómo se evita |
+|---|---|---|
+| Campos | `sportDetector: RideSportDetector?`; `FreeRideStats.sport: RideSport = FOOT` | null fuera de ruta |
+| `startRide` | Lee `RideSportSettings` y crea el detector; `sport` inicial en `_stats` | Cambiar el ajuste en marcha no afecta (RF-1.2) |
+| Tic de 1 s | Antes de `updateActivityLaps`: `detector.onSecond(cadencia C1 o C2 si emite)` → `_stats.sport` | Mismo bucle y hilo; en pausa no hay tic, así que no cuenta (RF-1.3) |
+| Vueltas por actividad (fase B) | Sustituye la regla RF-6.8: si `switchedThisSecond`, se descarta el tracker a pie sin `finish` y se crea el de bici con el criterio de bici (§6) | Mismo `synchronized(activityLock)`; las vueltas a pie ya añadidas no se tocan |
+| Guardado (`updateSession` al Detener) | `sport = _stats.sport.name` | Se escribe con el resto de métricas, en la misma operación |
+| `resetToIdle` | `sportDetector = null`, `sport = FOOT` | Sin fugas |
+| No cambia | `onStartCommand`, `onDestroy`, `onTaskRemoved`, notificación, binder, sensores, GPS, series AUTO y MANUAL, `saveSensorReading`, watchdog de cadencia (sigue diciendo si el sensor emite) | — |
+
+`NavGraph.kt` y `WorkoutService` no se tocan.
+
+## 5. Pantalla y detalle (R3, R4, R6)
+- La decisión vive en modelos puros, la UI solo pinta (constitución, punto 2):
+  - `util/laps/CadenceDisplayPolicy`: recibe `sport`; en BIKE el hueco es siempre cadencia (C1 | C2) y, sin
+    cadenciómetro conectado, la velocidad media de la ruta (`FreeRideStats`, RF-3.1).
+  - `util/laps/CurrentLapModel`: en BIKE da «Vel. media vuelta» y «Vel. máx vuelta» en vez de ritmo y pasos (RF-3.2).
+  - `LastManualLap` / `LapRowFormatter` / `LapHistoryList`: columnas km/h y rpm en BIKE (RF-3.3).
+- `ui/freeride/FreeRideScreen.kt`: `CadencePaceCard`, `currentLapStats`, `LastLapStrip` usan esos modelos; `StepsStrip`
+  no se pinta en BIKE (RF-3.4).
+- `SessionDetailViewModel` (definido al principio de `ui/session/SessionDetailScreen.kt`): en su `loadSession`, que ya
+  construye la serie con `GaitSeriesBuilder.build`, se añade `sport = RideSport.ofLegacy(session.activityType,
+  session.sport, session.avgCadence)` al estado, sin mover nada más. Con BIKE no hay tarjeta de zancada ni de
+  andar/correr, y el ritmo pasa a velocidad (RF-4.1, RF-4.2).
+- Tabla de vueltas del detalle y exportación (RF-4.4): `LapTableModel` (cabeceras y celdas), `SessionLapSummaryModel`
+  y `LapExportRows` reciben `sport`; en BIKE, velocidad media (km/h) en vez de ritmo y cadencia (rpm) en vez de pasos.
+  A pie, mismas cabeceras y celdas que hoy (sus tests actuales no cambian). Tests nuevos con `sport = BIKE` en
+  `LapTableModelTest` y `LapExportTest`.
+
+## 6. Paradas en el detalle: `GaitSeriesBuilder` (R5)
+- Hoy, un hueco de más de `MAX_GAP_MS` (10 s) entre puntos no genera muestras (plan 010 §4). Cambio (RF-5.1): si los
+  dos puntos que lo rodean están a ≤ `STOP_GAP_MAX_M` (25 m) **y** hay lecturas de Room en ≥ `STOP_GAP_MIN_COVERAGE`
+  (80 %) de sus segundos, se genera una muestra por segundo con velocidad 0 y la distancia del último punto; si falla
+  cualquiera de las dos, igual que hoy (RF-5.2). Nota «aclarado en la 011» en `specs/010-smart-laps/plan.md` §4.
+- Tests nuevos en `GaitSeriesBuilderTest`: hueco corto en distancia con lecturas = parado; hueco con lecturas pero
+  > 25 m (GPS perdido en marcha) = sin muestras; hueco ≤ 25 m con lecturas en < 80 % = sin muestras; hueco sin
+  lecturas = sin muestras. Se revisan los 16 actuales: el que comprueba «hueco > 10 s no genera muestras» debe seguir
+  valiendo sin lecturas.
+- El port en Python (`specs/011-bike-mode/herramientas/`) repite la comprobación del usuario sobre la salida del 03/12
+  (17 huecos de parada de 0–1,6 m con 96–100 % de lecturas; el de 48 m del minuto 21, con 51 %, fuera) y debe cubrir
+  ~23 min con las dos paradas de ~6 min (RF-5.3).
+- El directo no cambia: el cronómetro ya cuenta esos segundos (plan 010 §5.9, la diferencia aceptada se reduce).
+
+## 7. Fase B: motor común y clasificadores de bici (R7, R8)
+- `GaitSegmenter` gana un parámetro `classifier: (GaitSample, GaitKind?) -> GaitKind`, por defecto el de a pie
+  (`GaitClassifier.classify`), sin cambiar nada más: los 24 tests de `GaitSegmenterTest` y los de
+  `ActivityLapTrackerTest` siguen igual (RF-8.2).
+- `GaitSample` gana `bikeCadence: Float?` (null por defecto).
+- `GaitKind` gana `RIDE`, `INTERVAL`, `RECOVERY`. `STOPPED` es común. `lap_records.label` es texto: sin migración.
+  `GaitSegmenter.windowFor` y `minDurationFor` ya tratan solo `STOPPED` aparte: valen tal cual.
+- `util/laps/BikeClassifier`: `bySpeed` (RF-7.2) y `byCadence` (RF-7.3) con sus constantes.
+- `ActivityLapMode` sigue para a pie. Nuevo `BikeLapMode { OFF, SPEED, CADENCE }` + sensibilidad, guardado en
+  `ActivityLapSettings` con claves aparte (`bike_mode`, `bike_sensitivity`). La pastilla `ActivityLapToggle` enseña el
+  de a pie o el de bici según el deporte elegido; en Auto, los dos (el de bici entra al pasar a Bici).
+- `ActivityLapTracker` recibe el clasificador; para métricas usa el mismo `ActivitySecond`, que ya trae
+  `bikeCadence1/2`.
+
+## 8. Fase B: integración (R9, R10)
+- Servicio: con `sport = BIKE` desde el inicio, el tracker se crea ya con el clasificador de bici. En Auto, ver la
+  tabla de §4. El segundo 0 se manda igual que en la 010 (plan 010 §5.10) para que la primera vuelta empiece en 0.
+- Avisos: `VIBRATION_RIDE` (2 cortas), `VIBRATION_INTERVAL` (3 largas), `VIBRATION_RECOVERY` (1 larga suave);
+  `STOPPED` usa la de la 010. Textos en `LapRowFormatter.activityBanner` e iconos en `LapRowFormatter`/`LapExportRows`
+  («Actividad · Intervalo», etc.).
+- Detalle: `GaitSeriesBuilder.buildFromReadings(readings)` para sesiones sin GPS (velocidad null, distancia 0).
+  `BikeSegmentsCard` con selector Velocidad / Cadencia + sensibilidad; textos en un `BikeCardFormatter` puro.
+
+## 9. Riesgos
+- **Umbrales:** 5 / 3 km/h y 75 / 70 rpm son valores de partida (D6). Se fijan con un port en Python
+  (`herramientas/bike_port.py`, `python -I`) sobre la salida del 03/12 y las siguientes, antes de la T-07.
+- **Cadenciómetro intermitente:** en la salida del 03/12 hay rodajes de 80 s sin dato. Por eso RF-7.3 cuenta «sin dato
+  y rodando» como Recuperación y no como Parado, y Auto exige 3 de 10 s pero no lo pierde nunca.
+- **C2 no se graba segundo a segundo** (`sensor_readings.cadence` es solo C1): el detalle por cadencia solo usa C1.
+- **Room:** una columna nullable, mismo patrón que las dos últimas migraciones.
