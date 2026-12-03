@@ -223,6 +223,23 @@ object DatabaseMigrations {
     }
 
     /**
+     * Sentencias de la migración 12 → 13 (spec 011, RF-2.1): deporte de la ruta. Columna nullable: las sesiones
+     * antiguas quedan con null y no se reescriben (RF-2.2).
+     */
+    val MIGRATION_12_13_STATEMENTS = listOf(
+        "ALTER TABLE workout_sessions ADD COLUMN sport TEXT"
+    )
+
+    /**
+     * Migración de versión 12 a 13: modo bici (a pie / bici)
+     */
+    val MIGRATION_12_13 = object : Migration(12, 13) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            MIGRATION_12_13_STATEMENTS.forEach { database.execSQL(it) }
+        }
+    }
+
+    /**
      * Lista de todas las migraciones disponibles
      */
     val ALL_MIGRATIONS = arrayOf(
@@ -232,6 +249,7 @@ object DatabaseMigrations {
         MIGRATION_8_9,
         MIGRATION_9_10,
         MIGRATION_10_11,
-        MIGRATION_11_12
+        MIGRATION_11_12,
+        MIGRATION_12_13
     )
 }

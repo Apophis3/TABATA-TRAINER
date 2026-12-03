@@ -153,7 +153,10 @@ data class WorkoutSessionEntity(
     // Spec 009, R4: zancada por tramos de velocidad, "tramo:pasos:distancia_m:segundos;..." (StrideSpeedBins)
     var strideBySpeed: String? = null,
     // Tipo de actividad
-    var activityType: String = "TABATA"
+    var activityType: String = "TABATA",
+    // Spec 011, RF-2.1: deporte de la ruta, "FOOT" | "BIKE" (RideSport.name). null en Tabata y en rutas antiguas:
+    // para esas, RideSport.ofLegacy (RF-2.2)
+    var sport: String? = null
 )
 
 @Entity(tableName = "sensor_readings")

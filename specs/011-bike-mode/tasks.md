@@ -11,7 +11,7 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   Tests: `RideSportDetectorTest` (Auto empieza a pie; 3 de 10 s pasa a bici; 2 de 10 no; un dato suelto no; fijo
   hasta el final aunque deje de pedalear; A pie / Bici forzados no cambian; `switchedThisSecond` solo en el segundo
   del cambio; sesiones antiguas `FREE_RIDE` con y sin cadencia; Tabata = sin deporte).
-- [ ] T-02 **Guardar el deporte.** Room 12 → 13 `workout_sessions.sport` (§2; RF-2.1). Tests:
+- [x] T-02 **Guardar el deporte.** Validada el 2026-12-03: `./gradlew test` = 511/511 (7 nuevos). Room 12 → 13 `workout_sessions.sport` (§2; RF-2.1). Tests:
   `RideSportMigrationTest` y `LapMigrationTest` hasta la 13.
 - [ ] T-03 **Servicio y ajuste.** `RideSportSettings` + `RideSportToggle` (§3; RF-1.2) y `FreeRideService` (§4:
   detector en el tic, `FreeRideStats.sport`, guardado al Detener; RF-1.3, RF-1.6, RF-2.1, RF-2.3). Repasar antes la
