@@ -38,6 +38,16 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
 - **D8** Bici forzada sin cadenciómetro: el hueco de cadencia enseña la velocidad media **de la ruta** (la actual ya
   está en su tarjeta) (RF-3.1).
 - **D9** La regla de sesiones antiguas solo vale para rutas `FREE_RIDE`; las de Tabata no tienen deporte (RF-2.2).
+- **D10** (tras la prueba de la T-03) Con un solo cadenciómetro, la tarjeta de cadencia es **única**: hoy se parte
+  siempre en C1 | C2 y deja «--» en el hueco vacío. Solo se parte cuando emiten los dos, con la misma regla que la
+  tarjeta de pulso (spec 007, R7.1), sin preguntar: un segundo cadenciómetro solo emite si se ha emparejado en
+  Dispositivos (RF-3.6).
+- **D11** (tras la prueba de la T-03) Los tres ajustes de antes de Iniciar no deben verse escalonados uno debajo de
+  otro: van en **una sola fila compacta** para dejar el espacio a los datos (RF-1.7). Entra en la T-04.
+- **D12** (tras la salida del 2026-12-03 17:41, sesión `0555471f…`) El cadenciómetro de la bici de carretera entra en
+  el hueco **C2** (el de la spinning, en C1), y las lecturas segundo a segundo solo guardan C1: esa salida tiene 0 de
+  1000 lecturas con cadencia (la media de la sesión sí, 34 rpm). Se graba segundo a segundo **C1 si emite y, si no,
+  C2**, en la misma columna (RF-2.4). Entra en la T-05.
 
 ## Requisitos
 
@@ -55,23 +65,39 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
 - **RF-1.5** En **A pie** o **Bici** forzados, el cadenciómetro no cambia el deporte (se sigue viendo y grabando su
   cadencia).
 - **RF-1.6** El paso a Bici en Auto no vibra ni avisa; la pantalla cambia sola (R3).
+- **RF-1.7** (D11) En la pantalla de Ruta Libre sin iniciar, «Registro bruto», «Vueltas por actividad» y «Deporte» van
+  en **una fila** de tres pastillas del mismo ancho, cada una con su icono, un nombre corto encima («Registro»,
+  «Vueltas», «Deporte») y su valor debajo («Sí» / «No», «Apagado» / «Suave» / «Normal» / «Nerviosa», «Auto» /
+  «A pie» / «Bici»), en vertical y en horizontal. Se tocan igual que hoy (el registro se enciende y apaga; los otros
+  dos pasan al siguiente valor). Con la ruta en marcha no se ven, como hoy.
 
 #### R2 — Guardar el deporte
 - **RF-2.1** Al Detener, la sesión guarda su deporte.
 - **RF-2.2** Rutas antiguas (`FREE_RIDE` sin deporte guardado): son **Bici** si tienen cadencia media de bici (> 0), y
   **A pie** si no. No se reescriben. Las sesiones de Tabata no tienen deporte: esta regla no se les aplica.
 - **RF-2.3** El Timer Tabata no cambia.
+- **RF-2.4** (D12) Cada lectura segundo a segundo de la ruta guarda la cadencia del cadenciómetro de **C1 si emite y,
+  si no, la de C2** (la misma regla que la cadencia media de la sesión). Si emiten los dos, C1. Sin ninguno emitiendo,
+  sin cadencia, como hoy. A pie y en bici. Las rutas ya grabadas no cambian.
 
 #### R3 — Pantalla en vivo en Bici
-- **RF-3.1** El hueco «Cadencia / Ritmo» enseña siempre la cadencia C1 | C2 en rpm (0 o «--» si no se pedalea o no
-  llega dato); nunca «Ritmo /km». Sin cadenciómetro conectado (Bici forzada), enseña la **velocidad media de la ruta**
-  en km/h (la velocidad actual ya está en su propia tarjeta).
+- **RF-3.1** El hueco «Cadencia / Ritmo» enseña siempre la cadencia en rpm, con la tarjeta única o partida de RF-3.6
+  (0 si el sensor emite sin pedalear, «--» si no llega dato); nunca «Ritmo /km». Sin cadenciómetro conectado (Bici forzada), enseña la
+  **velocidad media de la ruta** en km/h (la velocidad actual ya está en su propia tarjeta).
 - **RF-3.2** Vuelta en curso: «Ritmo vuelta» pasa a **«Vel. media vuelta»** (km/h) y «Pasos» a **«Vel. máx vuelta»**
   (km/h). La cadencia de la vuelta siempre en rpm.
-- **RF-3.3** «Última vuelta» y la lista de vueltas en vivo: velocidad media (km/h) en vez de ritmo y cadencia (rpm) en
-  vez de pasos.
+- **RF-3.3** «Última vuelta»: velocidad media (km/h) en vez de ritmo y cadencia (rpm) en vez de pasos. Tabla de
+  vueltas en vivo (página 4): velocidad media de la vuelta («Vel.») en vez de ritmo y velocidad máxima («V. máx») en
+  vez de pasos, en km/h; su columna «Cadencia» enseña solo la del cadenciómetro (rpm), nunca pasos/min.
 - **RF-3.4** Se oculta la franja «Pasos · Pasos/min · Zancada».
-- **RF-3.5** A pie, todo igual que hoy.
+- **RF-3.5** A pie, todo igual que hoy, salvo RF-3.6.
+- **RF-3.6** (D10) Tarjeta de cadencia **única o partida**, a pie y en bici, con la regla de la de pulso (spec 007,
+  R7.1):
+  - Solo un cadenciómetro emite (dato en los últimos 5 s) → tarjeta **única** de ese hueco (C1 o C2).
+  - Emiten los dos → tarjeta **partida C1 | C2**. Pasar de única a partida exige que el segundo siga emitiendo
+    **8 s**; los demás cambios, 2 s. Así un dato suelto no la parte ni la hace parpadear.
+  - No emite ninguno → se queda como estaba (en bici, con «--»; a pie vuelve el ritmo, como hoy). Al abrir la
+    pantalla sin dato de ninguno, empieza **única con C1**.
 
 #### R4 — Detalle de una sesión en Bici
 - **RF-4.1** Sin tarjeta de zancada ni pasos; el ritmo se sustituye por la velocidad media.
@@ -135,4 +161,5 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
 - Vuelta AUTO configurable (1 / 5 / 10 km o una milla): va en el apartado «Vueltas» de la visión de la 010.
 - Autopausa al parar y velocidad media en movimiento.
 - Detectar bici → a pie dentro de la misma ruta (triatlón, bajarse a empujar la bici).
-- Grabar la cadencia de C2 segundo a segundo (hoy `sensor_readings.cadence` es solo C1).
+- Grabar **las dos** cadencias C1 y C2 segundo a segundo a la vez (dos ciclistas): RF-2.4 guarda solo una, C1 o, si no
+  emite, C2.

@@ -120,6 +120,13 @@ class RideSportDetectorTest {
     }
 
     @Test
+    fun steps_are_shown_on_foot_and_hidden_on_bike() {
+        // Spec 011, RF-3.4 / RF-6.1
+        assertTrue(RideSport.FOOT.showsSteps)
+        assertFalse(RideSport.BIKE.showsSteps)
+    }
+
+    @Test
     fun mode_saved_value_missing_or_unknown_is_auto() {
         assertEquals(RideSportMode.AUTO, RideSportMode.fromName(null))
         assertEquals(RideSportMode.AUTO, RideSportMode.fromName("RARO"))

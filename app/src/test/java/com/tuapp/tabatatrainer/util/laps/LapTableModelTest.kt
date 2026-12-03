@@ -1,6 +1,7 @@
 package com.tuapp.tabatatrainer.util.laps
 
 import com.tuapp.tabatatrainer.service.LapData
+import com.tuapp.tabatatrainer.util.sport.RideSport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -177,5 +178,45 @@ class LapTableModelTest {
     @Test
     fun no_laps_gives_no_rows() {
         assertTrue(LapTableModel.rows(emptyList(), Locale.US).isEmpty())
+    }
+
+    // --- Spec 011, RF-3.3: tabla en vivo en bici ---
+
+    private fun bikeCell(l: LapData, header: String) =
+        LapTableModel.rows(listOf(l), Locale.US, RideSport.BIKE).single()
+            .cells[LapTableModel.BIKE_SCROLL_HEADERS.indexOf(header)]
+
+    @Test
+    fun bike_headers_swap_pace_and_steps_for_speeds_in_the_same_columns() {
+        assertEquals(LapTableModel.SCROLL_HEADERS, LapTableModel.headers(RideSport.FOOT))
+        val bike = LapTableModel.headers(RideSport.BIKE)
+        assertEquals(LapTableModel.SCROLL_HEADERS.size, bike.size)
+        assertEquals("Vel.", bike[LapTableModel.SCROLL_HEADERS.indexOf("Ritmo")])
+        assertEquals("V. máx", bike[LapTableModel.SCROLL_HEADERS.indexOf("Pasos")])
+        // El resto, igual y en el mismo sitio
+        LapTableModel.SCROLL_HEADERS.forEachIndexed { i, h ->
+            if (h != "Ritmo" && h != "Pasos") assertEquals(h, bike[i])
+        }
+    }
+
+    @Test
+    fun bike_row_shows_lap_average_and_max_speed_in_km_h() {
+        val l = lap(1).copy(maxSpeedKmh = 14.2f)
+        assertEquals("10.9", bikeCell(l, "Vel."))      // 1000 m en 330 s
+        assertEquals("14.2", bikeCell(l, "V. máx"))
+        assertEquals("--", bikeCell(lap(2, meters = 0f), "Vel."))
+        assertEquals("--", bikeCell(lap(3), "V. máx"))   // sin velocidad máxima guardada
+    }
+
+    @Test
+    fun bike_row_cadence_is_only_the_sensor_never_steps_per_minute() {
+        assertEquals("82 rpm", bikeCell(lap(1, source = CadenceSource.BIKE_SENSOR, avgCadence = 81.6f), "Cadencia"))
+        assertEquals("--", bikeCell(lap(2, source = CadenceSource.PEDOMETER, steps = 940), "Cadencia"))
+    }
+
+    @Test
+    fun foot_rows_are_the_same_with_or_without_the_sport() {
+        val laps = listOf(lap(1), lap(2, LapType.MANUAL, 1), lap(3, source = CadenceSource.BIKE_SENSOR, avgCadence = 70f))
+        assertEquals(LapTableModel.rows(laps, Locale.US), LapTableModel.rows(laps, Locale.US, RideSport.FOOT))
     }
 }

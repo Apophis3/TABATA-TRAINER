@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tuapp.tabatatrainer.service.LapData
 import com.tuapp.tabatatrainer.util.laps.LapTableModel
+import com.tuapp.tabatatrainer.util.sport.RideSport
 
 /** Anchos de las 9 columnas que se desplazan, en el orden de [LapTableModel.SCROLL_HEADERS] */
 private val SCROLL_COLUMN_WIDTHS: List<Dp> = listOf(46.dp, 44.dp, 58.dp, 48.dp, 40.dp, 52.dp, 50.dp, 76.dp, 70.dp)
@@ -55,9 +56,10 @@ private val HEADER_HEIGHT = 30.dp
 internal fun LapTable(
     laps: List<LapData>,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(0.dp)
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    sport: RideSport = RideSport.FOOT   // spec 011, RF-3.3: en bici, velocidad en vez de ritmo y pasos
 ) {
-    val rows = remember(laps) { LapTableModel.rows(laps) }
+    val rows = remember(laps, sport) { LapTableModel.rows(laps, sport = sport) }
     val hScroll = rememberScrollState()
     val headerColor = Color.White.copy(alpha = 0.7f)
     val textSize = 12.sp
@@ -80,7 +82,7 @@ internal fun LapTable(
                 textAlign = TextAlign.Center
             )
             Row(Modifier.horizontalScroll(hScroll)) {
-                LapTableModel.SCROLL_HEADERS.forEachIndexed { i, title ->
+                LapTableModel.headers(sport).forEachIndexed { i, title ->
                     Text(
                         title,
                         modifier = Modifier.width(SCROLL_COLUMN_WIDTHS[i]),

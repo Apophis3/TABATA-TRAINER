@@ -8,6 +8,9 @@ enum class RideSport(val label: String) {
     FOOT("A pie"),
     BIKE("Bici");
 
+    /** En bici los pasos no se enseñan (RF-3.4, RF-6.1); se siguen grabando */
+    val showsSteps: Boolean get() = this == FOOT
+
     companion object {
         /** `activityType` de las rutas (el mismo texto que escribe `FreeRideService`) */
         const val ACTIVITY_FREE_RIDE = "FREE_RIDE"

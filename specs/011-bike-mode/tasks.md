@@ -17,14 +17,20 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   Bici a los 15 s girando la biela, Logcat; base en versión 13 con `sport = BIKE` / `FOOT` y las antiguas en null). `RideSportSettings` + `RideSportToggle` (§3; RF-1.2) y `FreeRideService` (§4:
   detector en el tic, `FreeRideStats.sport`, guardado al Detener; RF-1.3, RF-1.6, RF-2.1, RF-2.3). Repasar antes la
   tabla de impacto contra el código (Clave 3). Sin la parte de fase B de §4 (vueltas por actividad), que va en la T-08.
-- [ ] T-04 **Pantalla en vivo en bici** (§5 pantalla; RF-3.1 a RF-3.5, RF-6.1, D8). Tests:
+- [x] T-04 **Pantalla en vivo en bici** (§3 fila de ajustes, §5 pantalla; RF-1.7, RF-3.1 a RF-3.6, RF-6.1, D8, D10,
+  D11). Validada el 2026-12-03: `./gradlew test` = 530/530 (19 nuevos); capturas del S22 con la fila de ajustes,
+  la tarjeta de cadencia única (C1 en la spinning, C2 en la bici de carretera), la página 3 en bici y la cabecera de
+  la página 4. La franja «Última vuelta» y una fila de la tabla con una vuelta real quedan para la T-06. Tests:
   `CadenceDisplayPolicyTest` (en Bici siempre rpm, nunca ritmo; sin cadenciómetro conectado, velocidad media de la
-  ruta), `CurrentLapModelTest`, `LapRowFormatterTest` con `sport = BIKE` (y a pie sin cambios).
-- [ ] T-05 **Detalle en bici, tabla de vueltas, exportación y paradas** (§5 detalle, §6; RF-4.1 a RF-4.4, RF-5.1 a
-  RF-5.3, D5, D7).
+  ruta; tarjeta única con un cadenciómetro, partida con los dos, se queda sin ninguno, esperas de 8 s y 2 s),
+  `CurrentLapModelTest`, `LapRowFormatterTest` y `LapTableModelTest` (tabla en vivo de la página 4) con
+  `sport = BIKE` (y a pie sin cambios).
+- [ ] T-05 **Detalle en bici, exportación, paradas y cadencia de C1 o C2** (§4 fila `saveSensorReading`, §5 detalle,
+  §6, §6 bis; RF-2.4, RF-4.1 a RF-4.4, RF-5.1 a RF-5.3, D5, D7, D12).
   - Deporte en `loadSession` de `SessionDetailViewModel`, sin mover nada más.
-  - Tests: `LapTableModelTest`, `SessionLapSummaryModelTest` y `LapExportTest` con `sport = BIKE` (km/h y rpm) y a pie
-    sin cambios (RF-4.4); `GaitSeriesBuilderTest`: parada real (≤ 25 m y lecturas ≥ 80 %) = parado; GPS perdido en
+  - `RecordedCadence` y `saveSensorReading` graban C1 o, si no emite, C2 (RF-2.4). Test: `RecordedCadenceTest`.
+  - Tests: `SessionLapSummaryModelTest` y `LapExportTest` con `sport = BIKE` (km/h y rpm) y a pie sin cambios
+    (RF-4.4; `LapTableModelTest` pasó a la T-04); `GaitSeriesBuilderTest`: parada real (≤ 25 m y lecturas ≥ 80 %) = parado; GPS perdido en
     marcha (> 25 m) = sin muestras; lecturas < 80 % = sin muestras; sin lecturas = sin muestras; los 16 actuales
     siguen valiendo.
   - Port en Python (`specs/011-bike-mode/herramientas/`, `python -I`): el agente copia la base del S22 en modo lectura
@@ -32,9 +38,12 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
     comprobación de D5 sobre la salida del 03/12: los 17 huecos de parada (0–1,6 m, lecturas 96–100 %) cuentan como
     parado y el de 48 m del minuto 21 (51 %) no. La serie debe cubrir ~23 min con las dos paradas de ~6 min (RF-5.3).
 - [ ] T-06 **Prueba del usuario (fase A).** Compilar, `./gradlew test`, instalar y salir en bici con el ajuste en Auto
-  (y una vuelta corta andando con Auto, que debe seguir a pie). Evidencia: total de tests (leído del XML), capturas de
-  la pantalla en bici parado y rodando, y el detalle de la sesión (deporte, sin zancada, tarjeta con las paradas,
-  tabla de vueltas y exportación en km/h y rpm). Cubre R1 a R6.
+  (y una vuelta corta andando con Auto, que debe seguir a pie). **Ubicación del móvil activada.** Evidencia: total de
+  tests (leído del XML), capturas de la pantalla en bici parado y rodando, y el detalle de la sesión (deporte, sin
+  zancada, tarjeta con las paradas, tabla de vueltas y exportación en km/h y rpm). Pendiente de la T-04: pulsar
+  **NUEVA VUELTA con la ruta en marcha** y, **antes de Detener**, capturar la franja «Última vuelta» de la página 3
+  («Vel. media», «Cadencia» en rpm) y la fila M1 de la página 4 («Vel.», «V. máx», «Cadencia» en rpm); y una captura
+  en horizontal. Cubre R1 a R6.
 
 ### Fase B — vueltas por actividad en bici
 - [ ] T-07 **Motor común y clasificadores (sin Android)** (§7, §9 umbrales; RF-7.1 a RF-7.4, RF-8.1, RF-8.2, D6).

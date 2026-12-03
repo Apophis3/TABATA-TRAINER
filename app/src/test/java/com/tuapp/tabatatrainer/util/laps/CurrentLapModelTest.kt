@@ -1,6 +1,7 @@
 package com.tuapp.tabatatrainer.util.laps
 
 import com.tuapp.tabatatrainer.service.LapData
+import com.tuapp.tabatatrainer.util.sport.RideSport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -107,5 +108,76 @@ class CurrentLapModelTest {
     fun no_manual_laps_gives_null() {
         assertNull(CurrentLapModel.lastManual(listOf(lap(1, LapType.AUTO, 1)), Locale.US))
         assertNull(CurrentLapModel.lastManual(emptyList(), Locale.US))
+    }
+
+    // --- Spec 011, RF-3.2 / RF-3.3 / RF-6.1: en bici ---
+
+    private fun bike(
+        seconds: Int = 300,
+        meters: Float = 2000f,
+        steps: Int? = 120,
+        cadenceActive: Boolean = true,
+        rpm: Float = 82f,
+        maxKmh: Float = 31.5f
+    ) = CurrentLapModel.of(
+        seconds, meters, steps, 8f, cadenceActive, rpm, Locale.US, sport = RideSport.BIKE, lapMaxSpeedKmh = maxKmh
+    )
+
+    @Test
+    fun on_foot_the_lap_cells_keep_their_titles() {
+        val v = view()
+        assertEquals("Ritmo vuelta", v.paceLabel)
+        assertEquals("min/km", v.paceUnit)
+        assertEquals("Pasos", v.stepsLabel)
+        assertEquals("", v.stepsUnit)
+    }
+
+    @Test
+    fun bike_lap_shows_average_and_max_speed_instead_of_pace_and_steps() {
+        val v = bike()
+        assertEquals("24.0", v.pace)            // 2000 m en 300 s
+        assertEquals("Vel. media vuelta", v.paceLabel)
+        assertEquals("km/h", v.paceUnit)
+        assertEquals("31.5", v.steps)
+        assertEquals("Vel. máx vuelta", v.stepsLabel)
+        assertEquals("km/h", v.stepsUnit)
+        assertEquals("82", v.cadenceValue)
+        assertEquals("rpm", v.cadenceUnit)
+        assertEquals("Cadencia", v.cadenceLabel)
+        assertEquals("8", v.elevation)
+    }
+
+    @Test
+    fun bike_lap_without_pedalling_shows_no_cadence_and_never_steps_per_minute() {
+        val v = bike(cadenceActive = false, rpm = 0f, steps = 900)
+        assertEquals("--", v.cadenceValue)
+        assertEquals("rpm", v.cadenceUnit)
+        assertEquals("Cadencia", v.cadenceLabel)
+    }
+
+    @Test
+    fun just_started_bike_lap_has_no_speed_yet() {
+        val v = bike(seconds = 2, meters = 5f, maxKmh = 0f)
+        assertEquals("--", v.pace)
+        assertEquals("--", v.steps)
+    }
+
+    @Test
+    fun last_manual_bike_lap_shows_speed_and_sensor_cadence() {
+        val withSensor = lap(4, LapType.MANUAL, 2).copy(cadenceSource = CadenceSource.BIKE_SENSOR, avgCadence = 77.6f)
+        val last = CurrentLapModel.lastManual(listOf(lap(1, LapType.AUTO, 1), withSensor), Locale.US, RideSport.BIKE)!!
+        assertEquals("M2", last.label)
+        assertEquals("05:00", last.time)
+        assertEquals("12.0", last.pace)          // 1000 m en 300 s
+        assertEquals("Vel. media", last.paceLabel)
+        assertEquals("km/h", last.paceUnit)
+        assertEquals("150", last.heartRate)
+        assertEquals("78", last.steps)
+        assertEquals("Cadencia", last.stepsLabel)
+        assertEquals("rpm", last.stepsUnit)
+
+        // Sin cadenciómetro en esa vuelta: «--», nunca los pasos
+        val noSensor = CurrentLapModel.lastManual(listOf(lap(2, LapType.MANUAL, 1)), Locale.US, RideSport.BIKE)!!
+        assertEquals("--", noSensor.steps)
     }
 }

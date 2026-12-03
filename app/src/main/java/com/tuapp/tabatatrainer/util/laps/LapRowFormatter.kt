@@ -1,5 +1,6 @@
 package com.tuapp.tabatatrainer.util.laps
 
+import com.tuapp.tabatatrainer.service.LapData
 import java.util.Locale
 
 /**
@@ -40,6 +41,8 @@ object LapRowFormatter {
     const val MANUAL_ROW_BACKGROUND = 0x1FFFB74DL
     const val ACTIVITY_COLOR = 0xFF80DEEAL
     const val ACTIVITY_ROW_BACKGROUND = 0x1F80DEEAL
+
+    const val NO_DATA = "--"
 
     /** Etiqueta de una vuelta ACTIVITY sin actividad guardada (fila corrupta o de una versión futura) */
     const val ACTIVITY_UNKNOWN_TAG = "Ac"
@@ -87,6 +90,19 @@ object LapRowFormatter {
             style = styleOf(type)
         )
     }
+
+    /** Velocidad media de un tramo en km/h; sin tiempo o sin distancia, null (spec 011, RF-3.2, RF-3.3) */
+    fun speedKmh(distanceMeters: Float, durationSeconds: Int): Float? =
+        if (durationSeconds > 0 && distanceMeters > 0f) distanceMeters / durationSeconds * 3.6f else null
+
+    /** «24.3»; null → "--" */
+    fun formatSpeed(kmh: Float?, locale: Locale = Locale.getDefault()): String =
+        kmh?.let { String.format(locale, "%.1f", it) } ?: NO_DATA
+
+    /** Cadencia del cadenciómetro de una vuelta, en rpm sin unidad («78»); sin sensor o sin dato, "--" */
+    fun bikeCadence(lap: LapData): String =
+        if (lap.cadenceSource == CadenceSource.BIKE_SENSOR && lap.avgCadence > 0f) "${Math.round(lap.avgCadence)}"
+        else NO_DATA
 
     fun formatTime(totalSeconds: Int): String {
         val s = totalSeconds.coerceAtLeast(0)

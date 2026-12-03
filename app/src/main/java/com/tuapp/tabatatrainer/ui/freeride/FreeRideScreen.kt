@@ -68,10 +68,8 @@ import com.tuapp.tabatatrainer.service.LapData
 import com.tuapp.tabatatrainer.service.LapMark
 import com.tuapp.tabatatrainer.service.MapPoint
 import com.tuapp.tabatatrainer.sensor.SlotStatus
-import com.tuapp.tabatatrainer.ui.components.ActivityLapToggle
-import com.tuapp.tabatatrainer.ui.components.RideSportToggle
+import com.tuapp.tabatatrainer.ui.components.RideSettingsRow
 import com.tuapp.tabatatrainer.ui.components.BatteryLowWarnings
-import com.tuapp.tabatatrainer.ui.components.RawLogToggle
 import com.tuapp.tabatatrainer.ui.components.SENSOR_SLOT_LABELS
 import com.tuapp.tabatatrainer.ui.components.SensorSlotBadge
 import com.tuapp.tabatatrainer.ui.components.rememberSensorSlots
@@ -81,7 +79,9 @@ import com.tuapp.tabatatrainer.ui.components.SensorBarStyle
 import com.tuapp.tabatatrainer.ui.devices.DevicesSheet
 import com.tuapp.tabatatrainer.ui.theme.TabataColors
 import com.tuapp.tabatatrainer.ui.theme.TabataSizes
+import com.tuapp.tabatatrainer.util.laps.CadenceCardLayout
 import com.tuapp.tabatatrainer.util.laps.CadenceDisplayPolicy
+import com.tuapp.tabatatrainer.util.laps.CadenceSlotMode
 import com.tuapp.tabatatrainer.util.laps.CurrentLapModel
 import com.tuapp.tabatatrainer.util.laps.GaitKind
 import com.tuapp.tabatatrainer.util.laps.HeartRateCardLayout
@@ -91,6 +91,7 @@ import com.tuapp.tabatatrainer.util.laps.LastManualLap
 import com.tuapp.tabatatrainer.util.laps.LapRowFormatter
 import com.tuapp.tabatatrainer.util.laps.LapType
 import com.tuapp.tabatatrainer.util.map.MapFollowPolicy
+import com.tuapp.tabatatrainer.util.sport.RideSport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -281,7 +282,7 @@ fun FreeRideScreen(
                         LapsPage(stats, laps, onLap)
                     }
                 }
-                PAGE_TABLE -> LapTablePage(laps)
+                PAGE_TABLE -> LapTablePage(laps, stats.sport)
             }
         }
 
@@ -435,16 +436,10 @@ private fun MetricsPage(
         // Estado
         StatusLabel(stats = stats)
 
-        // Registro en bruto (spec 008, R1): solo antes de Iniciar; se decide al empezar la ruta
+        // Registro bruto, vueltas por actividad y deporte: solo antes de Iniciar, en una sola fila (spec 011, RF-1.7)
         if (!stats.isRunning) {
             Spacer(modifier = Modifier.height(6.dp))
-            RawLogToggle(compact = true)
-            // Spec 010, RF-6.1: vueltas por actividad, también solo antes de Iniciar
-            Spacer(modifier = Modifier.height(6.dp))
-            ActivityLapToggle()
-            // Spec 011, RF-1.2: deporte (Auto / A pie / Bici), también solo antes de Iniciar
-            Spacer(modifier = Modifier.height(6.dp))
-            RideSportToggle()
+            RideSettingsRow()
         }
 
         // Timer grande
@@ -467,7 +462,8 @@ private fun MetricsPage(
             // así la franja ya no queda recortada y sus etiquetas se leen enteras.
             MetricsGrid(stats, Modifier.weight(1f).fillMaxWidth())
             // Podómetro del móvil: solo si hay pasos (franja compacta para que quepa)
-            if (stats.steps > 0) StepsStrip(stats)
+            // En bici no se enseñan los pasos (spec 011, RF-3.4, RF-6.1)
+            if (stats.steps > 0 && stats.sport.showsSteps) StepsStrip(stats)
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -555,7 +551,9 @@ private fun MetricsGrid(stats: FreeRideStats, modifier: Modifier, cardPadding: D
                         modifier = hrModifier
                     )
                 }
-                CadencePaceCard(stats, slots, Modifier.weight(1f).fillMaxHeight(), splitFontSize, cardPadding)
+                CadencePaceCard(
+                    stats, slots, Modifier.weight(1f).fillMaxHeight(), splitFontSize, cardPadding, singleFontSize
+                )
             }
         }
     }
@@ -582,6 +580,34 @@ private fun rememberHeartRateCardLayout(slots: List<SlotStatus>): HeartRateCardL
                 HeartRateCardLayout.SPLIT -> "Ruta: tarjeta de pulso partida HR1 | HR2"
                 HeartRateCardLayout.SINGLE_HR1 -> "Ruta: tarjeta de pulso única HR1"
                 HeartRateCardLayout.SINGLE_HR2 -> "Ruta: tarjeta de pulso única HR2"
+            }
+        )
+    }
+    return layout
+}
+
+/**
+ * Tarjeta de cadencia única o partida (spec 011, RF-3.6), como [rememberHeartRateCardLayout]: arranca en la deseada
+ * (única con C1 si no emite ninguno) y cada cambio debe mantenerse [CadenceDisplayPolicy.layoutHoldMs].
+ */
+@Composable
+private fun rememberCadenceCardLayout(stats: FreeRideStats): CadenceCardLayout {
+    val c1 = stats.cadenceActive
+    val c2 = stats.cadence2Active
+    var layout by remember {
+        mutableStateOf(CadenceDisplayPolicy.desiredLayout(c1, c2, CadenceDisplayPolicy.INITIAL_LAYOUT))
+    }
+    val desired = CadenceDisplayPolicy.desiredLayout(c1, c2, layout)
+    LaunchedEffect(desired) {
+        if (desired == layout) return@LaunchedEffect
+        delay(CadenceDisplayPolicy.layoutHoldMs(layout, desired))
+        layout = desired
+        Log.i(
+            "FreeRideScreen",
+            when (desired) {
+                CadenceCardLayout.SPLIT -> "Ruta: tarjeta de cadencia partida C1 | C2"
+                CadenceCardLayout.SINGLE_C1 -> "Ruta: tarjeta de cadencia única C1"
+                CadenceCardLayout.SINGLE_C2 -> "Ruta: tarjeta de cadencia única C2"
             }
         )
     }
@@ -1051,7 +1077,7 @@ private fun OverlayMetric(value: String, unit: String, label: String) {
 
 @Composable
 private fun LapsPage(stats: FreeRideStats, laps: List<LapData>, onLap: () -> Unit) {
-    val lastManual = remember(laps) { CurrentLapModel.lastManual(laps) }
+    val lastManual = remember(laps, stats.sport) { CurrentLapModel.lastManual(laps, sport = stats.sport) }
 
     // Panel de la vuelta manual en curso (RF-8.7). El historial completo vive en la ventana 4.
     Column(
@@ -1107,7 +1133,8 @@ private data class LapStat(val value: String, val unit: String, val label: Strin
 /**
  * Datos de la vuelta manual en curso, en el orden de lectura: tiempo, distancia, ritmo, velocidad, HR1, HR2, pasos,
  * cadencia o pasos/min, desnivel+. Con cadenciómetro, "Cadencia" en rpm (C1 y, si C1 no emite, C2; spec 007,
- * T-05); sin él, "Pasos/min" de la vuelta (R7.2). Nunca las dos a la vez.
+ * T-05); sin él, "Pasos/min" de la vuelta (R7.2). Nunca las dos a la vez. En bici (spec 011, RF-3.2), velocidad media
+ * y máxima de la vuelta en lugar de ritmo y pasos, y cadencia siempre en rpm: etiquetas y unidades del modelo.
  */
 private fun currentLapStats(stats: FreeRideStats): List<LapStat> {
     val lap = CurrentLapModel.of(
@@ -1116,12 +1143,14 @@ private fun currentLapStats(stats: FreeRideStats): List<LapStat> {
         lapSteps = stats.currentLapSteps,
         lapElevationGainM = stats.currentLapElevationGainM,
         cadenceActive = stats.anyCadenceActive,
-        cadenceRpm = stats.primaryCadence
+        cadenceRpm = stats.primaryCadence,
+        sport = stats.sport,
+        lapMaxSpeedKmh = stats.currentLapMaxSpeedKmh
     )
     return listOf(
         LapStat(formatDuration(stats.currentLapTimeSeconds), "", "Tiempo"),
         LapStat(String.format("%.2f", stats.currentLapDistanceMeters / 1000f), "km", "Distancia"),
-        LapStat(lap.pace, "min/km", "Ritmo vuelta"),
+        LapStat(lap.pace, lap.paceUnit, lap.paceLabel),
         LapStat(if (stats.currentSpeedKmh > 0.5f) String.format("%.1f", stats.currentSpeedKmh) else "--", "km/h", "Velocidad"),
         LapStat(
             if (stats.heartRate > 0) "${stats.heartRate}" else "--", "bpm", "HR1",
@@ -1131,7 +1160,7 @@ private fun currentLapStats(stats: FreeRideStats): List<LapStat> {
             if (stats.heartRate2 > 0) "${stats.heartRate2}" else "--", "bpm", "HR2",
             if (stats.isHr2Connected) HR2_COLOR else Color.Gray
         ),
-        LapStat(lap.steps, "", "Pasos"),
+        LapStat(lap.steps, lap.stepsUnit, lap.stepsLabel),
         LapStat(lap.cadenceValue, lap.cadenceUnit, lap.cadenceLabel),
         LapStat(lap.elevation, "m", "Desnivel +")
     )
@@ -1190,11 +1219,12 @@ private fun LastLapStrip(last: LastManualLap?, compact: Boolean) {
                 fontSize = if (compact) 12.sp else 14.sp,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
+            // A pie: ritmo y pasos; en bici, velocidad media y cadencia (spec 011, RF-3.3): etiquetas del modelo
             val items = listOf(
                 Triple(last.time, "", "Tiempo"),
-                Triple(last.pace, "", "Ritmo"),
+                Triple(last.pace, last.paceUnit, last.paceLabel),
                 Triple(last.heartRate, "", "FC"),
-                Triple(last.steps, "", "Pasos")
+                Triple(last.steps, last.stepsUnit, last.stepsLabel)
             )
             items.chunked(if (compact) 2 else 4).forEach { rowItems ->
                 Row(Modifier.fillMaxWidth()) {
@@ -1266,8 +1296,10 @@ private fun HeartRateSplitCard(
 }
 
 /**
- * Hueco "Cadencia / Ritmo": si C1 o C2 emiten, tarjeta partida C1 | C2 en rpm (spec 007, T-05); si ninguno
- * emite, ritmo en min/km. La conmutación sale de [FreeRideStats.cadenceActive] / [FreeRideStats.cadence2Active].
+ * Hueco "Cadencia / Ritmo" (spec 007, T-05; spec 011, RF-3.1, RF-3.5, RF-3.6). Lo que enseña lo decide
+ * [CadenceDisplayPolicy.content]: a pie, cadencia si algún cadenciómetro emite y si no ritmo; en bici, siempre
+ * cadencia (sin cadenciómetro conectado, velocidad media de la ruta). La cadencia va en tarjeta única del que emite o
+ * partida C1 | C2 si emiten los dos ([rememberCadenceCardLayout]).
  */
 @Composable
 private fun CadencePaceCard(
@@ -1275,9 +1307,33 @@ private fun CadencePaceCard(
     slots: List<SlotStatus>,
     modifier: Modifier = Modifier,
     valueFontSize: TextUnit = 55.sp,
-    contentPadding: Dp = 16.dp
+    contentPadding: Dp = 16.dp,
+    singleFontSize: TextUnit = valueFontSize
 ) {
-    if (stats.anyCadenceActive) {
+    val layout = rememberCadenceCardLayout(stats)
+    val content = CadenceDisplayPolicy.content(
+        sport = stats.sport,
+        anyCadenceActive = stats.anyCadenceActive,
+        anyCadenceConnected = stats.isCadenceConnected || stats.isCadence2Connected
+    )
+    if (content == CadenceSlotMode.CADENCE && layout != CadenceCardLayout.SPLIT) {
+        val c2 = layout == CadenceCardLayout.SINGLE_C2
+        val active = if (c2) stats.cadence2Active else stats.cadenceActive
+        SingleSlotCard(
+            half = SlotHalf(
+                value = if (active) "%.0f".format(if (c2) stats.cadence2 else stats.cadence) else "--",
+                unit = "rpm",
+                label = SENSOR_SLOT_LABELS[if (c2) 3 else 2],
+                color = if (active) Color.White else Color.Gray,
+                status = slots.getOrNull(if (c2) 3 else 2)
+            ),
+            valueFontSize = singleFontSize,
+            contentPadding = contentPadding,
+            modifier = modifier
+        )
+        return
+    }
+    if (content == CadenceSlotMode.CADENCE) {
         SplitMetricCard(
             left = SlotHalf(
                 value = if (stats.cadenceActive) "%.0f".format(stats.cadence) else "--",
@@ -1299,7 +1355,11 @@ private fun CadencePaceCard(
         )
         return
     }
-    val slot = CadenceDisplayPolicy.slot(false, 0f, stats.paceSecPerKm)
+    val slot = if (content == CadenceSlotMode.AVG_SPEED) {
+        CadenceDisplayPolicy.avgSpeedSlot(stats.avgSpeedKmh)   // bici sin cadenciómetro (RF-3.1, D8)
+    } else {
+        CadenceDisplayPolicy.slot(false, 0f, stats.paceSecPerKm)
+    }
     LapMetricCardNoIcon(
         value = slot.value,
         unit = slot.unit,
@@ -1576,15 +1636,9 @@ private fun LandscapeMetricsPage(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 StatusLabel(stats = stats, fontSize = 12)
                 Text(formatDuration(stats.totalTimeSeconds), fontSize = 70.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                // Registro en bruto (spec 008, R1): solo antes de Iniciar
+                // Registro bruto, vueltas por actividad y deporte: solo antes de Iniciar, en una fila (spec 011, RF-1.7)
                 if (!stats.isRunning) {
-                    RawLogToggle(compact = true)
-                    // Spec 010, RF-6.1: vueltas por actividad, también solo antes de Iniciar
-                    Spacer(modifier = Modifier.height(4.dp))
-                    ActivityLapToggle()
-                    // Spec 011, RF-1.2: deporte, también solo antes de Iniciar
-                    Spacer(modifier = Modifier.height(4.dp))
-                    RideSportToggle()
+                    RideSettingsRow(spacing = 4.dp)
                 }
             }
 
@@ -1604,7 +1658,7 @@ private fun LandscapeMetricsPage(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             MetricsGrid(stats, Modifier.weight(1f).fillMaxWidth(), cardPadding = 10.dp)
-            if (stats.steps > 0) StepsStrip(stats)
+            if (stats.steps > 0 && stats.sport.showsSteps) StepsStrip(stats)   // spec 011, RF-3.4
             // ⚡ ELIMINADAS: Altitud, Desnivel+, avg, laps (no deben aparecer)
         }
     }
@@ -1621,7 +1675,7 @@ private fun LandscapeLapsPage(
     onLap: () -> Unit,
     onOpenDevices: () -> Unit
 ) {
-    val lastManual = remember(laps) { CurrentLapModel.lastManual(laps) }
+    val lastManual = remember(laps, stats.sport) { CurrentLapModel.lastManual(laps, sport = stats.sport) }
     val slots = rememberSensorSlots()
 
     Row(
@@ -1872,7 +1926,7 @@ private fun FreeRideControlsCompact(
  * de pestañas y el botón de vuelta flotante, y el superior la flecha de volver.
  */
 @Composable
-private fun LapTablePage(laps: List<LapData>) {
+private fun LapTablePage(laps: List<LapData>, sport: RideSport) {
     val autos = laps.count { it.type == LapType.AUTO }
     val manuals = laps.count { it.type == LapType.MANUAL }
     // Spec 010, RF-6.7: la serie de actividad solo aparece en el resumen si hay alguna
@@ -1891,7 +1945,7 @@ private fun LapTablePage(laps: List<LapData>) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
         )
-        LapTable(laps = laps, modifier = Modifier.fillMaxWidth().weight(1f))
+        LapTable(laps = laps, modifier = Modifier.fillMaxWidth().weight(1f), sport = sport)
     }
 }
 

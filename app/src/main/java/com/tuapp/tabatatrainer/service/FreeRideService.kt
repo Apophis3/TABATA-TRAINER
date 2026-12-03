@@ -100,6 +100,8 @@ data class FreeRideStats(
     // Pasos y desnivel+ de la vuelta manual en curso (null = sin dato); los pinta la ventana 3
     val currentLapSteps: Int? = null,
     val currentLapElevationGainM: Float? = null,
+    // Spec 011, RF-3.2: velocidad máxima de la vuelta manual en curso (0 = sin dato); la pinta la ventana 3 en bici
+    val currentLapMaxSpeedKmh: Float = 0f,
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
     // Podómetro
@@ -1103,6 +1105,7 @@ class FreeRideService : Service() {
         manualLapHr.clear()
         manualLapCadence.clear()
         lastLapMaxSpeed = 0f
+        _stats.update { it.copy(currentLapMaxSpeedKmh = 0f) }   // spec 011, RF-3.2: la vuelta nueva empieza sin máximo
     }
 
     private fun resetAutoLapCounters() {
@@ -1254,7 +1257,8 @@ class FreeRideService : Service() {
                 gpsAccuracy = reading.accuracy,
                 latitude = reading.latitude,
                 longitude = reading.longitude,
-                currentLapDistanceMeters = gpsStats.totalDistanceMeters - lapBook.currentManualStartMeters
+                currentLapDistanceMeters = gpsStats.totalDistanceMeters - lapBook.currentManualStartMeters,
+                currentLapMaxSpeedKmh = lastLapMaxSpeed   // spec 011, RF-3.2
             )
         }
 

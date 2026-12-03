@@ -1,13 +1,22 @@
-# Traspaso Spec 011 — antes de aprobar la spec (2026-12-03)
+# Traspaso Spec 011 — tras la T-04, antes de la T-05 (2026-12-03)
 
 ## Dónde estamos
 - **Spec 010** (vueltas andar ↔ correr): T-01 a T-07 validadas (último total `./gradlew test` = **486/486**). La
   **T-08 (prueba del usuario de la fase B) queda aparcada** (decisión del usuario del 2026-12-03, cabecera de
   `spec.md`): va a hacer salidas en bici y la retoma más adelante. RF-6.8 de la 010 (apagar las vueltas por actividad
   con cadenciómetro) lo sustituye RF-9.3 de la 011.
-- **Spec 011** (modo bici): `spec.md`, `plan.md` y `tasks.md` en **borrador**, escritos el 2026-12-03 a partir de una
-  salida en bici del usuario y revisados con él el mismo día (decisiones D5–D9). **Nada de código todavía.** Siguiente
-  paso: la **T-01**, solo cuando el usuario diga «empieza la T-01».
+- **Spec 011** (modo bici): spec aprobada el 2026-12-03 (D5–D9) y ampliada tras las pruebas (D10–D12). **T-01 a T-04
+  validadas**; último total `./gradlew test` = **530/530** (T-04). La franja «Última vuelta» y una fila de la página 4
+  con una vuelta real se comprueban en la T-06 (ver `tasks.md`). **Siguiente: la T-05**, solo cuando el usuario diga
+  «empieza la T-05».
+- La T-05 incluye ahora RF-2.4 (cadencia por segundo de C1 o, si no emite, C2) además del detalle en bici, la
+  exportación y las paradas. `LapTableModel` (tabla en vivo de la página 4) ya se hizo en la T-04; en la T-05 quedan
+  `SessionLapSummaryModel` y `LapExportRows`.
+- Hallazgos de las pruebas en el S22: el cadenciómetro de la spinning entra en **C1** y el de la bici de carretera en
+  **C2**; el botón NUEVA VUELTA solo sale con la ruta en marcha y sin pausa (las capturas tras Detener no lo tienen).
+  La regla RF-6.8 de la 010 sigue apagando las vueltas por actividad al detectar cadenciómetro hasta la T-08.
+- Salida del 2026-12-03 17:41 (`0555471f…`, 16:40, Bici): la ubicación del móvil estaba apagada (sin GPS) y el
+  cadenciómetro iba en C2, así que ninguna lectura por segundo tiene cadencia. De ahí D12 / RF-2.4 (T-05).
 
 ## La salida que lo motivó (evidencia)
 - Sesión `ac20a013-365f-4790-8ca7-cfcab156c820`, 2026-12-03 13:12, 23:07, 2,37 km, app 1.6.173. «Vueltas por

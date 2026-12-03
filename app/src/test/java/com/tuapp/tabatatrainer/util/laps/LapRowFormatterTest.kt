@@ -1,5 +1,6 @@
 package com.tuapp.tabatatrainer.util.laps
 
+import com.tuapp.tabatatrainer.service.LapData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -141,5 +142,31 @@ class LapRowFormatterTest {
     fun time_over_an_hour_uses_h_mm_ss() {
         assertEquals("1:02:03", LapRowFormatter.formatTime(3723))
         assertEquals("00:00", LapRowFormatter.formatTime(-4))
+    }
+
+    // --- Spec 011, RF-3.2 / RF-3.3: velocidad y cadencia de bici ---
+
+    @Test
+    fun lap_speed_is_distance_over_time_and_missing_without_either() {
+        assertEquals(10.909f, LapRowFormatter.speedKmh(1000f, 330)!!, 0.001f)
+        assertEquals(null, LapRowFormatter.speedKmh(0f, 330))
+        assertEquals(null, LapRowFormatter.speedKmh(1000f, 0))
+    }
+
+    @Test
+    fun speed_is_formatted_with_one_decimal_or_double_dash() {
+        assertEquals("24.0", LapRowFormatter.formatSpeed(24.04f, Locale.US))
+        assertEquals("--", LapRowFormatter.formatSpeed(null, Locale.US))
+    }
+
+    @Test
+    fun bike_cadence_comes_only_from_the_sensor() {
+        fun lap(source: CadenceSource, rpm: Float) = LapData(
+            number = 1, startTimeSeconds = 0, endTimeSeconds = 60, distanceMeters = 300f, avgSpeedKmh = 18f,
+            avgHeartRate = 0, avgCadence = rpm, steps = 90, cadenceSource = source
+        )
+        assertEquals("78", LapRowFormatter.bikeCadence(lap(CadenceSource.BIKE_SENSOR, 77.5f)))
+        assertEquals("--", LapRowFormatter.bikeCadence(lap(CadenceSource.BIKE_SENSOR, 0f)))
+        assertEquals("--", LapRowFormatter.bikeCadence(lap(CadenceSource.PEDOMETER, 77f)))
     }
 }
