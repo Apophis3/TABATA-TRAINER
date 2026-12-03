@@ -16,7 +16,7 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
 - [x] T-03 **Servicio y ajuste.** Validada el 2026-12-03: `./gradlew test` = 511/511; prueba en el S22 (Auto pasa a
   Bici a los 15 s girando la biela, Logcat; base en versión 13 con `sport = BIKE` / `FOOT` y las antiguas en null). `RideSportSettings` + `RideSportToggle` (§3; RF-1.2) y `FreeRideService` (§4:
   detector en el tic, `FreeRideStats.sport`, guardado al Detener; RF-1.3, RF-1.6, RF-2.1, RF-2.3). Repasar antes la
-  tabla de impacto contra el código (Clave 3). Sin la parte de fase B de §4 (vueltas por actividad), que va en la T-08.
+  tabla de impacto contra el código (Clave 3). Sin la parte de fase B de §4 (vueltas por actividad), que va en la T-09.
 - [x] T-04 **Pantalla en vivo en bici** (§3 fila de ajustes, §5 pantalla; RF-1.7, RF-3.1 a RF-3.6, RF-6.1, D8, D10,
   D11). Validada el 2026-12-03: `./gradlew test` = 530/530 (19 nuevos); capturas del S22 con la fila de ajustes,
   la tarjeta de cadencia única (C1 en la spinning, C2 en la bici de carretera), la página 3 en bici y la cabecera de
@@ -59,16 +59,27 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   («Vel. media», «Cadencia» en rpm) y la fila M1 de la página 4 («Vel.», «V. máx», «Cadencia» en rpm); y una captura
   en horizontal. RF-2.4: la salida en bici con el cadenciómetro de carretera en **C2** debe tener cadencia en sus
   lecturas por segundo (el agente lo comprueba copiando la base). Cubre R1 a R6.
+  - Primera prueba (2026-12-03, APK BUILD 179, sin la T-07): detalle de la bici y del paseo, Excel y port bien
+    (`traspaso.md`). Falta repetirla con T-06 + T-07: total de tests (552), parada de 1 min a pie, bici con el
+    cadenciómetro en C2 (RF-2.4) y las capturas en marcha.
+
+- [ ] T-07 **Casilla HR2 solo con pulsómetro en HR2** (§5 ter; RF-3.7, D14; cambia «siguen 9 casillas» de la spec
+  007, R7.2). Se programa justo después de la T-06 y se prueba en la misma salida que la repetición de la T-06.
+  - Agente: `HeartRateCardPolicy.showsHr2LapCell`; página 3 con 8 o 9 casillas en vertical y en horizontal; Log al
+    cambiar. Tests nuevos en `HeartRateCardPolicyTest`. Los demás sitios con HR2 en vivo (§5 ter) no se tocan.
+  - Usuario: tests (total leído del XML), instalar y, con un solo pulsómetro, capturas de la página 3 en vertical y
+    en horizontal (8 casillas, sin HR2) y la línea «casilla HR2 de la vuelta: no» del Logcat. Si hay una segunda
+    banda a mano: encenderla a mitad de ruta, aceptarla en el aviso y ver que aparece la casilla HR2.
 
 ### Fase B — vueltas por actividad en bici
-- [ ] T-07 **Motor común y clasificadores (sin Android)** (§7, §9 umbrales; RF-7.1 a RF-7.4, RF-8.1, RF-8.2, D6).
+- [ ] T-08 **Motor común y clasificadores (sin Android)** (§7, §9 umbrales; RF-7.1 a RF-7.4, RF-8.1, RF-8.2, D6).
   `GaitSegmenter` con clasificador, `GaitKind` nuevos, `BikeClassifier` (5 / 3 km/h y 75 / 70 rpm de partida),
   `BikeLapMode` y `ActivityLapTracker` con clasificador. Antes, umbrales fijados con `herramientas/bike_port.py` sobre
   las salidas reales. Tests: los de la 010 sin cambios, `BikeClassifierTest`, y directo = diferido con el
   clasificador de bici en series aleatorias.
-- [ ] T-08 **Integración, avisos y tarjeta «Tramos en bici»** (§4 fila «Vueltas por actividad», §8; RF-9.1 a RF-9.4,
+- [ ] T-09 **Integración, avisos y tarjeta «Tramos en bici»** (§4 fila «Vueltas por actividad», §8; RF-9.1 a RF-9.4,
   RF-10.1 a RF-10.3). Tests: `LapRowFormatterTest`, `LapExportTest` (etiquetas de actividad de bici),
   `BikeCardFormatterTest`, `GaitSeriesBuilderTest` (serie sin GPS).
-- [ ] T-09 **Prueba del usuario (fase B).** Salida en bici con Velocidad · Normal y otra con Cadencia · Normal
+- [ ] T-10 **Prueba del usuario (fase B).** Salida en bici con Velocidad · Normal y otra con Cadencia · Normal
   (anotar paradas e intervalos reales), y una sesión corta de spinning con Cadencia. Evidencia: lista de vueltas en
   vivo, Logcat de los cortes y el detalle. Cubre R7 a R10; con lo anotado se revisan los umbrales (RF-7.4).

@@ -239,7 +239,7 @@ fun SessionDetailScreen(
                     .padding(16.dp)
             ) {
                 // Cabecera con fecha y duración
-                SessionHeader(session = sess)
+                SessionHeader(session = sess, sport = sport)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -464,7 +464,7 @@ fun SessionDetailScreen(
 }
 
 @Composable
-private fun SessionHeader(session: WorkoutSessionEntity) {
+private fun SessionHeader(session: WorkoutSessionEntity, sport: RideSport?) {
     val dateFormat = SimpleDateFormat("EEEE, d MMMM yyyy", Locale("es"))
     val timeFormat = SimpleDateFormat("HH:mm", Locale("es"))
 
@@ -548,6 +548,28 @@ private fun SessionHeader(session: WorkoutSessionEntity) {
                             text = "GPS",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF2196F3)
+                        )
+                    }
+                }
+
+                // Deporte de la ruta (spec 011, RF-4.5, D13); Tabata (null) no lo enseña
+                sport?.let { rideSport ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = if (rideSport == RideSport.BIKE) {
+                                Icons.AutoMirrored.Filled.DirectionsBike
+                            } else {
+                                Icons.AutoMirrored.Filled.DirectionsWalk
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = rideSport.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }

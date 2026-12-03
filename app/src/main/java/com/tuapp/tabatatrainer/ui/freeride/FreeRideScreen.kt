@@ -587,6 +587,19 @@ private fun rememberHeartRateCardLayout(slots: List<SlotStatus>): HeartRateCardL
 }
 
 /**
+ * Casilla HR2 de la vuelta en curso (spec 011, RF-3.7, D14): solo con un pulsómetro asignado al hueco HR2. Deja en
+ * Logcat cada cambio («sí» al aceptar uno a mitad de ruta) y el valor al abrir la página.
+ */
+@Composable
+private fun rememberShowsHr2LapCell(slots: List<SlotStatus>): Boolean {
+    val show = HeartRateCardPolicy.showsHr2LapCell(slots.getOrNull(1))
+    LaunchedEffect(show) {
+        Log.i("FreeRideScreen", "Ruta: casilla HR2 de la vuelta: ${if (show) "sí" else "no"}")
+    }
+    return show
+}
+
+/**
  * Tarjeta de cadencia única o partida (spec 011, RF-3.6), como [rememberHeartRateCardLayout]: arranca en la deseada
  * (única con C1 si no emite ninguno) y cada cambio debe mantenerse [CadenceDisplayPolicy.layoutHoldMs].
  */
@@ -1078,6 +1091,7 @@ private fun OverlayMetric(value: String, unit: String, label: String) {
 @Composable
 private fun LapsPage(stats: FreeRideStats, laps: List<LapData>, onLap: () -> Unit) {
     val lastManual = remember(laps, stats.sport) { CurrentLapModel.lastManual(laps, sport = stats.sport) }
+    val showHr2 = rememberShowsHr2LapCell(rememberSensorSlots())
 
     // Panel de la vuelta manual en curso (RF-8.7). El historial completo vive en la ventana 4.
     Column(
@@ -1100,7 +1114,7 @@ private fun LapsPage(stats: FreeRideStats, laps: List<LapData>, onLap: () -> Uni
         }
 
         LapStatGrid(
-            stats = currentLapStats(stats),
+            stats = currentLapStats(stats, showHr2),
             columns = 2,
             valueFontSize = 36.sp,
             cardPadding = 10.dp,
@@ -1135,8 +1149,9 @@ private data class LapStat(val value: String, val unit: String, val label: Strin
  * cadencia o pasos/min, desnivel+. Con cadenciómetro, "Cadencia" en rpm (C1 y, si C1 no emite, C2; spec 007,
  * T-05); sin él, "Pasos/min" de la vuelta (R7.2). Nunca las dos a la vez. En bici (spec 011, RF-3.2), velocidad media
  * y máxima de la vuelta en lugar de ritmo y pasos, y cadencia siempre en rpm: etiquetas y unidades del modelo.
+ * Sin pulsómetro asignado al hueco HR2 ([showHr2] false), 8 casillas sin HR2 (spec 011, RF-3.7, D14).
  */
-private fun currentLapStats(stats: FreeRideStats): List<LapStat> {
+private fun currentLapStats(stats: FreeRideStats, showHr2: Boolean): List<LapStat> {
     val lap = CurrentLapModel.of(
         lapSeconds = stats.currentLapTimeSeconds,
         lapMeters = stats.currentLapDistanceMeters,
@@ -1147,7 +1162,7 @@ private fun currentLapStats(stats: FreeRideStats): List<LapStat> {
         sport = stats.sport,
         lapMaxSpeedKmh = stats.currentLapMaxSpeedKmh
     )
-    return listOf(
+    return listOfNotNull(
         LapStat(formatDuration(stats.currentLapTimeSeconds), "", "Tiempo"),
         LapStat(String.format("%.2f", stats.currentLapDistanceMeters / 1000f), "km", "Distancia"),
         LapStat(lap.pace, lap.paceUnit, lap.paceLabel),
@@ -1156,10 +1171,10 @@ private fun currentLapStats(stats: FreeRideStats): List<LapStat> {
             if (stats.heartRate > 0) "${stats.heartRate}" else "--", "bpm", "HR1",
             if (stats.isHrConnected) HR1_COLOR else Color.Gray
         ),
-        LapStat(
+        if (showHr2) LapStat(
             if (stats.heartRate2 > 0) "${stats.heartRate2}" else "--", "bpm", "HR2",
             if (stats.isHr2Connected) HR2_COLOR else Color.Gray
-        ),
+        ) else null,
         LapStat(lap.steps, lap.stepsUnit, lap.stepsLabel),
         LapStat(lap.cadenceValue, lap.cadenceUnit, lap.cadenceLabel),
         LapStat(lap.elevation, "m", "Desnivel +")
@@ -1677,6 +1692,7 @@ private fun LandscapeLapsPage(
 ) {
     val lastManual = remember(laps, stats.sport) { CurrentLapModel.lastManual(laps, sport = stats.sport) }
     val slots = rememberSensorSlots()
+    val showHr2 = rememberShowsHr2LapCell(slots)
 
     Row(
         modifier = Modifier
@@ -1745,10 +1761,10 @@ private fun LandscapeLapsPage(
                 fontSize = 14.sp
             )
 
-            // Rejilla 3x3; si no cupiera (pantallas bajas) se desplaza en vertical
+            // Rejilla 3x3 (3 + 3 + 2 sin HR2, RF-3.7); si no cupiera (pantallas bajas) se desplaza en vertical
             Box(modifier = Modifier.weight(1f)) {
                 LapStatGrid(
-                    stats = currentLapStats(stats),
+                    stats = currentLapStats(stats, showHr2),
                     columns = 3,
                     // 22 sp / 5 dp: así caben las 3 filas sobre el hueco del indicador (plan §8)
                     valueFontSize = 22.sp,

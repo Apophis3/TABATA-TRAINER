@@ -1,6 +1,75 @@
-# Traspaso Spec 011 — tras la T-05, antes de la T-06 (2026-12-03)
+# Traspaso Spec 011 — T-06 y T-07 esperan la repetición de la prueba (2026-12-03, noche)
 
-## Dónde estamos
+## Estado al cerrar el hilo (leer primero)
+- **Todo commiteado en `main`** (commit «Spec 011 T-06 y T-07: deporte en el detalle y casilla HR2 (pendiente de
+  prueba)», sobre `de6bce4`): `SessionDetailScreen.kt` (T-06), `FreeRideScreen.kt`, `HeartRateCardPolicy.kt` y
+  `HeartRateCardPolicyTest.kt` (T-07), la spec 011 (D14, RF-3.7, T-07 y fase B renumerada a T-08–T-10), la nota de
+  la R7.2 de la spec 007 y `version.properties` (BUILD 179, la APK probada). **Fuera del commit, a propósito:**
+  `capturas-011/` (capturas del S22), `gradle/gradle-daemon-jvm.properties`, `ver test.txt` y `specs/012-settings/`
+  (borrador de la Spec 012 «Ajustes», creado fuera de este hilo; empieza cuando la 011 esté cerrada; no tocarlo sin
+  que el usuario lo diga).
+- **La APK instalada (BUILD 179) lleva la T-06 pero no la T-07.** `./gradlew test` con T-06 + T-07 **aún no se ha
+  ejecutado**: esperado **552** (549 + 3 de `HeartRateCardPolicyTest`).
+
+### Siguiente paso: lo hace el usuario (el agente no compila ni instala, Clave 5)
+1. `./gradlew test` **solo**, y escribir al agente (compilar desde Android Studio borra los XML). El agente lee el
+   total de `app/build/test-results/testDebugUnitTest/TEST-*.xml`: debe dar **552**, sin fallos.
+2. Compilar, instalar y salir con la **ubicación activada** y «Deporte» en **Auto**:
+   - **Paseo** con **una parada de 1 min o más quieto** (sin pedalear ningún cadenciómetro).
+   - **Vuelta corta en bici** con el cadenciómetro de la bici de carretera **fijado en C2** desde «Dispositivos»
+     (RF-2.4). Con la ruta en marcha: pulsar **NUEVA VUELTA** y, **antes de Detener**, capturas de la franja
+     «Última vuelta» de la página 3 y de la fila M1 de la página 4, y una de la página 3 **en horizontal**.
+   - T-07: con un solo pulsómetro, la página 3 en vertical y en horizontal debe tener **8 casillas, sin HR2**, y el
+     Logcat la línea «Ruta: casilla HR2 de la vuelta: no». Si hay una segunda banda a mano: encenderla a mitad de
+     ruta, aceptarla en el aviso y ver que sale la casilla HR2.
+3. Con el S22 por USB, el agente hace las capturas (`adb exec-out screencap -p`; el usuario navega y escribe «ya»),
+   copia la base en modo lectura y comprueba:
+   - Bici: las lecturas por segundo **tienen cadencia aunque vaya en C2** (RF-2.4) y las paradas, si hay huecos de
+     GPS, con `herramientas/stop_gap_port.py`.
+   - Paseo: la parada de 1 min sale como «Parado» en «Tramos andando / corriendo» (captura) y en el port.
+   - Detalle de las dos («Bici» / «A pie» en la cabecera) y, al final, el Excel de la bici (hoja «Laps»).
+   Con todo bien, el usuario decide si marca la T-06 y la T-07 como validadas. **No empezar la T-08 sin su permiso.**
+
+### Hecho en este hilo (2026-12-03, 19:12–19:35), primera prueba con la APK BUILD 179
+- Salidas: paseo `e64f8236-7270-4577-8eb4-d52769f1d1bc` (18:43:23, 3:29, Auto se quedó «A pie», 7 vueltas, ningún
+  cadenciómetro emitió) y bici `59d01f48-40b4-4e4f-9f49-c39bd425c435` (18:48:40, 3:20, Auto pasó a Bici a los 8 s,
+  «CAD-BLE0381956. eMTB» en **C1**).
+- **Capturas del detalle, todo bien** (`capturas-011/`): `t06-actual.png` (página 3 de la bici tras Detener, el
+  «antes» de la T-07, con la casilla HR2 vacía «--»), `t06-bici-1-cabecera.png` («Bici» junto a «GPS»; sin zancada ni
+  «Tramos andando / corriendo»), `t06-bici-2-vueltas.png` (M1 01:51 · 13,3 km/h · 51 rpm; M2 00:15 · 9,0 · 15; M3
+  01:14 · 1,5 · «--», el cadenciómetro calló a las 18:50:39) y `t06-paseo-1-cabecera.png` («A pie», con pasos,
+  zancada, «Zancada según velocidad» y tramos). Cumplen RF-4.1, RF-4.2, RF-4.3, RF-4.4 y RF-4.5.
+- **Excel** (el usuario pulsa «Excel»; el agente lo copia de `/sdcard/Android/data/com.tuapp.tabatatrainer/files/`):
+  bici `FreeRide_20261203_184840.xlsx`, hoja «Laps» con «Vel. Media (km/h)», «Vel. Máx (km/h)» y «Cadencia Media
+  (rpm)», sin «Pasos»; 4 filas = M1–M3 + AUTO 1 (200 s, 0,48 km: la «4.ª vuelta», que la tarjeta «Vueltas manuales»
+  no enseña). Paseo `…_184323.xlsx`: sigue con «Pasos» y vueltas «Actividad · Andando / Corriendo». (Python no tiene
+  `openpyxl`: se lee el .xlsx con `zipfile` + XML.)
+- **Base copiada y port** (19:30):
+  - Bici: 158 puntos GPS en 3:20, **ningún hueco de más de 10 s**: no hubo parada con el GPS callado que probar.
+    Tramos 010 Normal R 0:00–2:10 · S 2:10–3:19 (la M3). Cadencia por segundo en 116 de 200 lecturas, todas > 0
+    (15–66 rpm, media 51), de 0:06 a 2:01 (3 s de arrastre tras callar el sensor, caso aceptado de `plan.md` §9) y un
+    solo segundo sin ella en medio (1:33). Iba en C1: **no prueba RF-2.4**.
+  - Paseo: 2 huecos (en 2:11 de 14,5 s y en 3:15 de 10,5 s), a 0 m y con lecturas al 100 % → **PARADO**; la serie
+    pasa de 3:02 a 3:26 (cronómetro 3:29). Ninguna parada de 1 min: la repetición la sigue pidiendo.
+
+### Pendiente de decisión del usuario (no tocar sin su sí)
+- Otros sitios donde sale HR2 en vivo (`plan.md` §5 ter: barra de sensores de Ruta, Tabata en vivo; la tarjeta de la
+  página 1 ya va bien).
+- **D15 propuesta, no aprobada:** a pie (forzado o Auto todavía a pie) no enseñar la cadencia del cadenciómetro en
+  vivo: página 1 siempre «Ritmo /km», página 3 «Pasos/min»; se sigue grabando y Auto la sigue usando. Cambiaría la
+  R7.2 de la spec 007. Solo importa si un cadenciómetro emite mientras se anda. El usuario no ha contestado.
+- «0/0 rondas» sale en la cabecera del detalle de las rutas: viene de antes, no es de la 011; solo anotado.
+
+### Datos fijos
+- **Aparatos guardados en el S22** (`shared_prefs/hr_device_registry.xml`, solo BLE: el S22 no detecta adaptador
+  ANT+), renombrados por el usuario el 2026-12-03; **ninguno tiene hueco fijo**:
+  - Pulsómetro `XOSS_X2P_842983` (BLE:C2:C5:66:12:05:69).
+  - Cadenciómetros: «XOSS_C6277_SPINNING SERGIO» (BLE:C8:83:4A:35:B2:44), «CAD-BLE0381956. eMTB»
+    (BLE:D2:4B:3A:38:1D:07) y «CAD-BLE0640493_SPINNING 2» (BLE:F8:EA:57:14:84:DE).
+  - Para saber cuál es cuál: «Dispositivos», girar la biela de una sola bici y ver qué tarjeta da rpm; o el agente
+    lo mira en el Logcat.
+
+## Dónde estamos (antes de la T-06)
 - **Spec 010** (vueltas andar ↔ correr): T-01 a T-07 validadas (último total `./gradlew test` = **486/486**). La
   **T-08 (prueba del usuario de la fase B) queda aparcada** (decisión del usuario del 2026-12-03, cabecera de
   `spec.md`): va a hacer salidas en bici y la retoma más adelante. RF-6.8 de la 010 (apagar las vueltas por actividad
@@ -21,7 +90,12 @@
   corregido en `tasks.md`. **La T-06 empieza cuando el usuario diga «empieza la T-06».**
 - Hallazgos de las pruebas en el S22: el cadenciómetro de la spinning entra en **C1** y el de la bici de carretera en
   **C2**; el botón NUEVA VUELTA solo sale con la ruta en marcha y sin pausa (las capturas tras Detener no lo tienen).
-  La regla RF-6.8 de la 010 sigue apagando las vueltas por actividad al detectar cadenciómetro hasta la T-08.
+  La regla RF-6.8 de la 010 sigue apagando las vueltas por actividad al detectar cadenciómetro hasta la T-09.
+- Varias bicis (aclarado con el usuario, 2026-12-03): el usuario sale con el mismo pulsómetro en la de montaña, la
+  de carretera o una de las spinning, cada una con su cadenciómetro, y cada aparato llega por ANT+ y por BLE. No hay
+  ningún vínculo pulsómetro ↔ cadenciómetro: son registros separados (spec 007). Un cadenciómetro nuevo pide
+  permiso una vez (aviso de aparato nuevo, R11) y, aceptado, queda guardado y entra solo en el primer hueco libre
+  (C1, salvo hueco preferido). Auto (RF-1.3) y RF-2.4 valen con cualquiera, en C1 o en C2.
 - Salida del 2026-12-03 17:41 (`0555471f…`, 16:40, Bici): la ubicación del móvil estaba apagada (sin GPS) y el
   cadenciómetro iba en C2, así que ninguna lectura por segundo tiene cadencia. De ahí D12 / RF-2.4 (T-05).
 
@@ -42,7 +116,7 @@
 - Vueltas de bici por **Velocidad** o por **Cadencia**; por **pulso**, spec aparte (necesita FC máx/zonas).
 - Vuelta AUTO **cada 1 km también en bici**.
 - Revisión de la spec (D5–D9): parada en el detalle solo si el hueco de GPS mide ≤ 25 m **y** tiene lecturas en
-  ≥ 80 % de sus segundos; cadencia de partida 75 / 70 rpm (la fija el port antes de la T-07); tabla de vueltas del
+  ≥ 80 % de sus segundos; cadencia de partida 75 / 70 rpm (la fija el port antes de la T-08); tabla de vueltas del
   detalle y exportación en km/h y rpm en la fase A; Bici forzada sin cadenciómetro = velocidad media de la ruta;
   sesiones antiguas solo `FREE_RIDE`.
 

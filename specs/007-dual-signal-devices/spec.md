@@ -62,6 +62,8 @@ quedan fallos:
   - **R7.2 — Cadencia o pasos/min en la vuelta en curso** *(decisión del usuario 2026-11-21)*: en la página 3,
     la misma casilla muestra la cadencia de bici (rpm, título "Cadencia") si un cadenciómetro emite y, si no,
     los pasos/min de la vuelta (ppm, título "Pasos/min"). Nunca las dos a la vez; siguen 9 casillas.
+    *Cambiado por la spec 011 (D14, RF-3.7): la casilla HR2 solo sale con un pulsómetro asignado al hueco HR2; si no,
+    8 casillas.*
   - **R7.3 — HR2 solo si hubo segunda persona** *(petición del usuario 2026-12-02)*: en el detalle de la sesión
     (Ruta y Tabata), la fila «HR2 / HR2 Máx» solo aparece si la sesión tiene algún pulso de HR2 (> 0) en sus
     lecturas o en sus medias guardadas. Sin ninguno, no se muestra (ni con «--»). La gráfica de pulso ya solo

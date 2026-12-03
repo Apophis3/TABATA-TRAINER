@@ -85,6 +85,26 @@ decisiones D5–D9 de la spec.
   Solo pantalla, sin decisión nueva: no hay test unitario nuevo (el deporte ya lo prueban `RideSportDetectorTest` y
   los de `ofLegacy`). Sin dependencias nuevas; no cambian Room, el servicio ni `NavGraph.kt`.
 
+## 5 ter. Casilla HR2 de la página 3 (RF-3.7, D14) — T-07
+- Pulsómetro asignado al hueco HR2 = `SlotStatus.deviceKey != null` del hueco HR2 (`SensorSlotsViewModel`, que la
+  pantalla ya lee con `rememberSensorSlots()`). El asignador (`DualSlotAllocator`, regla 9) solo da hueco a un
+  aparato guardado en el registro o aprobado en el aviso de aparato nuevo, y lo conserva aunque deje de emitir
+  (regla 7): es justo la condición de D14. `deviceKey` es el aparato físico (sus señales ANT+ y BLE juntas).
+- `HeartRateCardPolicy.showsHr2LapCell(hr2Slot: SlotStatus?): Boolean` (Kotlin puro). `currentLapStats(stats,
+  showHr2)` quita la casilla HR2 cuando es false; `LapsPage` (vertical, 2 columnas: 4 filas) y la página 3 en
+  horizontal (3 columnas: 3 + 3 + 2) la usan. `LapStatGrid` ya rellena la última fila incompleta.
+- Log `FreeRideScreen`: «Ruta: casilla HR2 de la vuelta: sí / no» al cambiar (evidencia en Logcat).
+- Sin cambios en el servicio, Room, `SensorManager` ni `NavGraph.kt`.
+- Tests en `HeartRateCardPolicyTest`: hueco libre o null = no; aparato asignado, con dato o sin él = sí.
+- **Otros sitios con HR2 en vivo (no se tocan sin decisión del usuario):**
+  1. Página 1, tarjeta de pulso: ya solo enseña HR2 si emite (spec 007, R7.1); no hace falta cambiarla.
+  2. Barra de sensores de Ruta: arriba en vertical (`SensorBarStyle.ROW`) y compacta en horizontal (páginas 1 y 3):
+     siempre HR1 HR2 C1 C2, con «--» en el hueco vacío. Es la misma barra de Home, Config y Tabata (spec 007, R8.1).
+  3. Tabata en vivo (`WorkoutScreen`): casillas «HR2» y «HR2 Máx» siempre.
+  4. Hoja «Dispositivos»: enseña los cuatro huecos; es la gestión, no datos.
+  No sale HR2 en: notificación, tabla de vueltas de la página 4 (una sola columna de pulso, HR1 o si no HR2),
+  franja «Última vuelta».
+
 ## 6. Paradas en el detalle: `GaitSeriesBuilder` (R5)
 - Hoy, un hueco de más de `MAX_GAP_MS` (10 s) entre puntos no genera muestras (plan 010 §4). Cambio (RF-5.1): si los
   dos puntos que lo rodean están a ≤ `STOP_GAP_MAX_M` (25 m) **y** hay lecturas de Room en ≥ `STOP_GAP_MIN_COVERAGE`
@@ -132,7 +152,7 @@ decisiones D5–D9 de la spec.
 
 ## 9. Riesgos
 - **Umbrales:** 5 / 3 km/h y 75 / 70 rpm son valores de partida (D6). Se fijan con un port en Python
-  (`herramientas/bike_port.py`, `python -I`) sobre la salida del 03/12 y las siguientes, antes de la T-07.
+  (`herramientas/bike_port.py`, `python -I`) sobre la salida del 03/12 y las siguientes, antes de la T-08.
 - **Cadenciómetro intermitente:** en la salida del 03/12 hay rodajes de 80 s sin dato. Por eso RF-7.3 cuenta «sin dato
   y rodando» como Recuperación y no como Parado, y Auto exige 3 de 10 s pero no lo pierde nunca.
 - **Una sola cadencia segundo a segundo:** desde la T-05 (RF-2.4) se graba C1 o, si no emite, C2. Las rutas grabadas

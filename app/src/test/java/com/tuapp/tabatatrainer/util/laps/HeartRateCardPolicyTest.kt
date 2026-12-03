@@ -3,7 +3,9 @@ package com.tuapp.tabatatrainer.util.laps
 import com.tuapp.tabatatrainer.util.laps.HeartRateCardLayout.SINGLE_HR1
 import com.tuapp.tabatatrainer.util.laps.HeartRateCardLayout.SINGLE_HR2
 import com.tuapp.tabatatrainer.util.laps.HeartRateCardLayout.SPLIT
+import com.tuapp.tabatatrainer.sensor.SlotStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -52,5 +54,33 @@ class HeartRateCardPolicyTest {
         assertEquals(HeartRateCardPolicy.DEFAULT_HOLD_MS, HeartRateCardPolicy.holdMs(SPLIT, SINGLE_HR1))
         assertEquals(HeartRateCardPolicy.DEFAULT_HOLD_MS, HeartRateCardPolicy.holdMs(SINGLE_HR1, SINGLE_HR2))
         assertEquals(0L, HeartRateCardPolicy.holdMs(SPLIT, SPLIT))
+    }
+
+    // Spec 011, RF-3.7 (D14): casilla HR2 de la vuelta en curso
+
+    @Test
+    fun `casilla HR2 - hueco HR2 libre o sin estado - no sale`() {
+        assertFalse(HeartRateCardPolicy.showsHr2LapCell(null))
+        assertFalse(HeartRateCardPolicy.showsHr2LapCell(SlotStatus(slot = 1)))
+        // Una señal suelta sin aparato asignado (p. ej. esperando el aviso de aparato nuevo) no cuenta
+        assertFalse(
+            HeartRateCardPolicy.showsHr2LapCell(
+                SlotStatus(slot = 1, sourceId = "BLE:AA", connected = true, value = 120, fresh = true)
+            )
+        )
+    }
+
+    @Test
+    fun `casilla HR2 - pulsometro asignado al hueco HR2 - sale con dato`() {
+        assertTrue(
+            HeartRateCardPolicy.showsHr2LapCell(
+                SlotStatus(slot = 1, deviceKey = "ANT:123", sourceId = "ANT:123", connected = true, value = 130, fresh = true)
+            )
+        )
+    }
+
+    @Test
+    fun `casilla HR2 - pulsometro asignado que deja de emitir - sigue saliendo`() {
+        assertTrue(HeartRateCardPolicy.showsHr2LapCell(SlotStatus(slot = 1, deviceKey = "ANT:123")))
     }
 }

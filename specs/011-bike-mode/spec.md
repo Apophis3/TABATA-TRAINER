@@ -33,7 +33,7 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   Comprobado por el usuario en la salida del 03/12: los 17 huecos de las paradas miden 0–1,6 m con lecturas en el
   96–100 % de sus segundos; el único de 48 m (minuto 21) tiene lecturas en el 51 % y ya quedaba fuera.
 - **D6** Umbrales de cadencia de partida **75 rpm** (Intervalo) y **70 rpm** (Recuperación); siguen provisionales y los
-  fija el port en Python antes de la T-07 (RF-7.3, RF-7.4).
+  fija el port en Python antes de la T-08 (RF-7.3, RF-7.4).
 - **D7** En Bici, la tabla de vueltas del detalle y la exportación también en km/h y rpm, dentro de la fase A (RF-4.4).
 - **D8** Bici forzada sin cadenciómetro: el hueco de cadencia enseña la velocidad media **de la ruta** (la actual ya
   está en su tarjeta) (RF-3.1).
@@ -50,9 +50,16 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   C2**, en la misma columna (RF-2.4). Entra en la T-05.
 - **D13** (antes de la T-06, 2026-12-03) El detalle de una ruta enseña su **deporte** en la cabecera, junto a «GPS»
   (RF-4.5): así se ve si Auto acertó. Las **paradas** de una salida en bici no tienen tarjeta en la fase A (RF-4.2;
-  «Tramos en bici» es de la T-08): en la T-06 se comprueban con el port sobre la base copiada, y en pantalla con una
+  «Tramos en bici» es de la T-09): en la T-06 se comprueban con el port sobre la base copiada, y en pantalla con una
   parada a pie en la ruta corta andando (tarjeta «Tramos andando / corriendo»). Sin tarjeta de paradas nueva en bici.
   Entra en la T-06.
+- **D14** (2026-12-03, antes de repetir la prueba de la T-06) **Cambia la regla «siguen 9 casillas» de la spec 007
+  (R7.2).** La casilla **HR2** de la página 3 (vuelta en curso, vertical y horizontal) solo sale si hay un pulsómetro
+  **asignado al hueco HR2**: aceptado en el aviso de aparato nuevo (spec 007, R11) o guardado en «Dispositivos» con
+  ese hueco (o que cae en él porque HR1 ya está ocupado). Un pulsómetro es un aparato aunque llegue por ANT+ y por
+  BLE (spec 007, R1). Si no, **8 casillas**. Si se acepta uno a mitad de ruta, aparece. Los demás sitios donde sale
+  HR2 en vivo no cambian por ahora (lista en `plan.md` §5 ter; el usuario decide). Tarea propia, la T-07,
+  programada antes de repetir la prueba de la T-06 para probar las dos en la misma salida (RF-3.7).
 
 ## Requisitos
 
@@ -97,7 +104,7 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   vueltas en vivo (página 4): velocidad media de la vuelta («Vel.») en vez de ritmo y velocidad máxima («V. máx») en
   vez de pasos, en km/h; su columna «Cadencia» enseña solo la del cadenciómetro (rpm), nunca pasos/min.
 - **RF-3.4** Se oculta la franja «Pasos · Pasos/min · Zancada».
-- **RF-3.5** A pie, todo igual que hoy, salvo RF-3.6.
+- **RF-3.5** A pie, todo igual que hoy, salvo RF-3.6 y RF-3.7.
 - **RF-3.6** (D10) Tarjeta de cadencia **única o partida**, a pie y en bici, con la regla de la de pulso (spec 007,
   R7.1):
   - Solo un cadenciómetro emite (dato en los últimos 5 s) → tarjeta **única** de ese hueco (C1 o C2).
@@ -105,6 +112,12 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
     **8 s**; los demás cambios, 2 s. Así un dato suelto no la parte ni la hace parpadear.
   - No emite ninguno → se queda como estaba (en bici, con «--»; a pie vuelve el ritmo, como hoy). Al abrir la
     pantalla sin dato de ninguno, empieza **única con C1**.
+- **RF-3.7** (D14) A pie y en bici: la rejilla de la vuelta en curso (página 3, vertical y horizontal) enseña la
+  casilla «HR2» solo si el hueco HR2 tiene un pulsómetro asignado (guardado en «Dispositivos» o aceptado en el aviso
+  de aparato nuevo). Si no, **8 casillas**, en el mismo orden y sin HR2. Aparece en cuanto se asigna (también a
+  mitad de ruta) y, una vez asignado, se queda aunque la banda deje de emitir («--»), igual que el hueco. Un
+  pulsómetro guardado pero apagado no ocupa el hueco: su casilla no sale hasta que emita. Sustituye «siguen 9
+  casillas» de la spec 007, R7.2. No cambia lo que se graba.
 
 #### R4 — Detalle de una sesión en Bici
 - **RF-4.1** Sin tarjeta de zancada ni pasos; el ritmo se sustituye por la velocidad media.
@@ -140,7 +153,7 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
 - **RF-7.3** **Por cadencia:** **Intervalo** si ≥ **75 rpm**; **Recuperación** si entre 1 y **70 rpm**, o 0 rpm (o sin
   dato) rodando a ≥ 3 km/h; **Parado** si sin cadencia y < 3 km/h, o sin cadencia ni GPS. Entre 70 y 75 se mantiene.
 - **RF-7.4** Los umbrales de RF-7.2 y RF-7.3 son provisionales (valores de partida): se fijan con el port en Python
-  sobre salidas reales antes de la T-07 (en la salida del 03/12 la cadencia va de 20 a 88 rpm), como se hizo con
+  sobre salidas reales antes de la T-08 (en la salida del 03/12 la cadencia va de 20 a 88 rpm), como se hizo con
   RF-1.5 de la 010.
 
 #### R8 — Mismas reglas de corte

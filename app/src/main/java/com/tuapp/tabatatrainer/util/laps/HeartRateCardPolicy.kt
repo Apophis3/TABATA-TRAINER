@@ -1,6 +1,7 @@
 package com.tuapp.tabatatrainer.util.laps
 
 import com.tuapp.tabatatrainer.sensor.HeartRateHub
+import com.tuapp.tabatatrainer.sensor.SlotStatus
 
 /** Cómo se pinta la tarjeta de pulso de la página 1 de Ruta (spec 007, R7.1) */
 enum class HeartRateCardLayout { SPLIT, SINGLE_HR1, SINGLE_HR2 }
@@ -32,6 +33,13 @@ object HeartRateCardPolicy {
      */
     fun hasHr2(hr2Readings: List<Int?>, avgHr2: Int?, maxHr2: Int?): Boolean =
         hr2Readings.any { it != null && it > 0 } || (avgHr2 ?: 0) > 0 || (maxHr2 ?: 0) > 0
+
+    /**
+     * Spec 011, RF-3.7 (D14): la casilla HR2 de la vuelta en curso (página 3) solo sale si el hueco HR2 tiene un
+     * pulsómetro asignado. El asignador solo da hueco a un aparato guardado o aceptado en el aviso de aparato nuevo y
+     * lo conserva aunque deje de emitir, así que basta con mirar si el hueco tiene aparato.
+     */
+    fun showsHr2LapCell(hr2Slot: SlotStatus?): Boolean = hr2Slot?.deviceKey != null
 
     /** Tiempo que [to] debe seguir siendo la deseada antes de sustituir a [from] */
     fun holdMs(from: HeartRateCardLayout, to: HeartRateCardLayout): Long = when {
