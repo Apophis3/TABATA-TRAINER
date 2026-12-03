@@ -5,7 +5,8 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
 `spec.md` y `plan.md` (revisados el 2026-12-03 con D5–D9).
 
 ### Fase A — la ruta sabe si es a pie o en bici
-- [ ] T-01 **Deporte (sin Android).** `RideSport`, `RideSportMode`, `RideSportDetector` y
+- [x] T-01 **Deporte (sin Android).** Validada el 2026-12-03: `./gradlew test` = 504/504 (18 nuevos);
+  port `herramientas/sport_port.py`. `RideSport`, `RideSportMode`, `RideSportDetector` y
   `RideSport.ofLegacy(activityType, sport, avgCadence)` (`plan.md` §1; RF-1.1, RF-1.3, RF-1.4, RF-1.5, RF-2.2, D9).
   Tests: `RideSportDetectorTest` (Auto empieza a pie; 3 de 10 s pasa a bici; 2 de 10 no; un dato suelto no; fijo
   hasta el final aunque deje de pedalear; A pie / Bici forzados no cambian; `switchedThisSecond` solo en el segundo
