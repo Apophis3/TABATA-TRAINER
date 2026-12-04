@@ -19,8 +19,11 @@ data class ActivitySecond(
     val steps: Int? = null,
     val elevationGainM: Float? = null
 ) {
-    /** La muestra que ve el detector */
-    fun toGaitSample() = GaitSample(tSec, distanceM, speedKmh, spm, hr1)
+    /** La muestra que ve el detector; cadencia de bici de C1 o, si no hay, de C2 (spec 011, RF-2.4) */
+    fun toGaitSample() = GaitSample(
+        tSec, distanceM, speedKmh, spm, hr1,
+        bikeCadence = bikeCadence1?.takeIf { it > 0f } ?: bikeCadence2?.takeIf { it > 0f }
+    )
 
     val counters: BlockCounters get() = BlockCounters(steps = steps, elevationGain = elevationGainM)
 }
@@ -73,10 +76,14 @@ data class ActivityLap(
  *   sin confirmar, porque el corte es retroactivo. A partir de ahí nada puede cambiar L.
  * - Guarda los [ActivitySecond] desde el inicio de L para sus métricas; al fijar L se borran.
  * - El llamante no pasa segundos en pausa (RF-2.5) y los [ActivitySecond.tSec] crecen.
+ * - [classifier]: a pie por defecto; en bici, el de [BikeLapMode] (spec 011, RF-8.1: mismas reglas).
  */
-class ActivityLapTracker(private val sensitivity: GaitSensitivity = GaitSensitivity.NORMAL) {
+class ActivityLapTracker(
+    private val sensitivity: GaitSensitivity = GaitSensitivity.NORMAL,
+    classifier: GaitClassify = GaitClassifier::classify
+) {
 
-    private val segmenter = GaitSegmenter(sensitivity)
+    private val segmenter = GaitSegmenter(sensitivity, classifier)
 
     /** Segundos desde el inicio de la primera vuelta sin fijar */
     private val seconds = ArrayDeque<ActivitySecond>()

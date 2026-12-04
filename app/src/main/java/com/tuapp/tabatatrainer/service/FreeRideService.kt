@@ -1004,7 +1004,9 @@ class FreeRideService : Service() {
             GaitKind.RUN -> VIBRATION_RUN
             GaitKind.WALK -> VIBRATION_WALK
             GaitKind.STOPPED -> VIBRATION_STOPPED
-        }
+            // Spec 011: las actividades de bici aún no llegan aquí; sus vibraciones son de la T-09 (plan §8)
+            GaitKind.RIDE, GaitKind.INTERVAL, GaitKind.RECOVERY -> null
+        } ?: return
         vibrate { VibrationEffect.createWaveform(pattern, -1) }
     }
 

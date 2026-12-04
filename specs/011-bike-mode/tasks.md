@@ -72,7 +72,12 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
     banda a mano: encenderla a mitad de ruta, aceptarla en el aviso y ver que aparece la casilla HR2.
 
 ### Fase B — vueltas por actividad en bici
-- [ ] T-08 **Motor común y clasificadores (sin Android)** (§7, §9 umbrales; RF-7.1 a RF-7.4, RF-8.1, RF-8.2, D6).
+- [x] T-08 **Motor común y clasificadores (sin Android)** (§7, §9 umbrales; RF-7.1 a RF-7.4, RF-8.1, RF-8.2, D6).
+  **Validada el 2026-12-04: `./gradlew test` = 568/568 (16 nuevos).** El usuario la mandó
+  empezar con la T-06 y la T-07 aún sin la prueba en la calle. Port: se quedan los umbrales (RF-7.4). Nuevos
+  `BikeClassifier`, `BikeLapMode` y `BikeClassifierTest` (13); 3 más en `ActivityLapTrackerTest` (directo = diferido
+  en bici con los dos criterios, cadencia de C1 o C2, vueltas de bici con su cadencia). El guardado de `BikeLapMode`
+  en `ActivityLapSettings` pasa a la T-09.
   `GaitSegmenter` con clasificador, `GaitKind` nuevos, `BikeClassifier` (5 / 3 km/h y 75 / 70 rpm de partida),
   `BikeLapMode` y `ActivityLapTracker` con clasificador. Antes, umbrales fijados con `herramientas/bike_port.py` sobre
   las salidas reales. Tests: los de la 010 sin cambios, `BikeClassifierTest`, y directo = diferido con el

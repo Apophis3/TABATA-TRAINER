@@ -131,12 +131,18 @@ decisiones D5–D9 de la spec.
 - `GaitSegmenter` gana un parámetro `classifier: (GaitSample, GaitKind?) -> GaitKind`, por defecto el de a pie
   (`GaitClassifier.classify`), sin cambiar nada más: los 24 tests de `GaitSegmenterTest` y los de
   `ActivityLapTrackerTest` siguen igual (RF-8.2).
-- `GaitSample` gana `bikeCadence: Float?` (null por defecto).
-- `GaitKind` gana `RIDE`, `INTERVAL`, `RECOVERY`. `STOPPED` es común. `lap_records.label` es texto: sin migración.
+- `GaitSample` gana `bikeCadence: Float?` (null por defecto). `ActivitySecond.toGaitSample()` le pone la de C1 o, si
+  no hay, la de C2 (como RF-2.4).
+- `GaitKind` gana `RIDE`, `INTERVAL`, `RECOVERY`. `STOPPED` es común y pasa al final del enum (los resúmenes la ponen
+  la última; a pie el orden Corriendo, Andando, Parado no cambia). `lap_records.label` es texto: sin migración.
   `GaitSegmenter.windowFor` y `minDurationFor` ya tratan solo `STOPPED` aparte: valen tal cual.
+- Los `when` sobre `GaitKind` que deben cubrir todos los casos: `GaitCardFormatter.icon` / `name` (textos de RF-9.2,
+  T-08) y `FreeRideService.announceActivity`, que en la T-08 no vibra con las de bici (aún no llegan: no hay tracker
+  de bici) y en la T-09 gana sus vibraciones (§8). Es la única línea del servicio que toca la T-08.
 - `util/laps/BikeClassifier`: `bySpeed` (RF-7.2) y `byCadence` (RF-7.3) con sus constantes.
-- `ActivityLapMode` sigue para a pie. Nuevo `BikeLapMode { OFF, SPEED, CADENCE }` + sensibilidad, guardado en
-  `ActivityLapSettings` con claves aparte (`bike_mode`, `bike_sensitivity`). La pastilla `ActivityLapToggle` enseña el
+- `ActivityLapMode` sigue para a pie. Nuevo `BikeLapMode { OFF, SPEED, CADENCE }` (T-08, con su clasificador) +
+  sensibilidad, guardado en `ActivityLapSettings` con claves aparte (`bike_mode`, `bike_sensitivity`) en la T-09
+  (son preferencias de Android). La pastilla `ActivityLapToggle` enseña el
   de a pie o el de bici según el deporte elegido; en Auto, los dos (el de bici entra al pasar a Bici).
 - `ActivityLapTracker` recibe el clasificador; para métricas usa el mismo `ActivitySecond`, que ya trae
   `bikeCadence1/2`.
@@ -147,7 +153,8 @@ decisiones D5–D9 de la spec.
 - Avisos: `VIBRATION_RIDE` (2 cortas), `VIBRATION_INTERVAL` (3 largas), `VIBRATION_RECOVERY` (1 larga suave);
   `STOPPED` usa la de la 010. Textos en `LapRowFormatter.activityBanner` e iconos en `LapRowFormatter`/`LapExportRows`
   («Actividad · Intervalo», etc.).
-- Detalle: `GaitSeriesBuilder.buildFromReadings(readings)` para sesiones sin GPS (velocidad null, distancia 0).
+- Detalle: `GaitSeriesBuilder.buildFromReadings(readings)` para sesiones sin GPS (velocidad 0, distancia 0: así
+  `BikeClassifier.byCadence` da Parado sin cadencia, RF-7.3).
   `BikeSegmentsCard` con selector Velocidad / Cadencia + sensibilidad; textos en un `BikeCardFormatter` puro.
 
 ## 9. Riesgos

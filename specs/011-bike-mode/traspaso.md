@@ -1,20 +1,36 @@
-# Traspaso Spec 011 — T-06 y T-07 esperan la repetición de la prueba (2026-12-03, noche)
+# Traspaso Spec 011 — T-08 validada; T-06 y T-07 esperan la prueba en la calle (2026-12-04, mañana)
 
 ## Estado al cerrar el hilo (leer primero)
-- **Todo commiteado en `main`** (commit «Spec 011 T-06 y T-07: deporte en el detalle y casilla HR2 (pendiente de
-  prueba)», sobre `de6bce4`): `SessionDetailScreen.kt` (T-06), `FreeRideScreen.kt`, `HeartRateCardPolicy.kt` y
-  `HeartRateCardPolicyTest.kt` (T-07), la spec 011 (D14, RF-3.7, T-07 y fase B renumerada a T-08–T-10), la nota de
-  la R7.2 de la spec 007 y `version.properties` (BUILD 179, la APK probada). **Fuera del commit, a propósito:**
-  `capturas-011/` (capturas del S22), `gradle/gradle-daemon-jvm.properties`, `ver test.txt` y `specs/012-settings/`
-  (borrador de la Spec 012 «Ajustes», creado fuera de este hilo; empieza cuando la 011 esté cerrada; no tocarlo sin
-  que el usuario lo diga).
-- **La APK instalada (BUILD 179) lleva la T-06 pero no la T-07.** `./gradlew test` con T-06 + T-07 **aún no se ha
-  ejecutado**: esperado **552** (549 + 3 de `HeartRateCardPolicyTest`).
+- **Todo commiteado en `main`** (commit «Spec 011 T-08: clasificadores de bici y motor común (568/568)», sobre
+  `cd7dac8`): `BikeClassifier.kt`, `BikeLapMode.kt`, `GaitSegmenter.kt` (`GaitKind` con `RIDE` / `INTERVAL` /
+  `RECOVERY`, `GaitSample.bikeCadence`, clasificador como parámetro), `ActivityLapTracker.kt`, `GaitCardFormatter.kt`,
+  `GaitSummary.kt`, una línea de `FreeRideService.announceActivity` (sin vibración en bici hasta la T-09),
+  `BikeClassifierTest.kt`, `ActivityLapTrackerTest.kt`, `herramientas/bike_port.py`, la spec 011 (RF-7.2 / RF-7.3
+  aclarados, RF-7.4 con el port, plan §7 / §8, tasks, este traspaso) y `version.properties` (BUILD 183).
+  **Fuera del commit, a propósito:** `capturas-011/`, `gradle/gradle-daemon-jvm.properties`, `ver test.txt` y
+  `specs/012-settings/` (borrador de la Spec 012 «Ajustes», creado fuera de este hilo; empieza cuando la 011 esté
+  cerrada; no tocarlo sin que el usuario lo diga).
+- **Tests:** `./gradlew test` = **568/568** (XML de las 08:30). Con T-06 + T-07 dio 552/552 (08:08).
+- **T-08 validada** (2026-12-04, por los tests; el usuario la mandó empezar antes de la prueba de la T-06 / T-07).
+  Umbrales del port: se quedan 5 / 3 km/h y 75 / 70 rpm (RF-7.4).
+- **APK instalada: BUILD 183 = T-06 + T-07, sin la T-08.** Para la prueba de la T-06 / T-07 vale tal cual: la T-08 no
+  cambia nada en pantalla (aún no hay tracker de bici). Si se recompila, también vale.
+- **Salida en bici del usuario 2026-12-04 07:30** (`ac910cf9`, 29:38, 1,10 km, Auto → `BIKE`, con una APK anterior a
+  la 183; el Logcat del S22 empieza a las 08:02 y no la tiene): 606 puntos GPS, 1694 lecturas, cadencia por segundo
+  en 268. **Paradas (RF-5.1):** 26 huecos de 12–140 s, todos a 0–3,1 m con lecturas en el 85–100 % → parado; la serie
+  pasa de 13:28 a 29:51. **bike_port, Velocidad · Normal:** Rodando / Parado con la parada larga 4:15–19:51, otra
+  20:36–25:21 y dos cortas (3:11–3:27 y 26:21–26:34). Cadencia: nunca pasó de 68 rpm → Recuperación / Parado.
+  **Pregunta abierta al usuario:** ¿el cadenciómetro iba en C2? Si sí, esta salida ya prueba RF-2.4.
+- Anotado, no es de la 011: la cadencia media guardada de la sesión cuenta los ceros (4,0 rpm en `ac910cf9`; 25 en
+  `59d01f48`, donde la media de las lecturas > 0 es 51); igual en las vueltas manuales. El usuario no ha decidido.
+- Copias de la base en modo lectura: se rehacen en cada hilo, en el scratchpad (`adb exec-out run-as
+  com.tuapp.tabatatrainer cat databases/tabata_trainer_db`, y `-wal` y `-shm`).
+- **No empezar la T-09 sin permiso del usuario.**
 
 ### Siguiente paso: lo hace el usuario (el agente no compila ni instala, Clave 5)
-1. `./gradlew test` **solo**, y escribir al agente (compilar desde Android Studio borra los XML). El agente lee el
-   total de `app/build/test-results/testDebugUnitTest/TEST-*.xml`: debe dar **552**, sin fallos.
-2. Compilar, instalar y salir con la **ubicación activada** y «Deporte» en **Auto**:
+1. (Hecho: 568/568.) Si se vuelve a compilar, `./gradlew test` **solo** antes, y el agente lee el total de
+   `app/build/test-results/testDebugUnitTest/TEST-*.xml`: debe dar **568**, sin fallos.
+2. Con la APK instalada (BUILD 183 o una nueva), salir con la **ubicación activada** y «Deporte» en **Auto**:
    - **Paseo** con **una parada de 1 min o más quieto** (sin pedalear ningún cadenciómetro).
    - **Vuelta corta en bici** con el cadenciómetro de la bici de carretera **fijado en C2** desde «Dispositivos»
      (RF-2.4). Con la ruta en marcha: pulsar **NUEVA VUELTA** y, **antes de Detener**, capturas de la franja

@@ -149,12 +149,17 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   más la sensibilidad Suave / Normal / Nerviosa (mismas ventanas que RF-3.1 de la 010). Por defecto, Apagado. Se
   guarda aparte del de a pie.
 - **RF-7.2** **Por velocidad:** **Rodando** si ≥ **5 km/h**; **Parado** si < **3 km/h** y sin cadencia > 0. Entre 3 y 5
-  se mantiene lo que había antes.
+  se mantiene lo que había antes; por debajo de 3 pedaleando, también (al arrancar desde parado sigue Parado hasta
+  los 5 km/h). Sin nada antes, Rodando.
 - **RF-7.3** **Por cadencia:** **Intervalo** si ≥ **75 rpm**; **Recuperación** si entre 1 y **70 rpm**, o 0 rpm (o sin
-  dato) rodando a ≥ 3 km/h; **Parado** si sin cadencia y < 3 km/h, o sin cadencia ni GPS. Entre 70 y 75 se mantiene.
+  dato) rodando a ≥ 3 km/h; **Parado** si sin cadencia y < 3 km/h, o sin cadencia ni GPS. Entre 70 y 75 se mantiene el
+  Intervalo; si no venía de un Intervalo (Recuperación, Parado o nada), Recuperación: pedaleando no sigue Parado.
 - **RF-7.4** Los umbrales de RF-7.2 y RF-7.3 son provisionales (valores de partida): se fijan con el port en Python
   sobre salidas reales antes de la T-08 (en la salida del 03/12 la cadencia va de 20 a 88 rpm), como se hizo con
-  RF-1.5 de la 010.
+  RF-1.5 de la 010. **Port del 2026-12-04 (`herramientas/bike_port.py`): se quedan 5 / 3 km/h y 75 / 70 rpm.** En
+  `ac20a013`, Velocidad · Normal da justo las dos paradas de ~6 min (5:32–11:54 y 15:23–21:10); en la spinning
+  `6221dbe7` la cadencia va en dos grupos (40–70 rpm y ≥ 90 rpm) y Cadencia · Normal saca los dos arreones de ~32 s
+  como Intervalo. No hay salidas anotadas: se revisan en la T-10.
 
 #### R8 — Mismas reglas de corte
 - **RF-8.1** Confirmación al 80 %, corte retroactivo, parada mínima, tramo mínimo y unión de tramos cortos: las de R2 de

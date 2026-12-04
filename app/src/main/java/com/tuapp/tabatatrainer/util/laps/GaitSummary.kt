@@ -25,7 +25,7 @@ data class GaitSummary(
     val segments: List<GaitSegmentStats>,
     val hasSteps: Boolean
 ) {
-    /** Una entrada por actividad que aparece, en orden Corriendo, Andando, Parado (RF-4.3) */
+    /** Una entrada por actividad que aparece, en orden Corriendo, Andando, Parado (RF-4.3; el de [GaitKind]) */
     val totals: List<GaitKindTotal>
         get() = GaitKind.values().mapNotNull { kind ->
             val ofKind = segments.map { it.segment }.filter { it.kind == kind }

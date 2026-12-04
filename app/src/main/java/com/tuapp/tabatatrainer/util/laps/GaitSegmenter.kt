@@ -1,7 +1,14 @@
 package com.tuapp.tabatatrainer.util.laps
 
-/** Actividad de un segundo o de un tramo (spec 010, R1) */
-enum class GaitKind { RUN, WALK, STOPPED }
+/**
+ * Actividad de un segundo o de un tramo. A pie (spec 010, R1): [RUN], [WALK]. En bici (spec 011, R7): [RIDE] por
+ * velocidad; [INTERVAL] y [RECOVERY] por cadencia. [STOPPED] es común. Se guarda por nombre (`lap_records.label`):
+ * no cambiar los nombres. [STOPPED] va el último para que los resúmenes la pongan al final.
+ */
+enum class GaitKind { RUN, WALK, RIDE, INTERVAL, RECOVERY, STOPPED }
+
+/** Clasifica un segundo a partir de la clase del anterior (spec 011, `plan.md` §7): a pie o uno de bici */
+typealias GaitClassify = (sample: GaitSample, previous: GaitKind?) -> GaitKind
 
 /**
  * Sensibilidad de los cortes (spec 010, RF-3.1).
@@ -24,13 +31,16 @@ enum class GaitSensitivity(val confirmSec: Int, val stopMinSec: Int, val minSegm
  * Una muestra por segundo en marcha. [tSec] = segundos de cronómetro (no avanza en pausa);
  * [distanceM] = distancia acumulada; [spm] = pasos/min (null = sin dato de pasos ese segundo);
  * [hr] = pulso, solo lo usan los resúmenes.
+ * [bikeCadence] = rpm del cadenciómetro ese segundo (spec 011, plan §7); null = sin dato. Solo la usa
+ * [BikeClassifier.byCadence]. Sin GPS (spinning), [speedKmh] = 0 y [distanceM] = 0.
  */
 data class GaitSample(
     val tSec: Int,
     val distanceM: Float,
     val speedKmh: Float,
     val spm: Int? = null,
-    val hr: Int? = null
+    val hr: Int? = null,
+    val bikeCadence: Float? = null
 )
 
 /** Tramo contiguo de una misma actividad: de [startSec]/[startM] a [endSec]/[endM] */
@@ -102,8 +112,13 @@ object GaitClassifier {
  * - [onSample] devuelve los tramos **en bruto** que se cierran; la unión de tramos cortos (RF-2.4) la hace
  *   [mergeShort]. [segment] hace todo el proceso en diferido.
  * - Sin Android y sin reloj: todo entra por parámetro. El llamante no pasa muestras en pausa (RF-2.5).
+ * - [classifier] decide la actividad de cada segundo: a pie por defecto; en bici, uno de [BikeClassifier]
+ *   (spec 011, RF-8.1: mismas reglas de corte).
  */
-class GaitSegmenter(private val sensitivity: GaitSensitivity = GaitSensitivity.NORMAL) {
+class GaitSegmenter(
+    private val sensitivity: GaitSensitivity = GaitSensitivity.NORMAL,
+    private val classifier: GaitClassify = GaitClassifier::classify
+) {
 
     private class Classified(val sample: GaitSample, val kind: GaitKind)
 
@@ -137,7 +152,7 @@ class GaitSegmenter(private val sensitivity: GaitSensitivity = GaitSensitivity.N
 
     /** @return los tramos que se cierran con esta muestra (vacío casi siempre) */
     fun onSample(sample: GaitSample): List<GaitSegment> {
-        val kind = GaitClassifier.classify(sample, previousKind)
+        val kind = classifier(sample, previousKind)
         previousKind = kind
         if (current == null) {
             current = kind
@@ -183,9 +198,13 @@ class GaitSegmenter(private val sensitivity: GaitSensitivity = GaitSensitivity.N
     companion object {
 
         /** Proceso completo en diferido (fase A): muestras de toda la salida → tramos ya unidos */
-        fun segment(samples: List<GaitSample>, sensitivity: GaitSensitivity = GaitSensitivity.NORMAL): List<GaitSegment> {
+        fun segment(
+            samples: List<GaitSample>,
+            sensitivity: GaitSensitivity = GaitSensitivity.NORMAL,
+            classifier: GaitClassify = GaitClassifier::classify
+        ): List<GaitSegment> {
             if (samples.isEmpty()) return emptyList()
-            val segmenter = GaitSegmenter(sensitivity)
+            val segmenter = GaitSegmenter(sensitivity, classifier)
             val raw = mutableListOf<GaitSegment>()
             samples.forEach { raw += segmenter.onSample(it) }
             val last = samples.last()

@@ -24,12 +24,18 @@ object GaitCardFormatter {
     fun icon(kind: GaitKind): String = when (kind) {
         GaitKind.RUN -> "🏃"
         GaitKind.WALK -> "🚶"
+        GaitKind.RIDE -> "🚴"            // spec 011, RF-9.2
+        GaitKind.INTERVAL -> "🔥"
+        GaitKind.RECOVERY -> "😮‍💨"
         GaitKind.STOPPED -> "⏸"
     }
 
     fun name(kind: GaitKind): String = when (kind) {
         GaitKind.RUN -> "Corriendo"
         GaitKind.WALK -> "Andando"
+        GaitKind.RIDE -> "Rodando"       // spec 011, RF-9.2
+        GaitKind.INTERVAL -> "Intervalo"
+        GaitKind.RECOVERY -> "Recuperación"
         GaitKind.STOPPED -> "Parado"
     }
 

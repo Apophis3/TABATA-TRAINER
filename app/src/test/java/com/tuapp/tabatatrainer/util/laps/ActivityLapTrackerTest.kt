@@ -1,5 +1,8 @@
 package com.tuapp.tabatatrainer.util.laps
 
+import com.tuapp.tabatatrainer.util.laps.GaitKind.INTERVAL
+import com.tuapp.tabatatrainer.util.laps.GaitKind.RECOVERY
+import com.tuapp.tabatatrainer.util.laps.GaitKind.RIDE
 import com.tuapp.tabatatrainer.util.laps.GaitKind.RUN
 import com.tuapp.tabatatrainer.util.laps.GaitKind.STOPPED
 import com.tuapp.tabatatrainer.util.laps.GaitKind.WALK
@@ -24,12 +27,13 @@ class ActivityLapTrackerTest {
 
         fun add(
             n: Int, speedKmh: Float, spm: Int?,
-            hr1: Int? = null, hr2: Int? = null, bike1: Float? = null, stepsPerSec: Int = 0, gainPerSec: Float = 0f
+            hr1: Int? = null, hr2: Int? = null, bike1: Float? = null, stepsPerSec: Int = 0, gainPerSec: Float = 0f,
+            bike2: Float? = null
         ): Track {
             repeat(n) {
                 seconds += ActivitySecond(
                     tSec = t, wallMs = t0 + t * 1000L, distanceM = d, speedKmh = speedKmh, spm = spm,
-                    hr1 = hr1, hr2 = hr2, bikeCadence1 = bike1, steps = steps, elevationGainM = gain
+                    hr1 = hr1, hr2 = hr2, bikeCadence1 = bike1, bikeCadence2 = bike2, steps = steps, elevationGainM = gain
                 )
                 d += speedKmh / 3.6f
                 steps += stepsPerSec
@@ -54,8 +58,12 @@ class ActivityLapTrackerTest {
         val all: List<ActivityLap> get() = fixedAt.map { it.second } + finished
     }
 
-    private fun live(track: Track, sensitivity: GaitSensitivity = GaitSensitivity.NORMAL): Run {
-        val tracker = ActivityLapTracker(sensitivity)
+    private fun live(
+        track: Track,
+        sensitivity: GaitSensitivity = GaitSensitivity.NORMAL,
+        classifier: GaitClassify = GaitClassifier::classify
+    ): Run {
+        val tracker = ActivityLapTracker(sensitivity, classifier)
         val fixed = mutableListOf<Pair<Int, ActivityLap>>()
         val changes = mutableListOf<Pair<Int, GaitKind>>()
         track.seconds.forEach { s ->
@@ -68,8 +76,12 @@ class ActivityLapTrackerTest {
     }
 
     /** Lo que da la fase A, con la regla de RF-6.6 (la última vuelta de < 5 s no se guarda) */
-    private fun expected(track: Track, sensitivity: GaitSensitivity): List<GaitSegment> {
-        val segments = GaitSegmenter.segment(track.samples, sensitivity)
+    private fun expected(
+        track: Track,
+        sensitivity: GaitSensitivity,
+        classifier: GaitClassify = GaitClassifier::classify
+    ): List<GaitSegment> {
+        val segments = GaitSegmenter.segment(track.samples, sensitivity, classifier)
         return if (segments.isNotEmpty() && segments.last().durationSec < LapGuard.MIN_DURATION_SECONDS)
             segments.dropLast(1) else segments
     }
@@ -326,5 +338,73 @@ class ActivityLapTrackerTest {
         assertNull(lap.elevationGainM)
         assertNull(lap.avgHr)
         assertEquals(CadenceSource.NONE, lap.cadenceSource)
+    }
+
+    // ------------------------------------------------------------------ bici (spec 011, T-08; RF-8.1)
+
+    /** Salida en bici: tramos de 1–90 s parado, rodando suave o fuerte, bajando sin pedalear o en zona dudosa */
+    private fun messyBikeTrack(seed: Int, tiny: Boolean = false): Track {
+        val rnd = Random(seed)
+        val track = track()
+        repeat(if (tiny) rnd.nextInt(1, 5) else 40) {
+            val s = if (tiny) rnd.nextInt(1, 9) else rnd.nextInt(1, 91)
+            val c2 = rnd.nextBoolean()   // el cadenciómetro en C1 o en C2
+            fun cad(n: Int, speed: Float, rpm: Float?) =
+                if (c2) track.add(n, speed, null, bike2 = rpm) else track.add(n, speed, null, bike1 = rpm)
+            when (rnd.nextInt(5)) {
+                0 -> cad(s, 0f, null)
+                1 -> cad(s, 18f, 60f)
+                2 -> cad(s, 28f, 95f)
+                3 -> cad(s, 30f, null)
+                else -> cad(s, rnd.nextFloat() * 8f, if (rnd.nextBoolean()) null else rnd.nextFloat() * 110f)
+            }
+        }
+        return track
+    }
+
+    @Test
+    fun live_bike_laps_equal_phase_a_segments_on_random_rides() {
+        for (classifier in listOf<GaitClassify>(BikeClassifier::bySpeed, BikeClassifier::byCadence)) {
+            for (seed in 1..60) {
+                for (tiny in listOf(false, true)) {
+                    val track = messyBikeTrack(seed, tiny)
+                    for (sensitivity in GaitSensitivity.values()) {
+                        assertEquals(
+                            "semilla $seed, ${if (tiny) "corta" else "larga"}, $sensitivity",
+                            expected(track, sensitivity, classifier),
+                            live(track, sensitivity, classifier).all.map { it.toSegment() }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun the_detector_sees_the_cadence_of_c1_or_else_of_c2() {
+        fun second(c1: Float?, c2: Float?) =
+            ActivitySecond(tSec = 0, wallMs = t0, distanceM = 0f, speedKmh = 0f, bikeCadence1 = c1, bikeCadence2 = c2)
+        assertEquals(80f, second(80f, 60f).toGaitSample().bikeCadence)
+        assertEquals(60f, second(null, 60f).toGaitSample().bikeCadence)
+        assertEquals(60f, second(0f, 60f).toGaitSample().bikeCadence)
+        assertNull(second(null, 0f).toGaitSample().bikeCadence)
+    }
+
+    @Test
+    fun bike_laps_carry_bike_activities_and_their_cadence() {
+        val track = track()
+            .add(60, 20f, null, bike2 = 60f)     // cadenciómetro de carretera en C2
+            .add(40, 28f, null, bike2 = 95f)
+            .add(60, 20f, null, bike2 = 60f)
+        val byCadence = live(track, classifier = BikeClassifier::byCadence)
+        assertEquals(listOf(RECOVERY, INTERVAL, RECOVERY), byCadence.all.map { it.kind })
+        assertEquals(listOf(74 to INTERVAL, 114 to RECOVERY), byCadence.changes)   // 60 + 15 − 1; 100 + 15 − 1
+        assertEquals(95f, byCadence.all[1].avgBikeCadence!!, 0f)
+        assertEquals(CadenceSource.BIKE_SENSOR, byCadence.all[1].cadenceSource)
+
+        val bySpeed = live(track().add(90, 18f, null, bike1 = 60f).add(40, 0f, null).add(60, 18f, null, bike1 = 60f),
+            classifier = BikeClassifier::bySpeed)
+        assertEquals(listOf(RIDE, STOPPED, RIDE), bySpeed.all.map { it.kind })
+        assertEquals(90 to 130, bySpeed.all[1].startSec to bySpeed.all[1].endSec)
     }
 }
