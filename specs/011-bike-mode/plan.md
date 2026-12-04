@@ -50,7 +50,8 @@ decisiones D5–D9 de la spec.
 ## 5. Pantalla y detalle (R3, R4, R6)
 - La decisión vive en modelos puros, la UI solo pinta (constitución, punto 2):
   - `util/laps/CadenceDisplayPolicy`: recibe `sport`; en BIKE el hueco es siempre cadencia y, sin
-    cadenciómetro conectado, la velocidad media de la ruta (`FreeRideStats`, RF-3.1).
+    cadenciómetro conectado, la velocidad media de la ruta (`FreeRideStats`, RF-3.1). **Cambiado en la T-11
+    (§5 quater, D19):** sin cadenciómetro, el Ritmo; a pie, siempre el Ritmo.
   - Tarjeta única o partida (RF-3.6, D10): `enum class CadenceCardLayout { SPLIT, SINGLE_C1, SINGLE_C2 }` y
     `CadenceDisplayPolicy.desired(c1Active, c2Active, current)` / `holdMs(from, to)`, copiando
     `HeartRateCardPolicy` (8 s de única a partida, 2 s el resto; sin dato de ninguno, se queda la actual). Lo que
@@ -104,6 +105,35 @@ decisiones D5–D9 de la spec.
   4. Hoja «Dispositivos»: enseña los cuatro huecos; es la gestión, no datos.
   No sale HR2 en: notificación, tabla de vueltas de la página 4 (una sola columna de pulso, HR1 o si no HR2),
   franja «Última vuelta».
+
+## 5 quater. Página 1: sin «Vel. media» y «PREPARADO» con el deporte de la siguiente ruta (D19, D20) — T-11
+- **Hueco «Cadencia / Ritmo»** (`util/laps/CadenceDisplayPolicy.content`, Kotlin puro; RF-3.1, RF-3.5):
+  - FOOT → siempre `PACE` (antes, `CADENCE` si un cadenciómetro emitía).
+  - BIKE → `CADENCE` si algún cadenciómetro emite o está conectado; si no, `PACE` (antes `AVG_SPEED`).
+  - Se quitan `CadenceSlotMode.AVG_SPEED` y `avgSpeedSlot` (solo los usaba `CadencePaceCard`). `mode(…)`, que usa el
+    servicio para saber si un cadenciómetro emite, no cambia.
+- **Deporte de la página 1** (`util/sport/MetricsPageLayout`, nuevo, Kotlin puro; RF-3.8):
+  - `RideSportMode.startSport`: con qué deporte empieza una ruta (Auto y A pie → FOOT; Bici → BIKE).
+    `RideSportDetector` pasa a usarlo para su deporte inicial (mismo resultado: lo cubren sus tests).
+  - `MetricsPageLayout.sport(isRunning, rideSport, nextMode)`: en marcha o en pausa, el de la ruta; sin ruta en
+    marcha, `nextMode.startSport`.
+  - `showsStepsStrip(pageSport)` = `pageSport.showsSteps` (a pie siempre, también con 0 pasos; RF-3.5).
+  - `showsRideSteps(rideSport)` = `rideSport.showsSteps`: si los pasos de `FreeRideStats` son de una ruta en bici (ya
+    terminada), la franja sale con 0 pasos y «--» (RF-3.8, RF-6.1).
+- **Pantalla** (`ui/freeride/FreeRideScreen.kt`): `rememberMetricsPageSport(stats)` lee el modo de
+  `RideSportToggleViewModel` (el mismo que pinta la pastilla «Deporte» en `RideSettingsRow`) y deja en Logcat
+  «Ruta: página 1 con disposición A pie / Bici» al cambiar. `MetricsPage` y `LandscapeMetricsPage` pasan ese deporte
+  a `MetricsGrid` → `CadencePaceCard` y deciden la franja con él; `StepsStrip(stats, showRideSteps)`. Las páginas 2,
+  3 y 4 siguen con `stats.sport` (no se tocan).
+- **Análisis de impacto (Clave 3): el servicio no se toca.** Se descartó hacerlo en `FreeRideService` (poner en
+  `_stats.sport` el deporte de la siguiente ruta al Detener): `stats.sport` lo leen también las páginas 3 y 4
+  (`LapTablePage(laps, stats.sport)`, `CurrentLapModel.lastManual`) de la ruta terminada, que cambiarían a ritmo y
+  pasos, y `stopRide` guarda `stats.sport` en la sesión (RF-2.1): cambiarlo ahí arriesga guardar el deporte
+  equivocado. Además el deporte de la siguiente ruta depende de la pastilla, que se puede tocar en «PREPARADO», y el
+  servicio solo la lee en `startRide`. Sin cambios en `FreeRideService`, `WorkoutService`, Room, `SensorManager`,
+  `NavGraph.kt` ni Gradle.
+- Tests: `CadenceDisplayPolicyTest` (a pie siempre Ritmo aunque emita; bici sin cadenciómetro, Ritmo; nunca
+  «Vel. media») y `MetricsPageLayoutTest` (nuevo).
 
 ## 6. Paradas en el detalle: `GaitSeriesBuilder` (R5)
 - Hoy, un hueco de más de `MAX_GAP_MS` (10 s) entre puntos no genera muestras (plan 010 §4). Cambio (RF-5.1): si los

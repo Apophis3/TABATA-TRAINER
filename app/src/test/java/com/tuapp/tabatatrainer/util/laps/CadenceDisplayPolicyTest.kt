@@ -2,9 +2,7 @@ package com.tuapp.tabatatrainer.util.laps
 
 import com.tuapp.tabatatrainer.util.sport.RideSport
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Test
-import java.util.Locale
 
 class CadenceDisplayPolicyTest {
 
@@ -83,33 +81,27 @@ class CadenceDisplayPolicyTest {
         assertEquals("0", slot.value)
     }
 
-    // --- Spec 011, RF-3.1 / RF-3.5: qué enseña el hueco según el deporte ---
+    // --- Spec 011, RF-3.1 / RF-3.5 / D19: qué enseña el hueco según el deporte (o cadencia o ritmo) ---
 
     @Test
-    fun on_foot_the_slot_is_cadence_only_while_a_sensor_emits_otherwise_pace() {
-        assertEquals(CadenceSlotMode.CADENCE, CadenceDisplayPolicy.content(RideSport.FOOT, true, true))
-        assertEquals(CadenceSlotMode.PACE, CadenceDisplayPolicy.content(RideSport.FOOT, false, true))
-        assertEquals(CadenceSlotMode.PACE, CadenceDisplayPolicy.content(RideSport.FOOT, false, false))
-    }
-
-    @Test
-    fun on_bike_the_slot_is_cadence_with_a_connected_sensor_even_without_pedalling_and_never_pace() {
-        assertEquals(CadenceSlotMode.CADENCE, CadenceDisplayPolicy.content(RideSport.BIKE, true, true))
-        assertEquals(CadenceSlotMode.CADENCE, CadenceDisplayPolicy.content(RideSport.BIKE, false, true))
-        assertEquals(CadenceSlotMode.AVG_SPEED, CadenceDisplayPolicy.content(RideSport.BIKE, false, false))
+    fun on_foot_the_slot_is_always_pace_even_while_a_sensor_emits() {
         for (active in listOf(true, false)) for (connected in listOf(true, false)) {
-            assertNotEquals(CadenceSlotMode.PACE, CadenceDisplayPolicy.content(RideSport.BIKE, active, connected))
+            assertEquals(CadenceSlotMode.PACE, CadenceDisplayPolicy.content(RideSport.FOOT, active, connected))
         }
     }
 
     @Test
-    fun bike_without_sensor_shows_the_ride_average_speed() {
-        val slot = CadenceDisplayPolicy.avgSpeedSlot(18.37f, Locale.US)
-        assertEquals(CadenceSlotMode.AVG_SPEED, slot.mode)
-        assertEquals("Vel. media", slot.label)
-        assertEquals("18.4", slot.value)
-        assertEquals("km/h", slot.unit)
-        assertEquals("--", CadenceDisplayPolicy.avgSpeedSlot(0f, Locale.US).value)
+    fun on_bike_the_slot_is_cadence_with_a_connected_sensor_even_without_pedalling() {
+        assertEquals(CadenceSlotMode.CADENCE, CadenceDisplayPolicy.content(RideSport.BIKE, true, true))
+        assertEquals(CadenceSlotMode.CADENCE, CadenceDisplayPolicy.content(RideSport.BIKE, false, true))
+        assertEquals(CadenceSlotMode.CADENCE, CadenceDisplayPolicy.content(RideSport.BIKE, true, false))
+    }
+
+    @Test
+    fun bike_without_sensor_shows_pace_like_on_foot_never_average_speed() {
+        assertEquals(CadenceSlotMode.PACE, CadenceDisplayPolicy.content(RideSport.BIKE, false, false))
+        // D19: solo dos cosas posibles en el hueco
+        assertEquals(listOf(CadenceSlotMode.CADENCE, CadenceSlotMode.PACE), CadenceSlotMode.values().toList())
     }
 
     // --- Spec 011, RF-3.6: tarjeta única o partida ---

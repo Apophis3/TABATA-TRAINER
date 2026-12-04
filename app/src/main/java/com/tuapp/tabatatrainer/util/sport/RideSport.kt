@@ -41,6 +41,9 @@ enum class RideSportMode(val label: String) {
     /** Al tocar la pastilla: Auto → A pie → Bici → Auto */
     fun next(): RideSportMode = values()[(ordinal + 1) % values().size]
 
+    /** Deporte con el que empieza una ruta con este ajuste: Auto empieza A pie (RF-1.3) */
+    val startSport: RideSport get() = if (this == BIKE) RideSport.BIKE else RideSport.FOOT
+
     companion object {
         val DEFAULT = AUTO
 

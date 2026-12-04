@@ -1,6 +1,55 @@
-# Traspaso Spec 011 — T-09 y T-09 bis probadas en la spinning; T-06 a falta del paseo (2026-12-04)
+# Traspaso Spec 011 — T-11 programada (página 1 sin «Vel. media»); T-06 a falta del paseo (2026-12-04)
 
 ## Estado al cerrar el hilo (leer primero)
+- **T-11 programada (2026-12-04): tests 598/598 (XML de las 10:52 UTC), APK BUILD 190 instalada a las 10:51; falta
+  la prueba en el móvil.** Commiteada sin probar (el usuario deja las pruebas para más tarde): commit «Spec 011
+  T-11: página 1 sin Vel. media y PREPARADO con el deporte de la siguiente ruta (598/598, pendiente de prueba)». Pedida por el usuario tras la queja de abajo
+  (spec D19, D20, RF-3.1, RF-3.5, RF-3.6 y RF-3.8 nuevos o cambiados, RF-1.5 aclarado; plan §5 quater; `tasks.md`
+  T-11, que va antes de la T-10):
+  - Página 1: nunca «Vel. media». En bici sin cadenciómetro conectado, el **Ritmo**; **a pie, siempre el Ritmo**
+    (aunque un cadenciómetro emita: el usuario lo pidió así, «yendo a pie o corriendo quiero ver siempre el Ritmo y
+    la franja de pasos») y la franja de pasos siempre, también con 0 pasos.
+  - «PREPARADO» (al abrir o tras Detener): la página 1 sale con el deporte de la siguiente ruta según la pastilla
+    «Deporte» (Auto / A pie → a pie; Bici → bici). Tras una ruta en bici, la franja sale «0 · -- · --» (sin los pasos
+    del podómetro pedaleando). Las páginas 3 y 4 siguen con el deporte de la ruta terminada.
+  - Hecho en la pantalla, **sin tocar el servicio** (análisis de impacto en el plan §5 quater: cambiar
+    `_stats.sport` al Detener cambiaría las páginas 3 y 4 y arriesga guardar mal el deporte).
+  - Archivos: `CadenceDisplayPolicy.kt` (fuera `AVG_SPEED` y `avgSpeedSlot`), `RideSport.kt`
+    (`RideSportMode.startSport`), `RideSportDetector.kt` (lo usa), `MetricsPageLayout.kt` (nuevo),
+    `FreeRideScreen.kt` (página 1 vertical y horizontal, `rememberMetricsPageSport`, `StepsStrip`, Log «Ruta: página
+    1 con disposición …»); tests `CadenceDisplayPolicyTest` (3 cambiados, mismo número) y `MetricsPageLayoutTest`
+    (nuevo, 6). **Total esperado: 598** (592 + 6).
+  - Siguiente (usuario, cuando pueda): prueba de la T-11 (`tasks.md`, 4 puntos), confirmar vibraciones y avisos de
+    la T-09 y el paseo con la parada de 1 min de la T-06. Los commits siguen sin `specs/012-settings/`,
+    `capturas-011/`, `gradle/gradle-daemon-jvm.properties` ni `ver test.txt`. **No empezar la T-10 sin permiso.**
+- **Queja del usuario tras el commit `02cacfc` (2026-12-04), revisada; sin cambiar código:** «en la primera pantalla
+  me sale la velocidad media en vez del ritmo, y ya no salen los pasos ni la zancada».
+  - **A pie no se ha quitado nada:** la página 1 (Métricas) sigue con Velocidad, Distancia, pulso, el hueco
+    «Cadencia / Ritmo» con el **Ritmo** (min/km) y la franja **Pasos · Pasos/min · Zancada** (si hay pasos). `git diff
+    3b35eb7 HEAD` de `FreeRideScreen.kt`: a pie, lo mismo que antes de la 011. Prueba: el paseo `e64f8236` (03/12
+    18:43, A pie, 424 pasos, zancada 0,92 m); el usuario tiene captura con 10:32 /km, 367 pasos, 132 ppm y 0,96 m.
+  - **En bici (Auto → Bici o Bici fija) se cambió a propósito**, en la T-04 (`d99ca6a`, 03/12 18:14):
+    - página 1: el hueco enseña la cadencia en rpm; **sin cadenciómetro conectado, «Vel. media»** de la ruta (D8,
+      RF-3.1). Se oculta la franja de pasos (RF-3.4).
+    - página 3 (Vueltas): «Ritmo vuelta» → «Vel. media vuelta» y «Pasos» → «Vel. máx vuelta» (RF-3.2); la franja
+      «Última vuelta» pasa a Vel. media y Cadencia (RF-3.3). Tabla (página 4) igual (RF-3.3).
+  - Desde el 03/12 casi todas las sesiones son de bici (spinning y la de carretera); la última a pie es `e64f8236`.
+    Por eso el usuario solo ha visto la versión de bici.
+  - Otra trampa (spec 007, T-05, ya antigua): a pie, si un cadenciómetro emite (p. ej. los de la spinning por ANT+ con
+    el pincho puesto), el hueco enseña rpm en lugar del Ritmo.
+  - **Causa real (Logcat del S22, 2026-12-04):** tras Detener la spinning (10:15) la pantalla se queda en
+    «PREPARADO» con los datos y el deporte de esa ruta (`stopRide` no toca `sport`; `resetToIdle` solo lo llama
+    Tabata), o sea **Bici**. Con los cadenciómetros ya dormidos (sin conectar), la página 1 enseña «Vel. media» y sin
+    franja de pasos (captura de las 10:28 en horizontal: «PREPARADO 08:24»). No hubo ninguna ruta a pie mal detectada.
+    Al matar la app y abrirla, ruta `a5464afd` (10:41:21–10:41:43): «Deporte: Auto (empieza A pie)», «Cambio
+    confirmado a WALK en 9 s», pasos bien (el usuario lo ve). `startRide` ya pone el deporte de salida (Auto → A pie).
+  - **Lo que pide el usuario para el siguiente hilo:** en la página 1 nunca «Vel. media»: **o cadencia o Ritmo**; a
+    pie, Ritmo y la franja Pasos · Pasos/min · Zancada. Propuesta del agente (decide la interfaz): quitar D8, de modo
+    que en bici sin cadenciómetro el hueco enseñe el Ritmo, como a pie; y que la pantalla «PREPARADO» tras Detener
+    no se quede con la disposición de bici: la página 1 debe salir como empezará la siguiente ruta (Auto o A pie → A
+    pie; Bici fija → bici). Hay que decidir si se hace en la pantalla o en el servicio (análisis de impacto, Clave 3) y
+    sin cambiar las páginas 3 y 4 de la ruta ya terminada. Antes, spec (D8, RF-3.1, regla nueva) y plan; tarea nueva
+    en `tasks.md`. Las páginas 3 y 4 en bici no se tocan salvo que el usuario lo pida.
 - **Prueba de la T-09 + T-09 bis (2026-12-04 10:06–10:15, spinning `c7344122`, BUILD 187, 592/592):** detalle en
   `tasks.md` (T-09 bis). Dos bicis por ANT+ una vez cerrada Tabata v7. Las 6 vueltas por actividad en vivo y las 6
   filas de «Tramos en bici» (Cadencia · Normal) son **iguales al port**; en Velocidad sin GPS, «Sin GPS: usa

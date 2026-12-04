@@ -69,6 +69,7 @@ import com.tuapp.tabatatrainer.service.LapMark
 import com.tuapp.tabatatrainer.service.MapPoint
 import com.tuapp.tabatatrainer.sensor.SlotStatus
 import com.tuapp.tabatatrainer.ui.components.RideSettingsRow
+import com.tuapp.tabatatrainer.ui.components.RideSportToggleViewModel
 import com.tuapp.tabatatrainer.ui.components.BatteryLowWarnings
 import com.tuapp.tabatatrainer.ui.components.SENSOR_SLOT_LABELS
 import com.tuapp.tabatatrainer.ui.components.SensorSlotBadge
@@ -91,7 +92,9 @@ import com.tuapp.tabatatrainer.util.laps.LastManualLap
 import com.tuapp.tabatatrainer.util.laps.LapRowFormatter
 import com.tuapp.tabatatrainer.util.laps.LapType
 import com.tuapp.tabatatrainer.util.map.MapFollowPolicy
+import com.tuapp.tabatatrainer.util.sport.MetricsPageLayout
 import com.tuapp.tabatatrainer.util.sport.RideSport
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -414,6 +417,7 @@ private fun MetricsPage(
     onReconnect: () -> Unit,
     onOpenDevices: () -> Unit
 ) {
+    val pageSport = rememberMetricsPageSport(stats)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -460,10 +464,9 @@ private fun MetricsPage(
         ) {
             // Las tarjetas ocupan el alto que deja libre la franja de pasos y ajustan el número a ese alto:
             // así la franja ya no queda recortada y sus etiquetas se leen enteras.
-            MetricsGrid(stats, Modifier.weight(1f).fillMaxWidth())
-            // Podómetro del móvil: solo si hay pasos (franja compacta para que quepa)
-            // En bici no se enseñan los pasos (spec 011, RF-3.4, RF-6.1)
-            if (stats.steps > 0 && stats.sport.showsSteps) StepsStrip(stats)
+            MetricsGrid(stats, pageSport, Modifier.weight(1f).fillMaxWidth())
+            // Podómetro del móvil: a pie siempre, también con 0 pasos; en bici no (spec 011, RF-3.4, RF-3.5, RF-6.1)
+            if (MetricsPageLayout.showsStepsStrip(pageSport)) StepsStrip(stats)
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -481,7 +484,7 @@ private fun MetricsPage(
  * vertical y en horizontal (spec 007, plan §8: en horizontal la franja quedaba bajo el indicador de páginas).
  */
 @Composable
-private fun MetricsGrid(stats: FreeRideStats, modifier: Modifier, cardPadding: Dp = 16.dp) {
+private fun MetricsGrid(stats: FreeRideStats, pageSport: RideSport, modifier: Modifier, cardPadding: Dp = 16.dp) {
     val slots = rememberSensorSlots()
     val hrLayout = rememberHeartRateCardLayout(slots)
     BoxWithConstraints(modifier) {
@@ -552,7 +555,8 @@ private fun MetricsGrid(stats: FreeRideStats, modifier: Modifier, cardPadding: D
                     )
                 }
                 CadencePaceCard(
-                    stats, slots, Modifier.weight(1f).fillMaxHeight(), splitFontSize, cardPadding, singleFontSize
+                    stats, pageSport, slots, Modifier.weight(1f).fillMaxHeight(), splitFontSize, cardPadding,
+                    singleFontSize
                 )
             }
         }
@@ -584,6 +588,22 @@ private fun rememberHeartRateCardLayout(slots: List<SlotStatus>): HeartRateCardL
         )
     }
     return layout
+}
+
+/**
+ * Deporte con el que se pinta la página 1 (spec 011, RF-3.8, D20): el de la ruta en marcha o en pausa; en
+ * «PREPARADO», el de la siguiente ruta según la pastilla «Deporte» (el mismo ajuste que pinta [RideSettingsRow]).
+ * Deja en Logcat cada cambio y el valor al abrir la página.
+ */
+@Composable
+private fun rememberMetricsPageSport(stats: FreeRideStats): RideSport {
+    val sportVm = hiltViewModel<RideSportToggleViewModel>()
+    val nextMode by sportVm.mode.collectAsState()
+    val sport = MetricsPageLayout.sport(stats.isRunning, stats.sport, nextMode)
+    LaunchedEffect(sport) {
+        Log.i("FreeRideScreen", "Ruta: página 1 con disposición ${sport.label}")
+    }
+    return sport
 }
 
 /**
@@ -1250,18 +1270,25 @@ private fun LastLapStrip(last: LastManualLap?, compact: Boolean) {
     }
 }
 
-/** Pasos, pasos/min y zancada en una sola tarjeta baja */
+/**
+ * Pasos, pasos/min y zancada en una sola tarjeta baja. Tras una ruta en bici («PREPARADO» a pie) sale con 0 pasos y
+ * «--»: los pasos que contó el podómetro pedaleando no se enseñan (spec 011, RF-3.8, RF-6.1).
+ */
 @Composable
 private fun StepsStrip(stats: FreeRideStats) {
+    val own = MetricsPageLayout.showsRideSteps(stats.sport)
+    val steps = if (own) stats.steps else 0
+    val spm = if (own) stats.stepCadenceSpm else 0
+    val stride = if (own) stats.avgStrideM else 0f
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.3f)),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            StepsStripItem("${stats.steps}", "", "Pasos", Modifier.weight(1f))
-            StepsStripItem(if (stats.stepCadenceSpm > 0) "${stats.stepCadenceSpm}" else "--", "ppm", "Pasos/min", Modifier.weight(1f))
-            StepsStripItem(if (stats.avgStrideM > 0f) String.format("%.2f", stats.avgStrideM) else "--", "m", "Zancada", Modifier.weight(1f))
+            StepsStripItem("$steps", "", "Pasos", Modifier.weight(1f))
+            StepsStripItem(if (spm > 0) "$spm" else "--", "ppm", "Pasos/min", Modifier.weight(1f))
+            StepsStripItem(if (stride > 0f) String.format("%.2f", stride) else "--", "m", "Zancada", Modifier.weight(1f))
         }
     }
 }
@@ -1311,14 +1338,15 @@ private fun HeartRateSplitCard(
 }
 
 /**
- * Hueco "Cadencia / Ritmo" (spec 007, T-05; spec 011, RF-3.1, RF-3.5, RF-3.6). Lo que enseña lo decide
- * [CadenceDisplayPolicy.content]: a pie, cadencia si algún cadenciómetro emite y si no ritmo; en bici, siempre
- * cadencia (sin cadenciómetro conectado, velocidad media de la ruta). La cadencia va en tarjeta única del que emite o
- * partida C1 | C2 si emiten los dos ([rememberCadenceCardLayout]).
+ * Hueco "Cadencia / Ritmo" (spec 007, T-05; spec 011, RF-3.1, RF-3.5, RF-3.6, D19). Lo que enseña lo decide
+ * [CadenceDisplayPolicy.content] con el deporte de la página 1 ([sport], RF-3.8): a pie, siempre ritmo; en bici,
+ * cadencia (sin cadenciómetro conectado, ritmo). La cadencia va en tarjeta única del que emite o partida C1 | C2 si
+ * emiten los dos ([rememberCadenceCardLayout]).
  */
 @Composable
 private fun CadencePaceCard(
     stats: FreeRideStats,
+    sport: RideSport,
     slots: List<SlotStatus>,
     modifier: Modifier = Modifier,
     valueFontSize: TextUnit = 55.sp,
@@ -1327,7 +1355,7 @@ private fun CadencePaceCard(
 ) {
     val layout = rememberCadenceCardLayout(stats)
     val content = CadenceDisplayPolicy.content(
-        sport = stats.sport,
+        sport = sport,
         anyCadenceActive = stats.anyCadenceActive,
         anyCadenceConnected = stats.isCadenceConnected || stats.isCadence2Connected
     )
@@ -1370,11 +1398,7 @@ private fun CadencePaceCard(
         )
         return
     }
-    val slot = if (content == CadenceSlotMode.AVG_SPEED) {
-        CadenceDisplayPolicy.avgSpeedSlot(stats.avgSpeedKmh)   // bici sin cadenciómetro (RF-3.1, D8)
-    } else {
-        CadenceDisplayPolicy.slot(false, 0f, stats.paceSecPerKm)
-    }
+    val slot = CadenceDisplayPolicy.slot(false, 0f, stats.paceSecPerKm)   // ritmo: a pie y bici sin sensor (D19)
     LapMetricCardNoIcon(
         value = slot.value,
         unit = slot.unit,
@@ -1630,6 +1654,7 @@ private fun LandscapeMetricsPage(
     onOpenDevices: () -> Unit
 ) {
     val slots = rememberSensorSlots()
+    val pageSport = rememberMetricsPageSport(stats)
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -1672,8 +1697,8 @@ private fun LandscapeMetricsPage(
                 .padding(start = 8.dp, bottom = PAGE_INDICATOR_CLEARANCE),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            MetricsGrid(stats, Modifier.weight(1f).fillMaxWidth(), cardPadding = 10.dp)
-            if (stats.steps > 0 && stats.sport.showsSteps) StepsStrip(stats)   // spec 011, RF-3.4
+            MetricsGrid(stats, pageSport, Modifier.weight(1f).fillMaxWidth(), cardPadding = 10.dp)
+            if (MetricsPageLayout.showsStepsStrip(pageSport)) StepsStrip(stats)   // spec 011, RF-3.4, RF-3.5
             // ⚡ ELIMINADAS: Altitud, Desnivel+, avg, laps (no deben aparecer)
         }
     }

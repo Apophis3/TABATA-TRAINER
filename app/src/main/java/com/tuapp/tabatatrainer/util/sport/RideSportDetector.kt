@@ -14,7 +14,7 @@ package com.tuapp.tabatatrainer.util.sport
 class RideSportDetector(val mode: RideSportMode) {
 
     /** Deporte actual de la ruta */
-    var sport: RideSport = if (mode == RideSportMode.BIKE) RideSport.BIKE else RideSport.FOOT
+    var sport: RideSport = mode.startSport
         private set
 
     /** true solo tras el [onSecond] en el que Auto pasa a Bici (para RF-9.3 en la fase B) */

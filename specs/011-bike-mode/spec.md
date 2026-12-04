@@ -35,8 +35,8 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
 - **D6** Umbrales de cadencia de partida **75 rpm** (Intervalo) y **70 rpm** (Recuperación); siguen provisionales y los
   fija el port en Python antes de la T-08 (RF-7.3, RF-7.4).
 - **D7** En Bici, la tabla de vueltas del detalle y la exportación también en km/h y rpm, dentro de la fase A (RF-4.4).
-- **D8** Bici forzada sin cadenciómetro: el hueco de cadencia enseña la velocidad media **de la ruta** (la actual ya
-  está en su tarjeta) (RF-3.1).
+- **D8** ~~Bici forzada sin cadenciómetro: el hueco de cadencia enseña la velocidad media **de la ruta** (la actual ya
+  está en su tarjeta) (RF-3.1).~~ **Sustituida por D19** (2026-12-04).
 - **D9** La regla de sesiones antiguas solo vale para rutas `FREE_RIDE`; las de Tabata no tienen deporte (RF-2.2).
 - **D10** (tras la prueba de la T-03) Con un solo cadenciómetro, la tarjeta de cadencia es **única**: hoy se parte
   siempre en C1 | C2 y deja «--» en el hueco vacío. Solo se parte cuando emiten los dos, con la misma regla que la
@@ -70,6 +70,15 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   uno en C1 que solo mandó «0 rpm» al conectarse y C2 pedaleando, la cadencia media de la sesión se guardó en 0 y las
   vueltas manuales sin cadencia: se elegía C1 por tener alguna lectura. El hueco que representa la sesión o la vuelta
   pasa a ser el primero con alguna lectura **> 0** (RF-2.5). Que la media cuente los ceros sigue sin decidir.
+- **D19** (2026-12-04, petición del usuario tras ver «Vel. media» en la página 1; sustituye a D8) En la página 1 nunca
+  sale «Vel. media»: el hueco «Cadencia / Ritmo» enseña **o la cadencia o el Ritmo**. En bici sin cadenciómetro
+  conectado, el **Ritmo**, como a pie (RF-3.1). **Yendo a pie, siempre el Ritmo y la franja Pasos · Pasos/min ·
+  Zancada**: el hueco ya no pasa a rpm aunque un cadenciómetro emita (cambia la regla de la spec 007, T-05, en la
+  página 1), y la franja sale aunque aún no haya pasos (RF-3.4, RF-3.5).
+- **D20** (2026-12-04, misma petición; Logcat del S22: tras Detener la spinning `c7344122`, «PREPARADO» seguía en
+  Bici) Sin ruta en marcha («PREPARADO», al abrir la pantalla o tras Detener), la página 1 sale **como empezará la
+  siguiente ruta**, según la pastilla «Deporte»: Auto o A pie → a pie; Bici → bici. Las páginas 3 y 4 siguen con el
+  deporte de la ruta terminada (RF-3.8). Diseño del agente (el usuario le deja decidir la interfaz).
 
 ## Requisitos
 
@@ -84,8 +93,8 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   > 0 en al menos **3 de los últimos 10 s** con la ruta en marcha (sin pausa). Un dato suelto no basta.
 - **RF-1.4** Una vez en Bici, **se queda en Bici hasta Detener**, aunque se pare, deje de pedalear o se pierda el
   cadenciómetro. Nunca vuelve a A pie dentro de la misma ruta.
-- **RF-1.5** En **A pie** o **Bici** forzados, el cadenciómetro no cambia el deporte (se sigue viendo y grabando su
-  cadencia).
+- **RF-1.5** En **A pie** o **Bici** forzados, el cadenciómetro no cambia el deporte (se sigue grabando su cadencia;
+  a pie no sale en el hueco de la página 1, RF-3.5, D19).
 - **RF-1.6** El paso a Bici en Auto no vibra ni avisa; la pantalla cambia sola (R3).
 - **RF-1.7** (D11) En la pantalla de Ruta Libre sin iniciar, «Registro bruto», «Vueltas por actividad» y «Deporte» van
   en **una fila** de tres pastillas del mismo ancho, cada una con su icono, un nombre corto encima («Registro»,
@@ -109,22 +118,25 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   del hueco elegido sigue contando sus ceros, como hoy. Las sesiones ya grabadas no cambian.
 
 #### R3 — Pantalla en vivo en Bici
-- **RF-3.1** El hueco «Cadencia / Ritmo» enseña siempre la cadencia en rpm, con la tarjeta única o partida de RF-3.6
-  (0 si el sensor emite sin pedalear, «--» si no llega dato); nunca «Ritmo /km». Sin cadenciómetro conectado (Bici forzada), enseña la
-  **velocidad media de la ruta** en km/h (la velocidad actual ya está en su propia tarjeta).
+- **RF-3.1** (D19) El hueco «Cadencia / Ritmo» enseña la cadencia en rpm mientras haya algún cadenciómetro conectado,
+  con la tarjeta única o partida de RF-3.6 (0 si el sensor emite sin pedalear, «--» si no llega dato). Sin
+  cadenciómetro conectado (Bici forzada, o los sensores ya dormidos), enseña el **Ritmo** (min/km), como a pie. Nunca
+  «Vel. media» (la velocidad actual ya está en su propia tarjeta).
 - **RF-3.2** Vuelta en curso: «Ritmo vuelta» pasa a **«Vel. media vuelta»** (km/h) y «Pasos» a **«Vel. máx vuelta»**
   (km/h). La cadencia de la vuelta siempre en rpm.
 - **RF-3.3** «Última vuelta»: velocidad media (km/h) en vez de ritmo y cadencia (rpm) en vez de pasos. Tabla de
   vueltas en vivo (página 4): velocidad media de la vuelta («Vel.») en vez de ritmo y velocidad máxima («V. máx») en
   vez de pasos, en km/h; su columna «Cadencia» enseña solo la del cadenciómetro (rpm), nunca pasos/min.
 - **RF-3.4** Se oculta la franja «Pasos · Pasos/min · Zancada».
-- **RF-3.5** A pie, todo igual que hoy, salvo RF-3.6 y RF-3.7.
-- **RF-3.6** (D10) Tarjeta de cadencia **única o partida**, a pie y en bici, con la regla de la de pulso (spec 007,
-  R7.1):
+- **RF-3.5** A pie, todo igual que hoy, salvo RF-3.6, RF-3.7 y (D19): en la página 1 el hueco enseña **siempre el
+  Ritmo** (aunque emita un cadenciómetro) y la franja «Pasos · Pasos/min · Zancada» sale **siempre**, también con 0
+  pasos («0 · -- · --»).
+- **RF-3.6** (D10) Tarjeta de cadencia **única o partida**, con la regla de la de pulso (spec 007, R7.1). Desde D19
+  solo sale en bici (a pie el hueco es el Ritmo):
   - Solo un cadenciómetro emite (dato en los últimos 5 s) → tarjeta **única** de ese hueco (C1 o C2).
   - Emiten los dos → tarjeta **partida C1 | C2**. Pasar de única a partida exige que el segundo siga emitiendo
     **8 s**; los demás cambios, 2 s. Así un dato suelto no la parte ni la hace parpadear.
-  - No emite ninguno → se queda como estaba (en bici, con «--»; a pie vuelve el ritmo, como hoy). Al abrir la
+  - No emite ninguno → se queda como estaba, con «--» (sin ninguno conectado, el Ritmo, RF-3.1). Al abrir la
     pantalla sin dato de ninguno, empieza **única con C1**.
 - **RF-3.7** (D14) A pie y en bici: la rejilla de la vuelta en curso (página 3, vertical y horizontal) enseña la
   casilla «HR2» solo si el hueco HR2 tiene un pulsómetro asignado (guardado en «Dispositivos» o aceptado en el aviso
@@ -132,6 +144,13 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   mitad de ruta) y, una vez asignado, se queda aunque la banda deje de emitir («--»), igual que el hueco. Un
   pulsómetro guardado pero apagado no ocupa el hueco: su casilla no sale hasta que emita. Sustituye «siguen 9
   casillas» de la spec 007, R7.2. No cambia lo que se graba.
+- **RF-3.8** (D20) Página 1 sin ruta en marcha («PREPARADO»: al abrir la pantalla o tras Detener), en vertical y en
+  horizontal: su disposición (hueco «Cadencia / Ritmo» y franja de pasos) es la del deporte con el que **empezará la
+  siguiente ruta** según la pastilla «Deporte»: **Auto o A pie → a pie** (Ritmo y franja de pasos); **Bici → bici**
+  (RF-3.1, RF-3.4). Si se cambia la pastilla en «PREPARADO», la página 1 cambia al momento. Lo demás de la página 1
+  (tiempo, velocidad, distancia, pulso) sigue enseñando la ruta terminada, como hoy. Tras una ruta en bici, la franja
+  sale «0 · -- · --»: los pasos que contó el podómetro pedaleando no se enseñan (RF-6.1). Las páginas 3 y 4 siguen
+  con el deporte de la ruta terminada. Con la ruta en marcha o en pausa, el deporte de la ruta (R1).
 
 #### R4 — Detalle de una sesión en Bici
 - **RF-4.1** Sin tarjeta de zancada ni pasos; el ritmo se sustituye por la velocidad media.

@@ -127,6 +127,24 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
       Logcat, no cambiaba M4 y pasaba M2 a C2, mezclando ciclistas. C1 sigue siendo el ciclista 1, como HR1.
     - Anotado, sin cambiar: las vueltas Parado guardan `cadenceSource` PEDOMETER y cadencia vacía.
     - Falta que el usuario confirme que notó las vibraciones y vio los avisos de cada cambio.
+- [ ] T-11 **Página 1: sin «Vel. media» y «PREPARADO» con el deporte de la siguiente ruta** (plan §5 quater; D19,
+  D20, RF-3.1, RF-3.5, RF-3.6 y RF-3.8 nuevos o cambiados; RF-1.5 aclarado). Pedida por el usuario el 2026-12-04
+  tras la spinning `c7344122`; se hace **antes de la T-10**. Corrige D8 de la T-04.
+  - Agente: `CadenceDisplayPolicy.content` (a pie siempre Ritmo; bici sin cadenciómetro, Ritmo; fuera
+    `AVG_SPEED`), `RideSportMode.startSport`, `MetricsPageLayout` (nuevo) y la página 1 de `FreeRideScreen` en
+    vertical y en horizontal. Las páginas 3 y 4 no se tocan. Sin cambios en el servicio (análisis en el plan).
+    Tests: `CadenceDisplayPolicyTest` y `MetricsPageLayoutTest` (nuevo).
+  - **Tests: 598/598 (2026-12-04, XML de las 10:52 UTC; 6 nuevos). APK BUILD 190 instalada (10:51).** Falta la
+    prueba en el móvil.
+  - Usuario: `./gradlew test` (el agente lee el total del XML), instalar y comprobar con capturas:
+    1. Al abrir Ruta Libre con «Deporte» en Auto: «PREPARADO» con Ritmo y la franja «0 · -- · --».
+    2. Una ruta corta en bici (la spinning vale) con «Deporte» en Auto; tras Detener y volver a la pantalla:
+       «PREPARADO» con Ritmo y la franja de pasos («0 · -- · --»), y las páginas 3 y 4 de esa ruta aún en bici
+       («Vel. media vuelta», «V. máx»). En Logcat, «Ruta: página 1 con disposición A pie».
+    3. En «PREPARADO», tocar «Deporte» hasta Bici: la página 1 pasa a la de bici (cadencia o, sin cadenciómetro,
+       Ritmo; sin franja de pasos); volver a Auto.
+    4. A pie con un cadenciómetro emitiendo («Deporte» en A pie y girando la biela): el hueco sigue en Ritmo.
+
 - [ ] T-10 **Prueba del usuario (fase B).** Salida en bici con Velocidad · Normal y otra con Cadencia · Normal
   (anotar paradas e intervalos reales), y una sesión corta de spinning con Cadencia. Evidencia: lista de vueltas en
   vivo, Logcat de los cortes y el detalle. Cubre R7 a R10; con lo anotado se revisan los umbrales (RF-7.4).

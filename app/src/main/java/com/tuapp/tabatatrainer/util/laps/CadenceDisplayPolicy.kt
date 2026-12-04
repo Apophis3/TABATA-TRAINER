@@ -1,10 +1,9 @@
 package com.tuapp.tabatatrainer.util.laps
 
 import com.tuapp.tabatatrainer.util.sport.RideSport
-import java.util.Locale
 
-/** Qué enseña el hueco "Cadencia / Ritmo": cadencia del sensor, ritmo (a pie) o velocidad media (bici sin sensor) */
-enum class CadenceSlotMode { CADENCE, PACE, AVG_SPEED }
+/** Qué enseña el hueco "Cadencia / Ritmo": cadencia del sensor o ritmo (spec 011, D19: nunca velocidad media) */
+enum class CadenceSlotMode { CADENCE, PACE }
 
 /** Lo que se pinta en el hueco "Cadencia / Ritmo" de la pantalla */
 data class CadenceSlot(val mode: CadenceSlotMode, val label: String, val value: String, val unit: String)
@@ -13,8 +12,8 @@ data class CadenceSlot(val mode: CadenceSlotMode, val label: String, val value: 
 enum class CadenceCardLayout { SPLIT, SINGLE_C1, SINGLE_C2 }
 
 /**
- * Decide si el hueco muestra cadencia de sensor (bici, rpm), ritmo (min/km) o velocidad media (km/h), y si la
- * tarjeta de cadencia va única o partida. Lógica pura: el instante actual entra por parámetro.
+ * Decide si el hueco muestra cadencia de sensor (bici, rpm) o ritmo (min/km), y si la tarjeta de cadencia va única
+ * o partida. Lógica pura: el instante actual entra por parámetro.
  */
 object CadenceDisplayPolicy {
 
@@ -43,16 +42,16 @@ object CadenceDisplayPolicy {
         }
 
     /**
-     * Qué enseña el hueco según el deporte (spec 011, RF-3.1, RF-3.5):
-     * - A pie: cadencia si algún cadenciómetro emite; si no, ritmo (como antes de la 011).
-     * - Bici: siempre cadencia mientras haya algún cadenciómetro conectado (aunque no emita: «--»); sin ninguno
-     *   conectado, la velocidad media de la ruta. Nunca ritmo.
+     * Qué enseña el hueco según el deporte (spec 011, RF-3.1, RF-3.5, D19): o cadencia o ritmo, nunca «Vel. media».
+     * - A pie: siempre ritmo, aunque un cadenciómetro emita.
+     * - Bici: cadencia mientras haya algún cadenciómetro conectado (aunque no emita: «--»); sin ninguno conectado,
+     *   ritmo, como a pie.
      */
     fun content(sport: RideSport, anyCadenceActive: Boolean, anyCadenceConnected: Boolean): CadenceSlotMode =
         when (sport) {
-            RideSport.FOOT -> if (anyCadenceActive) CadenceSlotMode.CADENCE else CadenceSlotMode.PACE
+            RideSport.FOOT -> CadenceSlotMode.PACE
             RideSport.BIKE ->
-                if (anyCadenceActive || anyCadenceConnected) CadenceSlotMode.CADENCE else CadenceSlotMode.AVG_SPEED
+                if (anyCadenceActive || anyCadenceConnected) CadenceSlotMode.CADENCE else CadenceSlotMode.PACE
         }
 
     fun slot(cadenceActive: Boolean, cadenceRpm: Float, paceSecPerKm: Int?): CadenceSlot =
@@ -61,15 +60,6 @@ object CadenceDisplayPolicy {
         } else {
             CadenceSlot(CadenceSlotMode.PACE, "Ritmo", PaceCalculator.format(paceSecPerKm), "/km")
         }
-
-    /** Bici sin cadenciómetro conectado (RF-3.1, D8): velocidad media de la ruta; sin movimiento, «--» */
-    fun avgSpeedSlot(avgSpeedKmh: Float, locale: Locale = Locale.getDefault()): CadenceSlot =
-        CadenceSlot(
-            CadenceSlotMode.AVG_SPEED,
-            "Vel. media",
-            if (avgSpeedKmh > 0f) String.format(locale, "%.1f", avgSpeedKmh) else CurrentLapModel.NO_DATA,
-            "km/h"
-        )
 
     /**
      * Tarjeta deseada (RF-3.6), con la regla de `HeartRateCardPolicy`: un solo cadenciómetro emitiendo → única de
