@@ -231,7 +231,8 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   tarjeta dice «Sin GPS: usa Cadencia».
 
 ## Fuera de alcance (anotado, no aprobado todavía)
-- Vueltas por **zonas de pulso** (configurar FC máx o zonas; valdría para bici y a pie).
+- Vueltas por **zonas de pulso** (configurar FC máx o zonas; valdría para bici y a pie). Borrador en
+  `specs/013-hr-zone-laps/` (2026-12-04), después de la 012.
 - Vueltas por bandas de velocidad (< 15 / 15–25 / > 25 km/h): en bici dependen del terreno y el viento.
 - Vuelta AUTO configurable (1 / 5 / 10 km o una milla): va en el apartado «Vueltas» de la visión de la 010.
 - Autopausa al parar y velocidad media en movimiento.

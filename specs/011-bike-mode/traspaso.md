@@ -1,6 +1,16 @@
 # Traspaso Spec 011 — T-11 programada (página 1 sin «Vel. media»); T-06 a falta del paseo (2026-12-04)
 
 ## Estado al cerrar el hilo (leer primero)
+- **Resumen para el hilo siguiente (2026-12-04, ~11:30):**
+  - Código: último commit con código `30b77f8` (T-11). **APK instalada BUILD 190 = T-11 incluida; 598/598.** No hay
+    código nuevo después: no hace falta recompilar.
+  - Pendiente del usuario (sale en bici el 04/12 a mediodía): prueba de la T-11 (4 puntos en `tasks.md`),
+    vibraciones y avisos de la T-09, y el paseo con la parada de 1 min de la T-06. **No empezar la T-10 sin permiso.**
+  - **Spec 013 «Vueltas por zonas de pulso»** (`specs/013-hr-zone-laps/`): **borrador, sin código**; no está en la
+    app. Zonas de Pallarés (R0–R3+) por % de la **FC de R3+ = 176** (laboratorio del usuario) y **R4 por encima**
+    (≥ 177, convenio de la app pedido por el usuario). Pendiente: que apruebe los límites (spec D1) y la pregunta 3
+    (sin «Parado» en Zonas). Empieza tras cerrar la 011 y la 012.
+  - El usuario quiere abrir hilo nuevo hacia los 200.000 tokens: este se cerró por encima.
 - **T-11 programada (2026-12-04): tests 598/598 (XML de las 10:52 UTC), APK BUILD 190 instalada a las 10:51; falta
   la prueba en el móvil.** Commiteada sin probar (el usuario deja las pruebas para más tarde): commit «Spec 011
   T-11: página 1 sin Vel. media y PREPARADO con el deporte de la siguiente ruta (598/598, pendiente de prueba)». Pedida por el usuario tras la queja de abajo
@@ -64,7 +74,9 @@
   - **Idea del usuario (2026-12-04), fuera de la 011:** vueltas por actividad por **zonas de pulso**, en bici y a pie.
     Ya estaba fuera por D4 y en el borrador de la 012 (D5: el perfil con FC máx entra con las vueltas por zonas).
     Encaja en el motor común (`GaitSegmenter` con un clasificador por pulso); necesita FC máx o zonas y tener en
-    cuenta el retraso del pulso. Spec propia, después de la 012.
+    cuenta el retraso del pulso. Spec propia, después de la 012. **Borrador escrito el 2026-12-04 en
+    `specs/013-hr-zone-laps/`** (spec, plan, tasks; pendiente de aprobación y de tres preguntas al usuario). Sin
+    commit: se commitea aparte de la 011, cuando el usuario lo diga.
   - Siguiente: commit (sin `specs/012-settings/`, `capturas-011/`, `gradle/gradle-daemon-jvm.properties` ni
     `ver test.txt`). Quedan la T-06 (paseo) y la T-10. **No empezar la T-10 sin permiso.**
 
