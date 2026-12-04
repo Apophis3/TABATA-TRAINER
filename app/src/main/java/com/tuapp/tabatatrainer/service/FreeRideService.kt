@@ -22,6 +22,7 @@ import com.tuapp.tabatatrainer.util.RideSportSettings
 import com.tuapp.tabatatrainer.util.Sound
 import com.tuapp.tabatatrainer.util.SoundPlayer
 import com.tuapp.tabatatrainer.util.laps.ActivityLap
+import com.tuapp.tabatatrainer.util.laps.ActivityLapSetup
 import com.tuapp.tabatatrainer.util.laps.ActivityLapTracker
 import com.tuapp.tabatatrainer.util.laps.ActivitySecond
 import com.tuapp.tabatatrainer.util.laps.AutoLapCrossing
@@ -195,6 +196,11 @@ class FreeRideService : Service() {
         private val VIBRATION_RUN = longArrayOf(0, 70, 80, 70, 80, 70)
         private val VIBRATION_WALK = longArrayOf(0, 400)
         private val VIBRATION_STOPPED = longArrayOf(0, 300, 150, 300)
+        // Spec 011, RF-9.2 (`plan.md` §8): Rodando 2 cortas, Intervalo 3 largas, Recuperación 1 larga suave
+        private val VIBRATION_RIDE = longArrayOf(0, 90, 120, 90)
+        private val VIBRATION_INTERVAL = longArrayOf(0, 350, 150, 350, 150, 350)
+        private val VIBRATION_RECOVERY = longArrayOf(0, 700)
+        private val VIBRATION_RECOVERY_AMPLITUDES = intArrayOf(0, 70)
     }
 
     @Inject lateinit var sensorManager: SensorManager
@@ -250,12 +256,17 @@ class FreeRideService : Service() {
     private val autoLapTracker = AutoLapTracker()
     private val lapBook = LapBook()
 
-    // Spec 010, fase B (`plan.md` §5.5): vueltas por actividad. null = Apagado, o apagadas por el cadenciómetro de
-    // bici (RF-6.8). Solo vive mientras dura la ruta. Todo acceso con synchronized(activityLock): el tic va en
-    // Dispatchers.Default y stopRide llega desde el hilo principal.
+    // Spec 010, fase B (`plan.md` §5.5): vueltas por actividad. null = Apagado para el deporte actual. Solo vive
+    // mientras dura la ruta. Todo acceso con synchronized(activityLock): el tic va en Dispatchers.Default y stopRide
+    // llega desde el hilo principal. Spec 011 (`plan.md` §8 bis): [activitySetup] dice si es a pie o en bici y con qué
+    // criterio; [bikeActivitySetup] es el que entra si Auto pasa a Bici (RF-9.3). RF-6.8 de la 010 ya no existe.
     private val activityLock = Any()
     private var activityTracker: ActivityLapTracker? = null
-    private var activityStarted = false      // ya se mandó el segundo 0 (la primera vuelta empieza en 0, como la fase A)
+    private var activitySetup: ActivityLapSetup? = null
+    private var bikeActivitySetup: ActivityLapSetup? = null
+    private var activityStarted = false      // ya se mandó el segundo ancla (la primera vuelta empieza en 0, como la fase A)
+    // Spec 011, RF-9.4: ya llegó algún punto GPS a esta ruta (las vueltas por Velocidad lo esperan)
+    @Volatile private var rideGpsSeen = false
     private var rideStartWallMs = 0L
     // Cambio de actividad confirmado (RF-6.4): la UI pinta el aviso; la vibración la pone el servicio
     private val _activityEvents = MutableSharedFlow<GaitKind>(extraBufferCapacity = 4)
@@ -639,18 +650,22 @@ class FreeRideService : Service() {
         resetAutoLapCounters()
         rideStartWallMs = System.currentTimeMillis()
         lapBook.reset(rideStartWallMs)
-        // Spec 010, RF-6.1: el ajuste se lee solo aquí; cambiarlo con la ruta en marcha no afecta a esta ruta
-        val activityMode = activityLapSettings.current()
-        synchronized(activityLock) {
-            activityTracker = activityMode.sensitivity?.let { ActivityLapTracker(it) }
-            activityStarted = false
-        }
-        Log.d(TAG, "🏃 Vueltas por actividad: ${activityMode.label}")
-        // Spec 011, RF-1.2: el deporte también se lee solo aquí
+        // Spec 011, RF-1.2: el deporte se lee solo aquí
         val sportMode = rideSportSettings.current()
         val detector = RideSportDetector(sportMode)
         sportDetector = detector
         Log.d(TAG, "🚴 Deporte: ${sportMode.label} (empieza ${detector.sport.label})")
+        // Spec 010, RF-6.1 / spec 011, RF-7.1: los ajustes de vueltas también; cambiarlos con la ruta en marcha no la afecta
+        val footLapMode = activityLapSettings.current()
+        val bikeLapMode = activityLapSettings.currentBikeMode()
+        val bikeLapSensitivity = activityLapSettings.currentBikeSensitivity()
+        rideGpsSeen = false
+        synchronized(activityLock) {
+            bikeActivitySetup = ActivityLapSetup.of(RideSport.BIKE, footLapMode, bikeLapMode, bikeLapSensitivity)
+            startActivitySetup(ActivityLapSetup.of(detector.sport, footLapMode, bikeLapMode, bikeLapSensitivity))
+        }
+        Log.d(TAG, "🏃 Vueltas por actividad: ${activitySetup?.label ?: "Apagado"} " +
+            "(a pie ${footLapMode.label}; bici ${bikeLapMode.label} · ${bikeLapSensitivity.name})")
         stepsSeen = false
         manualWindowStartCounters = BlockCounters()
         autoWindowStartCounters = BlockCounters()
@@ -891,8 +906,9 @@ class FreeRideService : Service() {
         // Spec 010, RF-6.6: el tramo en curso como última vuelta de actividad (si dura ≥ 5 s), sin vibrar ni avisar.
         // Se suelta el tracker: un tic que llegue tarde ya no lo encuentra.
         synchronized(activityLock) {
-            val tracker = activityTracker
+            val tracker = activityTracker.takeIf { activityStarted }
             activityTracker = null
+            activitySetup = null
             tracker?.finish(s.totalTimeSeconds, endWallMs, s.totalDistanceMeters)?.forEach { addActivityLap(it, isFinal = true) }
         }
         _stats.update { it.copy(lapsCount = lapBook.laps.size, manualLapsCount = lapBook.manualCount) }
@@ -902,44 +918,56 @@ class FreeRideService : Service() {
      * Spec 011, R1 (`plan.md` §4): pasa el segundo al [RideSportDetector] con la cadencia de bici de C1 o C2 si emite
      * (la mayor de las dos). Va en el tic de 1 s, antes de [updateActivityLaps]; en pausa no hay tic y no cuenta
      * (RF-1.3). El paso a Bici no vibra ni avisa (RF-1.6): la pantalla lo lee de [FreeRideStats.sport].
+     * @return true si este segundo Auto pasó a Bici (para las vueltas por actividad, RF-9.3)
      */
-    private fun updateSport() {
-        val detector = sportDetector ?: return
+    private fun updateSport(): Boolean {
+        val detector = sportDetector ?: return false
         val s = _stats.value
         val c1 = s.cadence.takeIf { s.cadenceActive && it > 0f }
         val c2 = s.cadence2.takeIf { s.cadence2Active && it > 0f }
         val sport = detector.onSecond(listOfNotNull(c1, c2).maxOrNull())
-        if (detector.switchedThisSecond) {
+        val switched = detector.switchedThisSecond
+        if (switched) {
             Log.d(TAG, "🚴 Deporte: pasa a ${sport.label} en ${s.totalTimeSeconds}s (cadenciómetro, RF-1.3)")
         }
         if (s.sport != sport) _stats.update { it.copy(sport = sport) }
+        return switched
     }
 
     /**
      * Spec 010, fase B (`plan.md` §5.5): pasa el segundo del cronómetro al [ActivityLapTracker]; las vueltas que
      * quedan fijas van a la lista y el cambio confirmado avisa (RF-6.4). Va en el tic de 1 s, después de
      * [updateSteps] y [updateBarometerGain], para usar los mismos pasos/min que se guardan en Room (RF-6.5).
+     *
+     * Spec 011 (`plan.md` §8 bis): si Auto acaba de pasar a Bici ([sportSwitched]), el tracker a pie se suelta sin
+     * cerrar el tramo en curso ni avisar y entra el de bici (RF-9.3). Por Velocidad no se manda nada hasta el primer
+     * punto GPS (RF-9.4). Con un cadenciómetro emitiendo a pie, las vueltas a pie siguen (ya no hay RF-6.8).
      */
-    private fun updateActivityLaps() {
+    private fun updateActivityLaps(sportSwitched: Boolean) {
         val s = _stats.value
         val changedTo = synchronized(activityLock) {
-            val tracker = activityTracker ?: return
-            if (s.anyCadenceActive) {
-                // RF-6.8: con el cadenciómetro de bici emitiendo se apagan para esta ruta, sin cerrar el tramo en
-                // curso ni avisar; las vueltas ya añadidas se quedan
-                activityTracker = null
-                Log.d(TAG, "🏃 Vueltas por actividad apagadas en ${s.totalTimeSeconds}s: cadenciómetro de bici emitiendo (RF-6.8)")
-                return
+            if (sportSwitched && s.sport == RideSport.BIKE && activitySetup?.sport != RideSport.BIKE) {
+                startActivitySetup(bikeActivitySetup)
+                Log.d(TAG, "🚴 Vueltas por actividad en ${s.totalTimeSeconds}s: ${activitySetup?.label ?: "Apagado"} " +
+                    "(se descarta el tramo a pie en curso, RF-9.3)")
             }
+            val setup = activitySetup ?: return
+            val tracker = activityTracker ?: return
+            if (setup.needsGps && !rideGpsSeen) return
             val second = activitySecondOf(s)
             if (!activityStarted) {
-                // El primer tic es el segundo 1: se manda antes el 0 para que la primera vuelta empiece en 0,
-                // como las series AUTO y MANUAL y como la fase A (su primera muestra es tSec = 0)
+                // El primer tic es el segundo 1: se manda antes el ancla (el 0, o el final de la última vuelta de
+                // actividad, RF-9.3) para que la primera vuelta empiece ahí, como las series AUTO y MANUAL y como la
+                // fase A (su primera muestra es tSec = 0)
                 activityStarted = true
-                tracker.onSecond(
-                    second.copy(tSec = 0, wallMs = rideStartWallMs, distanceM = 0f, hr1 = null, hr2 = null,
-                        bikeCadence1 = null, bikeCadence2 = null, steps = null, elevationGainM = null)
-                )
+                val anchor = ActivityLapSetup.anchorOf(lapBook.laps, rideStartWallMs)
+                if (anchor.sec < second.tSec) {
+                    tracker.onSecond(
+                        second.copy(tSec = anchor.sec, wallMs = anchor.wallMs, distanceM = anchor.meters, hr1 = null,
+                            hr2 = null, bikeCadence1 = null, bikeCadence2 = null, steps = null, elevationGainM = null)
+                    )
+                }
+                Log.d(TAG, "🏃 Vueltas por actividad empiezan en ${anchor.sec}s (${setup.label})")
             }
             val tick = tracker.onSecond(second)
             tick.fixed.forEach { addActivityLap(it, isFinal = false) }
@@ -1000,14 +1028,27 @@ class FreeRideService : Service() {
     private fun announceActivity(kind: GaitKind, atSec: Int) {
         Log.d(TAG, "🏃 Cambio confirmado a $kind en ${atSec}s")
         _activityEvents.tryEmit(kind)
+        if (kind == GaitKind.RECOVERY) {
+            // Spec 011, RF-9.2: la de Recuperación es suave (amplitud baja; sin control de amplitud, normal)
+            vibrate { VibrationEffect.createWaveform(VIBRATION_RECOVERY, VIBRATION_RECOVERY_AMPLITUDES, -1) }
+            return
+        }
         val pattern = when (kind) {
             GaitKind.RUN -> VIBRATION_RUN
             GaitKind.WALK -> VIBRATION_WALK
             GaitKind.STOPPED -> VIBRATION_STOPPED
-            // Spec 011: las actividades de bici aún no llegan aquí; sus vibraciones son de la T-09 (plan §8)
-            GaitKind.RIDE, GaitKind.INTERVAL, GaitKind.RECOVERY -> null
-        } ?: return
+            GaitKind.RIDE -> VIBRATION_RIDE
+            GaitKind.INTERVAL -> VIBRATION_INTERVAL
+            GaitKind.RECOVERY -> VIBRATION_RECOVERY
+        }
         vibrate { VibrationEffect.createWaveform(pattern, -1) }
+    }
+
+    /** Spec 011 (`plan.md` §8 bis): pone [setup] y su tracker (null = apagadas); llamar con [activityLock] */
+    private fun startActivitySetup(setup: ActivityLapSetup?) {
+        activitySetup = setup
+        activityTracker = setup?.newTracker()
+        activityStarted = false
     }
 
     /** Spec 009, R5: pasa el desnivel del barómetro al acumulado de la sesión (tic de 1 s y al parar) */
@@ -1135,7 +1176,11 @@ class FreeRideService : Service() {
         }
         _laps.update { emptyList() }
         clearLiveMap()
-        synchronized(activityLock) { activityTracker = null }   // spec 010: el tracker solo vive durante la ruta
+        synchronized(activityLock) {   // spec 010 / 011: el tracker y sus ajustes solo viven durante la ruta
+            activityTracker = null
+            activitySetup = null
+            bikeActivitySetup = null
+        }
         sportDetector = null   // spec 011: el detector también (FreeRideStats() deja sport = FOOT)
         currentSessionId = null
         updateNotification("Ruta Libre", "Preparado para iniciar")
@@ -1162,8 +1207,8 @@ class FreeRideService : Service() {
 
                 updateSteps()
                 updateBarometerGain()
-                updateSport()
-                updateActivityLaps()
+                val sportSwitched = updateSport()
+                updateActivityLaps(sportSwitched)
                 updateCurrentLapBlock()
                 updatePace()
                 saveSensorReading()
@@ -1298,6 +1343,7 @@ class FreeRideService : Service() {
     private fun saveGpsPoint(reading: GpsReading) {
         val sessionId = currentSessionId ?: return
         if (!_stats.value.isRunning || _stats.value.isPaused) return
+        rideGpsSeen = true   // spec 011, RF-9.4
 
         val point = GpsPointEntity(
             sessionId = sessionId,

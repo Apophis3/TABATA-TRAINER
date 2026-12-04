@@ -34,11 +34,14 @@ class DualSlotSamples {
     fun minPositive(slot: Int): Float? = samples[slot].filter { it > 0f }.minOrNull()
 
     /**
-     * Hueco que representa el tramo cuando solo cabe un valor (vuelta, Room): HR1/C1 si tiene lecturas, si no
-     * HR2/C2; null si ninguno tiene.
+     * Hueco que representa el tramo cuando solo cabe un valor (vuelta, Room). Spec 011, RF-2.5 (D18): el primero
+     * (HR1/C1, luego HR2/C2) con alguna lectura > 0; si ninguno la tiene, el primero con lecturas, como antes; null
+     * si ninguno tiene. Así un C1 que solo mandó «0 rpm» al conectarse no tapa a un C2 pedaleando.
      */
     @Synchronized
     fun primarySlot(): Int? = when {
+        samples[0].any { it > 0f } -> 0
+        samples[1].any { it > 0f } -> 1
         samples[0].isNotEmpty() -> 0
         samples[1].isNotEmpty() -> 1
         else -> null

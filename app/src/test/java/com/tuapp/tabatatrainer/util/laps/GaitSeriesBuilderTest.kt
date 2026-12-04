@@ -270,4 +270,53 @@ class GaitSeriesBuilderTest {
     fun no_samples_give_no_summary() {
         assertNull(GaitSummary.build(emptyList(), GaitSensitivity.NORMAL))
     }
+
+    // ---------------------------------------------------------------- spec 011, T-09: serie en bici
+
+    /** Lectura con cadencia de bici [rpm] en el segundo [sec] */
+    private fun rdBike(sec: Int, rpm: Float?, hr: Int? = 120, plusMs: Long = 200) = SensorReadingEntity(
+        sessionId = "s", timestamp = BASE + sec * 1000L + plusMs, heartRate = hr, heartRate2 = null,
+        cadence = rpm, phase = "FREE_RIDE", round = 1, stepCadence = null
+    )
+
+    @Test
+    fun gps_series_carries_the_bike_cadence_of_each_second() {
+        val s = GaitSeriesBuilder.build(steady(0, 4, 0.0, 6f), listOf(rdBike(1, 80f), rdBike(2, 0f), rdBike(3, null)))
+        assertEquals(listOf(null, 80f, null, null, null), s.map { it.bikeCadence })
+    }
+
+    @Test
+    fun series_from_readings_has_one_sample_per_second_with_reading_at_speed_zero() {
+        val readings = listOf(rdBike(3, 90f), rdBike(0, 60f), rdBike(0, 61f, plusMs = 400), rdBike(1, null, hr = null))
+        val s = GaitSeriesBuilder.buildFromReadings(readings)
+        assertEquals(listOf(0, 1, 2), s.map { it.tSec })
+        assertEquals(listOf(60f, null, 90f), s.map { it.bikeCadence })
+        assertEquals(listOf(120, null, 120), s.map { it.hr })
+        assertTrue(s.all { it.speedKmh == 0f && it.distanceM == 0f })
+        assertTrue(GaitSeriesBuilder.buildFromReadings(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun spinning_by_cadence_gives_intervals_recoveries_and_stops() {
+        // 60 s a 90 rpm, 60 s a 60 rpm, 30 s sin pedalear (sin GPS)
+        val readings = (0 until 60).map { rdBike(it, 90f) } + (60 until 120).map { rdBike(it, 60f) } +
+            (120 until 150).map { rdBike(it, null) }
+        val summary = GaitSummary.build(
+            GaitSeriesBuilder.buildFromReadings(readings), GaitSensitivity.NORMAL, BikeClassifier::byCadence
+        )!!
+        assertEquals(listOf(GaitKind.INTERVAL, GaitKind.RECOVERY, GaitKind.STOPPED), summary.segments.map { it.segment.kind })
+        assertEquals(listOf(90, 60, null), summary.segments.map { it.avgBikeCadence })
+        assertEquals(listOf(0, 60, 120), summary.segments.map { it.segment.startSec })
+    }
+
+    @Test
+    fun foot_summary_is_unchanged_by_the_bike_cadence() {
+        val points = steady(0, 120, 0.0, 3f)
+        val withCadence = (0..120).map { rdBike(it, 85f) }
+        val without = (0..120).map { rdBike(it, null) }
+        assertEquals(
+            GaitSummary.build(GaitSeriesBuilder.build(points, without), GaitSensitivity.NORMAL)!!.segments.map { it.segment },
+            GaitSummary.build(GaitSeriesBuilder.build(points, withCadence), GaitSensitivity.NORMAL)!!.segments.map { it.segment }
+        )
+    }
 }

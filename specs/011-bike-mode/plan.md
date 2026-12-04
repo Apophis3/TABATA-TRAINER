@@ -157,6 +157,46 @@ decisiones D5–D9 de la spec.
   `BikeClassifier.byCadence` da Parado sin cadencia, RF-7.3).
   `BikeSegmentsCard` con selector Velocidad / Cadencia + sensibilidad; textos en un `BikeCardFormatter` puro.
 
+### 8 bis. Detalle de la T-09 (D16, D17)
+- **Ajustes** (`util/ActivityLapSettings`): claves nuevas `bike_mode` (`BikeLapMode`, Apagado por defecto) y
+  `bike_sensitivity` (`GaitSensitivity`, Normal por defecto) en las mismas preferencias `activity_laps`; `bikeMode` /
+  `bikeSensitivity` como `StateFlow`. La de a pie no cambia.
+- **Qué tracker toca** (`util/laps/ActivityLapSetup`, Kotlin puro): `ActivityLapSetup.of(sport, footMode, bikeMode,
+  bikeSensitivity)` → null (apagado) o `(sport, sensitivity, classifier, needsGps, label)`. A pie: la sensibilidad
+  de `ActivityLapMode` y `GaitClassifier`; en bici: la de bici y el clasificador de `BikeLapMode`; `needsGps` solo
+  con Velocidad (RF-9.4).
+- **Pastilla y ventana** (RF-7.5): `ActivityLapChip.value(sportMode, footMode, bikeMode)` y `isOn(…)` (Kotlin puro)
+  dan el texto y el color. `ActivityLapToggleViewModel` gana `bikeMode`, `bikeSensitivity`, `sportMode` y los
+  `set…`; `RideSettingsRow` abre `ActivityLapDialog` (en `ui/components/`), un `AlertDialog` con filas de
+  `FilterChip`, como el selector de la tarjeta de tramos.
+- **Servicio** (`FreeRideService`; sustituye la fila «Vueltas por actividad» de §4):
+  | Punto | Cambio | Riesgo y cómo se evita |
+  |---|---|---|
+  | `startRide` | Lee también `bikeMode` / `bikeSensitivity`; `activitySetup = ActivityLapSetup.of(sport inicial, …)` y el tracker con su clasificador; `rideGpsSeen = false` | Solo se leen aquí, como hoy (RF-6.1) |
+  | `updateSport` | Devuelve si el deporte cambió este segundo | Mismo tic |
+  | `updateActivityLaps(switched)` | Se quita RF-6.8. Si `switched`: se suelta el tracker a pie sin `finish` y se crea el de bici (RF-9.3). Con `needsGps` y sin punto GPS aún, no se le manda nada. El primer segundo de cada tracker va precedido del segundo ancla: fin de la última vuelta de actividad del libro (`LapBook`), o 0 | Mismo `synchronized(activityLock)`; las vueltas ya añadidas no se tocan |
+  | `saveGpsPoint` | `rideGpsSeen = true` (`@Volatile`) con la ruta en marcha | Solo una bandera |
+  | `announceActivity` | Vibraciones de `RIDE`, `INTERVAL`, `RECOVERY` (la de Recuperación con amplitud baja) | — |
+  | `resetToIdle` | `activitySetup = null` | Sin fugas |
+  Al Detener, como hoy: el tracker que haya se cierra con `finish`. `NavGraph.kt`, `WorkoutService`, Room y
+  `SensorManager` no se tocan.
+- **Detalle** (R10): `GaitSeriesBuilder.build` pone también `bikeCadence` (la de la lectura de ese segundo, > 0; a pie
+  no cambia nada: `GaitClassifier` no la mira). `buildFromReadings(readings)`: una muestra por segundo con lectura,
+  velocidad 0 y distancia 0. `GaitSummary.build(samples, sensitivity, classifier)` y `GaitSegmentStats.avgBikeCadence`.
+  `SessionDetailViewModel`: en bici con < 2 puntos GPS, la serie sale de las lecturas y `bikeHasGps = false`;
+  `bikeCriterion` (Velocidad al abrir, no se guarda) y `bikeSummary`. `BikeCardFormatter`: título, criterios,
+  resumen («🚴 Rodando · 3 tramos · 22:10 · 8,40 km»; sin GPS, sin km), filas (duración, distancia, km/h, pulso,
+  rpm) y el aviso «Sin GPS: usa Cadencia», que en Velocidad sin GPS sustituye al resumen y las filas (RF-10.3).
+
+## 8 ter. Hueco que representa la sesión o la vuelta (RF-2.5, D18) — T-09 bis
+- `DualSlotSamples.primarySlot()` (Kotlin puro): el primer hueco con alguna lectura > 0; si ninguno la tiene, el
+  primero con lecturas (como antes); si no hay lecturas, null. `primaryAvg` / `primaryMax` y el pulso mínimo de la
+  sesión ya lo usan: sesión (`FreeRideService` al Detener), vueltas manuales y AUTO (`LapRecord.toLapData`) y vueltas
+  por actividad (`ActivityLapTracker`, que ya solo añade lecturas > 0: allí no cambia nada).
+- Sin cambios en Room, el servicio, `SensorManager` ni `NavGraph.kt`. El pulso no graba ceros: en la práctica no cambia.
+- Tests en `DualSlotSamplesTest`: C1 solo con ceros y C2 con datos → C2; los dos con datos → C1; los dos solo con
+  ceros → C1 (media 0, como antes). Los actuales siguen valiendo.
+
 ## 9. Riesgos
 - **Umbrales:** 5 / 3 km/h y 75 / 70 rpm son valores de partida (D6). Se fijan con un port en Python
   (`herramientas/bike_port.py`, `python -I`) sobre la salida del 03/12 y las siguientes, antes de la T-08.

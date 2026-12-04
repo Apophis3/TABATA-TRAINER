@@ -16,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,13 +29,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.tuapp.tabatatrainer.ui.theme.TabataColors
-import com.tuapp.tabatatrainer.util.laps.ActivityLapMode
+import com.tuapp.tabatatrainer.util.laps.ActivityLapChip
 import com.tuapp.tabatatrainer.util.sport.RideSportMode
 
 /**
  * Ajustes de Ruta Libre antes de Iniciar en una sola fila (spec 011, RF-1.7): Registro bruto (spec 008, R1),
  * Vueltas por actividad (spec 010, RF-6.1) y Deporte (spec 011, RF-1.2). Tres pastillas del mismo ancho con icono,
  * nombre corto y valor. Solo preferencias: se aplican al Iniciar la ruta.
+ * «Vueltas» abre la ventana «Vueltas por actividad» con lo del deporte elegido (spec 011, RF-7.5, D16).
  */
 @Composable
 fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
@@ -41,7 +45,23 @@ fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
     val sportVm = hiltViewModel<RideSportToggleViewModel>()
     val rawOn by rawVm.enabled.collectAsState()
     val lapsMode by lapsVm.mode.collectAsState()
+    val bikeLapMode by lapsVm.bikeMode.collectAsState()
+    val bikeSensitivity by lapsVm.bikeSensitivity.collectAsState()
     val sportMode by sportVm.mode.collectAsState()
+    var lapsDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (lapsDialog) {
+        ActivityLapDialog(
+            sportMode = sportMode,
+            footMode = lapsMode,
+            bikeMode = bikeLapMode,
+            bikeSensitivity = bikeSensitivity,
+            onFootMode = lapsVm::setMode,
+            onBikeMode = lapsVm::setBikeMode,
+            onBikeSensitivity = lapsVm::setBikeSensitivity,
+            onDismiss = { lapsDialog = false }
+        )
+    }
 
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
         SettingChip(
@@ -62,9 +82,9 @@ fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
         SettingChip(
             icon = { EmojiIcon("🏃") },
             caption = "Vueltas",
-            value = lapsMode.label,
-            on = lapsMode != ActivityLapMode.OFF,
-            onClick = lapsVm::cycle,
+            value = ActivityLapChip.value(sportMode, lapsMode, bikeLapMode),
+            on = ActivityLapChip.isOn(sportMode, lapsMode, bikeLapMode),
+            onClick = { lapsDialog = true },
             modifier = Modifier.weight(1f)
         )
         SettingChip(

@@ -23,6 +23,7 @@ import kotlin.math.sqrt
  *   muestra con velocidad 0 y la distancia del último punto. Si falla cualquiera de las dos (pausa, ruta sin sensores,
  *   GPS perdido en marcha), sin muestras, como en la 010.
  * - Pasos/min y pulso (HR1) salen de la lectura de ese mismo segundo (`timestamp / 1000`), o null si no la hay.
+ *   Spec 011 (T-09): también la cadencia de bici (> 0), que solo mira [BikeClassifier.byCadence].
  * - `tSec` cuenta solo los segundos con muestra (lo más parecido al cronómetro, que no avanza en pausa).
  *
  * Kotlin puro (sin Android). Port en `specs/011-bike-mode/herramientas/stop_gap_port.py`.
@@ -61,7 +62,8 @@ object GaitSeriesBuilder {
                             distanceM = cumulative[i].toFloat(),
                             speedKmh = 0f,
                             spm = reading?.stepCadence?.takeIf { it > 0 },
-                            hr = reading?.heartRate?.takeIf { it > 0 }
+                            hr = reading?.heartRate?.takeIf { it > 0 },
+                            bikeCadence = reading.bikeCadence()
                         )
                         wall += MS_PER_SEC
                     }
@@ -85,13 +87,36 @@ object GaitSeriesBuilder {
                     distanceM = (cumulative[i] + f * (cumulative[i + 1] - cumulative[i])).toFloat(),
                     speedKmh = (speedA + f * (speedB - speedA)).toFloat(),
                     spm = reading?.stepCadence?.takeIf { it > 0 },
-                    hr = reading?.heartRate?.takeIf { it > 0 }
+                    hr = reading?.heartRate?.takeIf { it > 0 },
+                    bikeCadence = reading.bikeCadence()
                 )
                 wall += MS_PER_SEC
             }
         }
         return samples
     }
+
+    /**
+     * Spec 011, RF-10.3 (`plan.md` §8 bis): serie de una sesión sin GPS (spinning), solo con las lecturas grabadas.
+     * Una muestra por segundo con lectura (si hay dos en el mismo segundo, la primera), en orden, con velocidad 0 y
+     * distancia 0; `tSec` cuenta las muestras, como en [build]. Así [BikeClassifier.byCadence] da Parado sin cadencia.
+     */
+    fun buildFromReadings(readings: List<SensorReadingEntity>): List<GaitSample> =
+        readings.sortedBy { it.timestamp }
+            .distinctBy { it.timestamp / MS_PER_SEC }
+            .mapIndexed { index, reading ->
+                GaitSample(
+                    tSec = index,
+                    distanceM = 0f,
+                    speedKmh = 0f,
+                    spm = reading.stepCadence?.takeIf { it > 0 },
+                    hr = reading.heartRate?.takeIf { it > 0 },
+                    bikeCadence = reading.bikeCadence()
+                )
+            }
+
+    /** Cadencia del cadenciómetro de la lectura (C1 o C2, RF-2.4), solo si es > 0 (spec 011, `plan.md` §8 bis) */
+    private fun SensorReadingEntity?.bikeCadence(): Float? = this?.cadence?.takeIf { it > 0f }
 
     /**
      * RF-5.1: el hueco de [a] a [b] (segundos de la rejilla de [firstWall] a `b.timestamp`) es una parada si los dos

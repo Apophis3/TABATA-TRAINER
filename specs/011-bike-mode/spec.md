@@ -60,6 +60,16 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   BLE (spec 007, R1). Si no, **8 casillas**. Si se acepta uno a mitad de ruta, aparece. Los demás sitios donde sale
   HR2 en vivo no cambian por ahora (lista en `plan.md` §5 ter; el usuario decide). Tarea propia, la T-07,
   programada antes de repetir la prueba de la T-06 para probar las dos en la misma salida (RF-3.7).
+- **D16** (T-09, 2026-12-04; diseño del agente, el usuario le deja decidir la interfaz) En bici hay 7 combinaciones
+  (Apagado, o Velocidad / Cadencia × Suave / Normal / Nerviosa): tocar la pastilla «Vueltas» para pasar al siguiente
+  valor ya no sirve. La pastilla abre una ventana «Vueltas por actividad» con lo del deporte elegido (RF-7.5).
+- **D17** (T-09, 2026-12-04) Casos de directo que la spec no cerraba: la primera vuelta de bici empieza donde acabó
+  la última vuelta de actividad ya creada, o en 0 si no hay (RF-9.3); por Velocidad no hay vueltas hasta el primer
+  punto GPS de la ruta (RF-9.4); A pie forzado con cadenciómetro emitiendo, las vueltas a pie siguen (RF-9.3).
+- **D18** (2026-12-04, tras la prueba de la sesión `4e52f7fe`; el usuario pide arreglarlo) Con dos cadenciómetros,
+  uno en C1 que solo mandó «0 rpm» al conectarse y C2 pedaleando, la cadencia media de la sesión se guardó en 0 y las
+  vueltas manuales sin cadencia: se elegía C1 por tener alguna lectura. El hueco que representa la sesión o la vuelta
+  pasa a ser el primero con alguna lectura **> 0** (RF-2.5). Que la media cuente los ceros sigue sin decidir.
 
 ## Requisitos
 
@@ -81,7 +91,7 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   en **una fila** de tres pastillas del mismo ancho, cada una con su icono, un nombre corto encima («Registro»,
   «Vueltas», «Deporte») y su valor debajo («Sí» / «No», «Apagado» / «Suave» / «Normal» / «Nerviosa», «Auto» /
   «A pie» / «Bici»), en vertical y en horizontal. Se tocan igual que hoy (el registro se enciende y apaga; los otros
-  dos pasan al siguiente valor). Con la ruta en marcha no se ven, como hoy.
+  dos pasan al siguiente valor), salvo «Vueltas», que desde la T-09 abre su ventana (RF-7.5, D16). Con la ruta en marcha no se ven, como hoy.
 
 #### R2 — Guardar el deporte
 - **RF-2.1** Al Detener, la sesión guarda su deporte.
@@ -93,6 +103,10 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   toda la ruta). Si emiten los dos, C1. Sin ninguno emitiendo, sin cadencia, como hoy. A pie y en bici. Las rutas ya
   grabadas no cambian. «Emite» = dato del cadenciómetro en los últimos 5 s (el vigilante de la pantalla en vivo).
   Revisado con el usuario el 2026-12-03; los dos casos límite aceptados están en `plan.md` §9.
+- **RF-2.5** (D18) Cuando la sesión o una vuelta (manual, AUTO o por actividad) guarda **una sola** cadencia media y
+  máxima, sale de **C1 si C1 dio alguna lectura > 0**; si no, de **C2 si dio alguna > 0**; si ninguno dio más de 0,
+  como antes (C1 si tiene lecturas, si no C2). Igual con el pulso (HR1 / HR2) y el pulso mínimo de la sesión. La media
+  del hueco elegido sigue contando sus ceros, como hoy. Las sesiones ya grabadas no cambian.
 
 #### R3 — Pantalla en vivo en Bici
 - **RF-3.1** El hueco «Cadencia / Ritmo» enseña siempre la cadencia en rpm, con la tarjeta única o partida de RF-3.6
@@ -160,6 +174,15 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   `ac20a013`, Velocidad · Normal da justo las dos paradas de ~6 min (5:32–11:54 y 15:23–21:10); en la spinning
   `6221dbe7` la cadencia va en dos grupos (40–70 rpm y ≥ 90 rpm) y Cadencia · Normal saca los dos arreones de ~32 s
   como Intervalo. No hay salidas anotadas: se revisan en la T-10.
+- **RF-7.5** (D16) La pastilla «Vueltas» de RF-1.7 abre la ventana **«Vueltas por actividad»** (ya no pasa al
+  siguiente valor). Enseña lo del deporte elegido en la pastilla «Deporte»:
+  - **A pie:** fila «A pie» con Apagado / Suave / Normal / Nerviosa.
+  - **Bici:** «En bici», con el criterio (Apagado / Velocidad / Cadencia) y la sensibilidad (Suave / Normal /
+    Nerviosa; apagada con el criterio en Apagado). Sensibilidad por defecto, Normal.
+  - **Auto:** las dos, con la nota «En Auto, las de bici empiezan al pasar a Bici».
+  Cada toque se guarda al momento; botón «Listo». Valor de la pastilla: a pie, el de a pie («Normal», «Apagado»); en
+  bici, el criterio («Velocidad», «Cadencia», «Apagado»); en Auto, «Pie y bici», «Solo a pie», «Solo bici» o
+  «Apagado». En verde si hay alguna encendida para el deporte elegido.
 
 #### R8 — Mismas reglas de corte
 - **RF-8.1** Confirmación al 80 %, corte retroactivo, parada mínima, tramo mínimo y unión de tramos cortos: las de R2 de
@@ -173,8 +196,12 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   «🚴 Rodando», «⏸ Parado», «🔥 Intervalo», «😮‍💨 Recuperación».
 - **RF-9.3** **Sustituye a RF-6.8 de la 010.** En Auto, al pasar a Bici se descartan los tramos a pie en curso (sin
   vuelta, sin aviso) y empiezan los de bici con el criterio de bici; su primera vuelta empieza en 0. Las vueltas a pie
-  ya creadas se quedan.
+  ya creadas se quedan. (D17) Si ya hay alguna, la primera de bici empieza donde acabó la última (sin huecos ni
+  solapes); lo normal es que no haya ninguna, porque Auto pasa a Bici en los primeros segundos. En **A pie** forzado,
+  con un cadenciómetro emitiendo, las vueltas a pie siguen: ya no se apagan.
 - **RF-9.4** En spinning (cadenciómetro y sin GPS), el criterio Cadencia funciona; el de Velocidad no crea vueltas.
+  (D17) Por Velocidad, las vueltas no empiezan hasta el **primer punto GPS** de la ruta; entonces la primera empieza
+  como en RF-9.3 (en 0 si no hay vueltas de actividad antes). Sin GPS en toda la ruta, ninguna.
 
 #### R10 — Detalle «Tramos en bici»
 - **RF-10.1** En una sesión en Bici, la tarjeta **«Tramos en bici»** con selector **Velocidad / Cadencia** y Suave /

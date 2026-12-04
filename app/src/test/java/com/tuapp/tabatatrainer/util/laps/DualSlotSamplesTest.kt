@@ -63,6 +63,39 @@ class DualSlotSamplesTest {
         assertEquals(80f, s.minPositive(0)!!, 0.001f)
     }
 
+    // ---------------------------------------------------------------- spec 011, RF-2.5 (D18)
+
+    @Test
+    fun c1_with_only_zeros_gives_way_to_c2_pedaling() {
+        // Sesión 4e52f7fe: C1 solo mandó «0 rpm» al conectarse; C2 pedaleaba
+        val s = DualSlotSamples()
+        listOf(0f, 0f, 0f).forEach { s.add(0, it) }
+        listOf(60f, 70f).forEach { s.add(1, it) }
+        assertEquals(1, s.primarySlot())
+        assertEquals(65f, s.primaryAvg()!!, 0.001f)
+        assertEquals(70f, s.primaryMax()!!, 0.001f)
+    }
+
+    @Test
+    fun both_pedaling_keeps_c1_with_its_zeros_in_the_average() {
+        val s = DualSlotSamples()
+        listOf(0f, 80f, 100f).forEach { s.add(0, it) }
+        listOf(60f).forEach { s.add(1, it) }
+        assertEquals(0, s.primarySlot())
+        assertEquals(60f, s.primaryAvg()!!, 0.001f)
+    }
+
+    @Test
+    fun only_zeros_in_both_keeps_c1_as_before() {
+        val s = DualSlotSamples()
+        s.add(1, 0f)
+        s.add(0, 0f)
+        assertEquals(0, s.primarySlot())
+        assertEquals(0f, s.primaryAvg()!!, 0.001f)
+        val onlyC2 = DualSlotSamples().apply { add(1, 0f) }
+        assertEquals(1, onlyC2.primarySlot())
+    }
+
     @Test
     fun clear_empties_both_slots() {
         val s = DualSlotSamples()

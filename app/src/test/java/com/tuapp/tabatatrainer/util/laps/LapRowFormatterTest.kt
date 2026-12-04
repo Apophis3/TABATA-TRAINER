@@ -169,4 +169,24 @@ class LapRowFormatterTest {
         assertEquals("--", LapRowFormatter.bikeCadence(lap(CadenceSource.BIKE_SENSOR, 0f)))
         assertEquals("--", LapRowFormatter.bikeCadence(lap(CadenceSource.PEDOMETER, 77f)))
     }
+
+    // ---------------------------------------------------------------- spec 011, T-09: actividades de bici
+
+    @Test
+    fun bike_activity_laps_use_their_icon_as_tag() {
+        assertEquals("🚴", LapRowFormatter.tagOf(LapType.ACTIVITY, GaitKind.RIDE))
+        assertEquals("🔥", LapRowFormatter.tagOf(LapType.ACTIVITY, GaitKind.INTERVAL))
+        assertEquals("😮‍💨", LapRowFormatter.tagOf(LapType.ACTIVITY, GaitKind.RECOVERY))
+        val row = LapRowFormatter.format(LapType.ACTIVITY, 2, 1500f, 300, Locale.US, kind = GaitKind.RIDE)
+        assertEquals("🚴2", row.label)
+        assertEquals(LapRowFormatter.ACTIVITY_STYLE, row.style)
+    }
+
+    @Test
+    fun bike_activity_banners_match_rf_9_2() {
+        assertEquals("🚴 Rodando", LapRowFormatter.activityBanner(GaitKind.RIDE))
+        assertEquals("⏸ Parado", LapRowFormatter.activityBanner(GaitKind.STOPPED))
+        assertEquals("🔥 Intervalo", LapRowFormatter.activityBanner(GaitKind.INTERVAL))
+        assertEquals("😮‍💨 Recuperación", LapRowFormatter.activityBanner(GaitKind.RECOVERY))
+    }
 }

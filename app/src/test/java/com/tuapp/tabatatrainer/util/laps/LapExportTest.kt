@@ -203,4 +203,26 @@ class LapExportTest {
         }
         assertTrue("session" !in calls)
     }
+
+    // ---------------------------------------------------------------- spec 011, T-09: actividades de bici
+
+    @Test
+    fun bike_activity_laps_export_their_activity_in_the_type() {
+        val rows = LapExportRows.from(
+            listOf(
+                lap(1, "ACTIVITY", 1, 2000f, 300, label = "RIDE", cadence = 80f, source = "BIKE_SENSOR"),
+                lap(2, "ACTIVITY", 2, 0f, 60, label = "STOPPED"),
+                lap(3, "ACTIVITY", 3, 500f, 40, label = "INTERVAL", cadence = 95f, source = "BIKE_SENSOR"),
+                lap(4, "ACTIVITY", 4, 400f, 60, label = "RECOVERY", cadence = 60f, source = "BIKE_SENSOR")
+            ),
+            sport = RideSport.BIKE
+        )
+        assertEquals(
+            listOf("Actividad · Rodando", "Actividad · Parado", "Actividad · Intervalo", "Actividad · Recuperación"),
+            rows.map { it.typeLabel }
+        )
+        assertEquals(listOf(80f, null, 95f, 60f), rows.map { it.avgCadence })
+        assertEquals(listOf(null, null, null, null), rows.map { it.steps })
+        assertEquals(GaitKind.INTERVAL, LapExportRows.kindOf("INTERVAL"))
+    }
 }

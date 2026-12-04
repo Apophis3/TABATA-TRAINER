@@ -34,6 +34,8 @@ import androidx.lifecycle.viewModelScope
 import com.tuapp.tabatatrainer.data.local.*
 import com.tuapp.tabatatrainer.rawlog.RawLogExporter
 import com.tuapp.tabatatrainer.util.ExportUtils
+import com.tuapp.tabatatrainer.util.laps.BikeCardFormatter
+import com.tuapp.tabatatrainer.util.laps.BikeLapMode
 import com.tuapp.tabatatrainer.util.laps.GaitCardFormatter
 import com.tuapp.tabatatrainer.util.laps.GaitSample
 import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
@@ -109,6 +111,30 @@ class SessionDetailViewModel @Inject constructor(
     private val _sport = MutableStateFlow<RideSport?>(null)
     val sport: StateFlow<RideSport?> = _sport.asStateFlow()
 
+    /**
+     * Spec 011, R10: tarjeta «Tramos en bici». [bikeHasGps] = false si la serie sale solo de las lecturas (spinning,
+     * RF-10.3). El criterio empieza en Velocidad y no se guarda (RF-10.1); la sensibilidad es la de la tarjeta.
+     */
+    private val _bikeHasGps = MutableStateFlow(true)
+    val bikeHasGps: StateFlow<Boolean> = _bikeHasGps.asStateFlow()
+
+    private val _bikeCriterion = MutableStateFlow(BikeCardFormatter.DEFAULT_CRITERION)
+    val bikeCriterion: StateFlow<BikeLapMode> = _bikeCriterion.asStateFlow()
+
+    fun setBikeCriterion(criterion: BikeLapMode) {
+        if (criterion.classifier != null) _bikeCriterion.value = criterion
+    }
+
+    /** Tramos en bici con el criterio y la sensibilidad elegidos; null si la sesión no es en bici o no hay serie */
+    val bikeSummary: StateFlow<GaitSummary?> =
+        combine(_gaitSamples, _gaitSensitivity, _bikeCriterion, _sport) { samples, sensitivity, criterion, sport ->
+            val classifier = criterion.classifier
+            if (sport != RideSport.BIKE || samples == null || classifier == null) null
+            else GaitSummary.build(samples, sensitivity, classifier)
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** `null` si la sesión no tiene carpeta de registro en bruto: entonces no se muestra nada (R13). */
     private val _rawLog = MutableStateFlow<RawLogInfo?>(null)
     val rawLog: StateFlow<RawLogInfo?> = _rawLog.asStateFlow()
@@ -121,12 +147,18 @@ class SessionDetailViewModel @Inject constructor(
             _gpsPoints.value = gpsDao.getPointsForSessionSync(sessionId)
             _laps.value = gpsDao.getLapsForSessionSync(sessionId)
             val points = _gpsPoints.value
-            _gaitSamples.value =
-                if (_session.value?.activityType == "FREE_RIDE" && points.size >= 2) {
-                    val readings = _readings.value
-                    withContext(Dispatchers.Default) { GaitSeriesBuilder.build(points, readings) }
-                        .takeIf { it.isNotEmpty() }
-                } else null
+            val readings = _readings.value
+            val isRide = _session.value?.activityType == RideSport.ACTIVITY_FREE_RIDE
+            // Spec 011, RF-10.3: en bici sin GPS (spinning) la serie sale solo de las lecturas
+            val fromReadings = isRide && points.size < 2 && _sport.value == RideSport.BIKE
+            _bikeHasGps.value = !fromReadings
+            _gaitSamples.value = when {
+                isRide && points.size >= 2 ->
+                    withContext(Dispatchers.Default) { GaitSeriesBuilder.build(points, readings) }.takeIf { it.isNotEmpty() }
+                fromReadings ->
+                    withContext(Dispatchers.Default) { GaitSeriesBuilder.buildFromReadings(readings) }.takeIf { it.isNotEmpty() }
+                else -> null
+            }
             _rawLog.value = withContext(Dispatchers.IO) {
                 rawLogExporter.sessionDir(sessionId)
                     ?.takeIf { it.isDirectory }
@@ -198,6 +230,9 @@ fun SessionDetailScreen(
     val gaitSummary by viewModel.gaitSummary.collectAsState()
     val gaitSensitivity by viewModel.gaitSensitivity.collectAsState()
     val sport by viewModel.sport.collectAsState()
+    val bikeSummary by viewModel.bikeSummary.collectAsState()
+    val bikeCriterion by viewModel.bikeCriterion.collectAsState()
+    val bikeHasGps by viewModel.bikeHasGps.collectAsState()
     // Spec 011, RF-4.1 / RF-6.1: en bici sin pasos ni zancada; Tabata (sin deporte) y a pie, como hoy
     val showSteps = sport?.showsSteps ?: true
 
@@ -263,11 +298,22 @@ fun SessionDetailScreen(
                 }
 
                 // Spec 010, R4: tramos andando / corriendo (solo Ruta Libre con al menos 2 puntos GPS).
-                // Spec 011, RF-4.2: en bici no sale (la de «Tramos en bici» llega en la fase B)
+                // Spec 011, RF-4.2: en bici no sale; en su lugar, «Tramos en bici» (R10)
                 gaitSummary?.takeIf { sport != RideSport.BIKE }?.let { summary ->
                     Spacer(modifier = Modifier.height(16.dp))
                     GaitSegmentsCard(
                         summary = summary,
+                        sensitivity = gaitSensitivity,
+                        onSensitivityChange = viewModel::setGaitSensitivity
+                    )
+                }
+                bikeSummary?.takeIf { sport == RideSport.BIKE }?.let { summary ->
+                    Spacer(modifier = Modifier.height(16.dp))
+                    BikeSegmentsCard(
+                        summary = summary,
+                        hasGps = bikeHasGps,
+                        criterion = bikeCriterion,
+                        onCriterionChange = viewModel::setBikeCriterion,
                         sensitivity = gaitSensitivity,
                         onSensitivityChange = viewModel::setGaitSensitivity
                     )
@@ -1116,6 +1162,89 @@ private fun GaitSegmentsCard(
                         Text(row.pace, modifier = Modifier.weight(1f))
                         Text(row.hr, modifier = Modifier.weight(1f))
                         row.spm?.let { Text(it, modifier = Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Spec 011, R10: tramos en bici calculados al abrir la sesión (no se guardan). Selector Velocidad / Cadencia y
+ * sensibilidad (RF-10.1), resumen por actividad y una fila por tramo (RF-10.2). Por Velocidad sin GPS, solo el aviso
+ * (RF-10.3). Los textos salen de [BikeCardFormatter].
+ */
+@Composable
+private fun BikeSegmentsCard(
+    summary: GaitSummary,
+    hasGps: Boolean,
+    criterion: BikeLapMode,
+    onCriterionChange: (BikeLapMode) -> Unit,
+    sensitivity: GaitSensitivity,
+    onSensitivityChange: (GaitSensitivity) -> Unit
+) {
+    val showsSegments = BikeCardFormatter.showsSegments(criterion, hasGps)
+    val rows = remember(summary, hasGps) { summary.segments.map { BikeCardFormatter.row(it, hasGps) } }
+    val lines = remember(summary, hasGps) { summary.totals.map { BikeCardFormatter.summaryLine(it, hasGps) } }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = BikeCardFormatter.TITLE,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BikeCardFormatter.CRITERIA.forEach { option ->
+                    FilterChip(
+                        selected = option == criterion,
+                        onClick = { onCriterionChange(option) },
+                        label = { Text(option.label) }
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GaitSensitivity.values().forEach { level ->
+                    FilterChip(
+                        selected = level == sensitivity,
+                        onClick = { onSensitivityChange(level) },
+                        label = { Text(GaitCardFormatter.label(level)) }
+                    )
+                }
+            }
+            if (!showsSegments) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    BikeCardFormatter.NO_GPS_SPEED_WARNING,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Spacer(modifier = Modifier.height(8.dp))
+                lines.forEach { line ->
+                    Text(line, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 2.dp))
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    BikeCardFormatter.headers(hasGps).forEachIndexed { i, header ->
+                        Text(
+                            header,
+                            modifier = if (i == 0) Modifier.width(28.dp) else Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                    rows.forEach { row ->
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Text(row.icon, modifier = Modifier.width(28.dp))
+                            Text(row.duration, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            row.distance?.let { Text(it, modifier = Modifier.weight(1f), maxLines = 1) }
+                            row.speed?.let { Text(it, modifier = Modifier.weight(1f)) }
+                            Text(row.hr, modifier = Modifier.weight(1f))
+                            Text(row.rpm, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }

@@ -62,6 +62,14 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   - Primera prueba (2026-12-03, APK BUILD 179, sin la T-07): detalle de la bici y del paseo, Excel y port bien
     (`traspaso.md`). Falta repetirla con T-06 + T-07: total de tests (552), parada de 1 min a pie, bici con el
     cadenciómetro en C2 (RF-2.4) y las capturas en marcha.
+  - **RF-2.4 comprobado (2026-12-04 08:42, BUILD 183):** spinning `d43a0072` (2:11, sin GPS, Auto → Bici a los 13 s)
+    con «XOSS_C6277_SPINNING SERGIO» fijado en **C2** («Hueco fijo» en Dispositivos; Logcat «C2: Conectado a
+    XOSS_ARENA_C6277»): 117 de 131 lecturas por segundo con cadencia (26–99 rpm, media 62). Logcat de la T-07:
+    «Ruta: casilla HR2 de la vuelta: no». Faltan: el paseo con la parada de 1 min, las capturas en marcha tras
+    NUEVA VUELTA (esa sesión no tiene vueltas) y las de 8 casillas.
+  - **Franja «Última vuelta» comprobada (2026-12-04, spinning `c7344122`, BUILD 187):** capturas en marcha tras NUEVA
+    VUELTA («Última vuelta · M3», 03:29, 98, 67 rpm) y al terminar («Última vuelta · M4», 02:45, 82, 2 rpm). **Solo
+    falta el paseo con la parada de 1 min** (necesita GPS, en la calle).
 
 - [ ] T-07 **Casilla HR2 solo con pulsómetro en HR2** (§5 ter; RF-3.7, D14; cambia «siguen 9 casillas» de la spec
   007, R7.2). Se programa justo después de la T-06 y se prueba en la misma salida que la repetición de la T-06.
@@ -70,6 +78,8 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   - Usuario: tests (total leído del XML), instalar y, con un solo pulsómetro, capturas de la página 3 en vertical y
     en horizontal (8 casillas, sin HR2) y la línea «casilla HR2 de la vuelta: no» del Logcat. Si hay una segunda
     banda a mano: encenderla a mitad de ruta, aceptarla en el aviso y ver que aparece la casilla HR2.
+  - **Comprobada (2026-12-04, spinning `c7344122`, BUILD 187):** página 3 con **8 casillas, sin HR2**, en vertical y
+    en horizontal (capturas del usuario). No se probó la segunda banda a mitad de ruta.
 
 ### Fase B — vueltas por actividad en bici
 - [x] T-08 **Motor común y clasificadores (sin Android)** (§7, §9 umbrales; RF-7.1 a RF-7.4, RF-8.1, RF-8.2, D6).
@@ -85,6 +95,38 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
 - [ ] T-09 **Integración, avisos y tarjeta «Tramos en bici»** (§4 fila «Vueltas por actividad», §8; RF-9.1 a RF-9.4,
   RF-10.1 a RF-10.3). Tests: `LapRowFormatterTest`, `LapExportTest` (etiquetas de actividad de bici),
   `BikeCardFormatterTest`, `GaitSeriesBuilderTest` (serie sin GPS).
+  - Programada el 2026-12-04 (plan §8 bis; spec D16, D17, RF-7.5 nuevo, RF-9.3 y RF-9.4 aclarados). Ajuste de bici
+    guardado (`bike_mode`, `bike_sensitivity`), ventana «Vueltas por actividad» desde la pastilla, `ActivityLapSetup`
+    / `ActivityLapChip`, servicio (tracker de bici, ancla de la primera vuelta, Velocidad espera al GPS, sin RF-6.8,
+    vibraciones de bici), serie con cadencia de bici y sin GPS, `GaitSummary` con clasificador, `BikeCardFormatter` y
+    tarjeta «Tramos en bici». **21 tests nuevos: `./gradlew test` = 589/589 (2026-12-04, 09:01).** Nuevos `ActivityLapSetupTest` (6) y
+    `BikeCardFormatterTest` (8); 2 en `LapRowFormatterTest`, 1 en `LapExportTest`, 4 en `GaitSeriesBuilderTest`.
+  - Port (`herramientas/bike_port.py`) sobre la spinning `d43a0072` (sin GPS): Velocidad no crea vueltas; Cadencia ·
+    Normal «Parado 0:00–0:35 · Recuperación 0:35–2:10» (el Intervalo de 0:11–0:35 dura 24 s < 30 s y se une al
+    anterior, RF-8.1); Nerviosa, 5 tramos con los dos Intervalos.
+  - Usuario: `./gradlew test` (589), instalar y, en casa con la spinning: «Vueltas» en Cadencia · Normal, una sesión
+    con arreones de ≥ 1 min a ≥ 75 rpm y ratos suaves; avisos «🔥 Intervalo» / «😮‍💨 Recuperación» con su vibración,
+    vueltas en la página 4 y el detalle con «Tramos en bici» (Cadencia; en Velocidad, «Sin GPS: usa Cadencia»).
+- [ ] T-09 bis **Hueco con lecturas > 0 para la media de la sesión y de las vueltas** (plan §8 ter; RF-2.5, D18).
+  Pedida por el usuario el 2026-12-04 tras la sesión `4e52f7fe` (media guardada 0,0 y M1 / M2 sin cadencia con C2 a
+  64 rpm). `DualSlotSamples.primarySlot()` y 3 tests nuevos en `DualSlotSamplesTest`: `./gradlew test` = 592/592 (09:36). Se prueba
+  en la misma sesión de spinning que la T-09: con dos cadenciómetros, la media de la sesión y la de las vueltas
+  manuales deben salir del que pedalea.
+  - **Prueba de la T-09 y la T-09 bis (2026-12-04 10:06–10:15, spinning `c7344122`, 8:24, Bici, sin GPS, BUILD 187):**
+    dos bicis por ANT+ (Tabata v7 cerrada: «cadencia1» 50669 en C1, XOSS 6277 en C2), «Vueltas» en Cadencia · Normal.
+    - Auto → Bici a los 3 s; el tracker pasa a «Bici · Cadencia · Normal». 6 vueltas por actividad en vivo:
+      Recuperación 0:00–4:06 · Intervalo 4:06–5:00 · Recuperación 5:00–5:46 · Parado 5:46–7:01 · Recuperación
+      7:01–7:53 · Parado 7:53–8:22, **igual que `bike_port.py`** (Suave igual; Nerviosa, 8).
+    - Detalle, «Tramos en bici»: en Cadencia · Normal las mismas 6 filas (Tiempo, Pulso, rpm; sin km ni km/h) y el
+      resumen «Intervalo · 1 tramo · 0:54 / Recuperación · 3 tramos · 5:44 / Parado · 2 · 1:44»; en Velocidad, «Sin
+      GPS: usa Cadencia». Capturas del usuario.
+    - T-09 bis: M1 = 52,4 rpm (C1 sin lecturas > 0 en esa vuelta → C2). Las dos bicis pedalearon a la vez: con el
+      Logcat (cada «Valor recibido» por hueco), la sesión C1 25,2 / C2 42,9 → se guarda C1; M4 = 2,3 rpm es la media
+      real de C1 (su bici casi parada; los ceros cuentan).
+    - **T-09 ter descartada (2026-12-04):** se propuso elegir el hueco con más segundos pedaleando; simulada con el
+      Logcat, no cambiaba M4 y pasaba M2 a C2, mezclando ciclistas. C1 sigue siendo el ciclista 1, como HR1.
+    - Anotado, sin cambiar: las vueltas Parado guardan `cadenceSource` PEDOMETER y cadencia vacía.
+    - Falta que el usuario confirme que notó las vibraciones y vio los avisos de cada cambio.
 - [ ] T-10 **Prueba del usuario (fase B).** Salida en bici con Velocidad · Normal y otra con Cadencia · Normal
   (anotar paradas e intervalos reales), y una sesión corta de spinning con Cadencia. Evidencia: lista de vueltas en
   vivo, Logcat de los cortes y el detalle. Cubre R7 a R10; con lo anotado se revisan los umbrales (RF-7.4).

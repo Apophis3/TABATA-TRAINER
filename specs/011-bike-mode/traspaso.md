@@ -1,6 +1,56 @@
-# Traspaso Spec 011 — T-08 validada; T-06 y T-07 esperan la prueba en la calle (2026-12-04, mañana)
+# Traspaso Spec 011 — T-09 y T-09 bis probadas en la spinning; T-06 a falta del paseo (2026-12-04)
 
 ## Estado al cerrar el hilo (leer primero)
+- **Prueba de la T-09 + T-09 bis (2026-12-04 10:06–10:15, spinning `c7344122`, BUILD 187, 592/592):** detalle en
+  `tasks.md` (T-09 bis). Dos bicis por ANT+ una vez cerrada Tabata v7. Las 6 vueltas por actividad en vivo y las 6
+  filas de «Tramos en bici» (Cadencia · Normal) son **iguales al port**; en Velocidad sin GPS, «Sin GPS: usa
+  Cadencia». M1 = 52,4 rpm (T-09 bis bien). Falta solo que el usuario confirme vibraciones y avisos.
+  - T-07 comprobada: página 3 con 8 casillas en vertical y en horizontal. T-06: franja «Última vuelta» comprobada;
+    **solo falta el paseo con la parada de 1 min** (GPS, en la calle).
+  - **T-09 ter descartada** (pedida y luego descartada por el usuario): elegir el hueco con más segundos pedaleando.
+    Con el Logcat («Valor recibido» por hueco) las dos bicis pedalearon a la vez; M4 = 2,3 rpm es la media real de C1
+    y la regla nueva solo pasaba M2 a C2, mezclando ciclistas. Script de la simulación: `slots.py` en el scratchpad
+    (no se guarda). La pregunta de fondo sigue sin decidir: la media cuenta los ceros.
+  - Anotado: las vueltas Parado guardan `cadenceSource` PEDOMETER y cadencia vacía (no molesta en pantalla).
+  - **Idea del usuario (2026-12-04), fuera de la 011:** vueltas por actividad por **zonas de pulso**, en bici y a pie.
+    Ya estaba fuera por D4 y en el borrador de la 012 (D5: el perfil con FC máx entra con las vueltas por zonas).
+    Encaja en el motor común (`GaitSegmenter` con un clasificador por pulso); necesita FC máx o zonas y tener en
+    cuenta el retraso del pulso. Spec propia, después de la 012.
+  - Siguiente: commit (sin `specs/012-settings/`, `capturas-011/`, `gradle/gradle-daemon-jvm.properties` ni
+    `ver test.txt`). Quedan la T-06 (paseo) y la T-10. **No empezar la T-10 sin permiso.**
+
+## Estado anterior (2026-12-04, 09:40)
+- **T-09 programada; `./gradlew test` = 589/589 (XML de las 09:01, 21 nuevos). Falta la prueba en la spinning.** Sin commit. Archivos:
+  spec (D16, D17, RF-7.5, RF-9.3 / RF-9.4 aclarados, RF-1.7), plan §8 bis, tasks, este traspaso;
+  `ActivityLapSettings`, `ActivityLapSetup.kt` (nuevo, con `ActivityLapChip`), `BikeCardFormatter.kt` (nuevo),
+  `GaitSeriesBuilder`, `GaitSummary`, `ActivityLapToggle.kt` (ViewModel), `ActivityLapDialog.kt` (nuevo),
+  `RideSettingsRow`, `SessionDetailScreen` (ViewModel y `BikeSegmentsCard`), `FreeRideService`; tests nuevos
+  `ActivityLapSetupTest`, `BikeCardFormatterTest` y añadidos en `LapRowFormatterTest`, `LapExportTest`,
+  `GaitSeriesBuilderTest`. Diseño de la ventana decidido por el agente (D16).
+- **RF-2.4 comprobado** con la spinning `d43a0072` en C2 (ver `tasks.md`, T-06). El usuario no sabía fijar el hueco:
+  es «Dispositivos» (tocar la barra de sensores) → tarjeta del aparato → «Hueco fijo» Auto / C1 / C2. Ahora
+  «XOSS_C6277_SPINNING SERGIO» está fijo en **C2**; los otros dos cadenciómetros, en Auto.
+- Siguiente (usuario): `./gradlew test` solo, el agente lee el total del XML; luego instalar y probar la T-09 en la
+  spinning (`tasks.md`). La T-06 / T-07 siguen pendientes de lo que dice `tasks.md`. **No empezar la T-10 sin permiso.**
+- **Primera prueba con BUILD 185 (2026-12-04 09:11–09:25, sesión `4e52f7fe`, 14:08, Bici, sin GPS), dos spinning a la
+  vez y Tabata v7 (`com.apo.tabata7`, otra app del usuario) abierta con el pincho ANT+ USB:**
+  - La T-09 no se probó: el criterio de bici estaba en Apagado (no hay clave `bike_mode`; a pie, Nerviosa). Ninguna
+    vuelta por actividad, como debe ser.
+  - **Solo un cadenciómetro en la app.** El pincho ANT+ lo tenía Tabata v7: Android la abrió al enchufarlo (09:10:33,
+    `USB_DEVICE_ATTACHED`) y nuestra app recibió `ADAPTER_NOT_DETECTED`. Solo una app puede usar el pincho. Por BLE,
+    «CAD-BLE0640493_SPINNING 2» (F8:EA:57:14:84:DE) se conectaba, mandaba un «0 rpm» y luego nada (reconexión cada
+    30 s); Tabata v7 también estaba conectada a él por BLE y no recibió ninguna notificación. Por ANT+ (número 50669 =
+    640493 & 0xFFFF) sí mandaba: Tabata v7 vio 656 vueltas de biela. C2 (XOSS C6277, fijo) bien: 746 de 841 lecturas
+    por segundo con cadencia (28–89 rpm, media 64).
+  - **Fallo nuestro que destapa:** la media de cadencia de la sesión se guardó en **0,0** y las vueltas manuales M1 /
+    M2 sin cadencia. `DualSlotSamples.primarySlot()` elige C1 si tiene alguna lectura, y C1 solo tuvo los «0 rpm» de
+    cada reconexión, así que se perdió la de C2. Relacionado con lo anotado de «la media cuenta los ceros».
+    **Arreglado (T-09 bis, D18, RF-2.5, plan §8 ter):** `primarySlot()` elige el primer hueco con alguna lectura
+    > 0; 3 tests nuevos en `DualSlotSamplesTest`: `./gradlew test` = **592/592** (XML de las 09:36). Falta la prueba. Con el Logcat de esa sesión
+    (desde 09:14:52): C1 20 lecturas, todas 0; C2 598 (505 > 0), media 56,1 y máx 89: antes se guardaba 0,0, ahora
+    se guardaría 56,1. La media sigue contando los ceros (sin decidir).
+
+## Estado anterior (2026-12-04, mañana)
 - **Todo commiteado en `main`** (commit «Spec 011 T-08: clasificadores de bici y motor común (568/568)», sobre
   `cd7dac8`): `BikeClassifier.kt`, `BikeLapMode.kt`, `GaitSegmenter.kt` (`GaitKind` con `RIDE` / `INTERVAL` /
   `RECOVERY`, `GaitSample.bikeCadence`, clasificador como parámetro), `ActivityLapTracker.kt`, `GaitCardFormatter.kt`,
@@ -20,7 +70,9 @@
   en 268. **Paradas (RF-5.1):** 26 huecos de 12–140 s, todos a 0–3,1 m con lecturas en el 85–100 % → parado; la serie
   pasa de 13:28 a 29:51. **bike_port, Velocidad · Normal:** Rodando / Parado con la parada larga 4:15–19:51, otra
   20:36–25:21 y dos cortas (3:11–3:27 y 26:21–26:34). Cadencia: nunca pasó de 68 rpm → Recuperación / Parado.
-  **Pregunta abierta al usuario:** ¿el cadenciómetro iba en C2? Si sí, esta salida ya prueba RF-2.4.
+  **Cadenciómetro en C1** (respuesta del usuario, 2026-12-04: solo se detectó y usó uno, y sin hueco fijo entra en
+  el primero libre): **no prueba RF-2.4**. Para probarlo hay que **fijar** el cadenciómetro en C2 desde
+  «Dispositivos»; si no, con uno solo vuelve a entrar en C1.
 - Anotado, no es de la 011: la cadencia media guardada de la sesión cuenta los ceros (4,0 rpm en `ac910cf9`; 25 en
   `59d01f48`, donde la media de las lecturas > 0 es 51); igual en las vueltas manuales. El usuario no ha decidido.
 - Copias de la base en modo lectura: se rehacen en cada hilo, en el scratchpad (`adb exec-out run-as
