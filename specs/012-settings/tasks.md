@@ -27,7 +27,7 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   **Tests 648/648 en verde** (XML 2026-12-06 18:07; cubre también los de la T-02 y la T-02b). BUILD 203 en el S22.
   Falta solo la prueba en el móvil (sirve también de prueba de campo de la T-02b: el criterio único).
   Usuario: tests, instalar sin desinstalar, «Vueltas» → Pulso (ver las seis zonas con FC máx 185) y ruta corta.
-- [ ] T-03 **Engranaje y hoja en Ruta Libre** (plan §3; R4). Usuario: con una ruta en marcha, abrir el engranaje,
+- [x] T-03 **Engranaje y hoja en Ruta Libre** — validada 2026-12-06 (BUILD 209, 648/648) (plan §3; R4). Usuario: con una ruta en marcha, abrir el engranaje,
   Dispositivos, «Perfil y zonas» y volver: el cronómetro sigue y la ruta no se corta (Logcat sin «Ruta iniciada»
   nuevo).
   **Código hecho 2026-12-06** (sin compilar; la T-02c sigue pendiente de su prueba en el móvil, el usuario no puede
@@ -40,6 +40,11 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   «Perfil y zonas» y volver (no hubo otro arranque del servicio: no se hizo), lo mismo en pausa, horizontal y
   `./gradlew test` (no había XML). Arreglado tras la prueba: «Reconectar» en marcha ya no pone «Pulsa iniciar» en la
   notificación (plan §3). **Tests 648/648** (XML 2026-12-06 18:36, con ese arreglo).
+  **2.ª prueba (BUILD 209, 18:38–18:43):** el usuario lo da todo por bueno (engranaje en vertical y horizontal, hoja,
+  Dispositivos, «Perfil y zonas» y volver, en marcha y en pausa; captura con «PAUSADO» y el engranaje). Logcat: un solo
+  «Ruta iniciada» (`af915764`), pausa a las 18:39:52 que se mantiene hasta Detener (18:43:36, 2 vueltas guardadas),
+  Reconectar en pausa (18:42:04) sin tocar la notificación, sin cierres. (Auto pasó a Bici a los 13 s por 35–39 rpm
+  en C1: correcto, 011 RF-1.3.)
 - [ ] T-04 **Cambios en marcha** (plan §4; R6, RF-5.4). `ActivityLapReconfig`, `SportTime`, `AutoLapTracker` con
   intervalo, servicio. Tests nuevos. Usuario: ruta corta cambiando sensibilidad, criterio, deporte y vuelta
   automática; el agente lee el Logcat y la base.
