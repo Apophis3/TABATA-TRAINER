@@ -77,15 +77,25 @@ Va antes de la 013 (vueltas por zonas de pulso), que le pasa su R1 (FC de R3+ y 
 - **RF-5.1** **Deporte**: Auto (por defecto) / A pie / Bici.
 - **RF-5.2** **Vueltas** (petición del usuario, 2026-12-06: **una sola opción para a pie y bici**; sustituye a
   «Vueltas a pie» y «Vueltas en bici»): criterio **Apagado / Velocidad / Cadencia / Pulso** y sensibilidad
-  **Suave / Normal / Nerviosa** (por defecto Apagado y Normal). Vale para el deporte en curso:
+  **Suave / Normal / Nerviosa** (por defecto Normal; el criterio por defecto pasa a **Auto**, RF-5.2 bis). Vale
+  para el deporte en curso:
   | Criterio | A pie | En bici |
   |---|---|---|
   | Velocidad | correr / andar / parado solo por la velocidad GPS (umbrales de la 010: correr ≥ 8 km/h, andar 2–7, parado < 1,5) | rodando / parado (011 RF-7.2) |
   | Cadencia | correr / andar / parado por los pasos/min (el criterio de hoy, 010 R1; sin pasos mira la velocidad) | intervalo / recuperación / parado por las pedaladas (011 RF-7.3) |
   | Pulso | cambio de zona R0–R4 con la FC máx (D7) — **T-02c** | igual |
   Velocidad necesita GPS: sin GPS (spinning, cinta) no corta hasta el primer punto (011 RF-9.4).
+- **RF-5.2 bis — Criterio «Auto»** (petición del usuario, 2026-12-06: «si detecta que es a pie, que coja la
+  velocidad, y si es en bicicleta, el pulso»). Opción nueva, la primera de la lista y **la de por defecto**:
+  **a pie → Velocidad; en bici → Pulso**. Con Deporte Auto, al pasar de a pie a bici (o al revés, T-05) cambia de
+  criterio con el deporte (el tracker ya se cambia, 011 RF-9.3). Con A pie o Bici forzados, el de ese deporte.
+  - En bici sin zonas (Perfil sin FC máx ni fecha de nacimiento) → Velocidad.
+  - En bici con zonas pero sin pulsómetro: como Pulso, no corta hasta el primer pulso (013 RF-2.2).
+  - La sensibilidad es la misma para los dos. Los demás criterios siguen valiendo igual a pie y en bici.
+  - Logcat: «Vueltas por actividad: Bici · Auto: Pulso · Normal (FC ref. 185)».
+  - Quien ya tenga un criterio guardado lo conserva: elige «Auto» una vez en la hoja o en Ajustes.
 - **RF-5.3** Paso de lo guardado antes: si no hay criterio nuevo guardado, sale del de antes (bici encendida → su
-  criterio y su sensibilidad; si no, a pie encendido → Cadencia con su sensibilidad; si no, Apagado). La pastilla
+  criterio y su sensibilidad; si no, a pie encendido → Cadencia con su sensibilidad; si no, **Auto**, RF-5.2 bis). La pastilla
   «Vueltas» de PREPARADO y su ventana usan lo mismo. Las tarjetas del detalle de la sesión no cambian.
 - **RF-5.4** **Vuelta automática por distancia**, una para a pie y otra para bici: Apagada / 1 / 2 / 5 km. Por
   defecto 1 km en los dos (lo de hoy). Al cambiarla en marcha, la siguiente vuelta automática se cuenta desde el

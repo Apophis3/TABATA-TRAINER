@@ -53,7 +53,7 @@ fun RideSettingsPanel(rideRunning: Boolean, modifier: Modifier = Modifier) {
                 { if (it == RideSportMode.AUTO) "Auto (a pie y bici)" else it.label }, sportVm::setMode
             )
         }
-        Setting("Vueltas", "Cortan una vuelta al cambiar de actividad. El mismo criterio a pie y en bici.") {
+        Setting("Vueltas", "Cortan una vuelta al cambiar de actividad. Auto: a pie por Velocidad y en bici por Pulso.") {
             Options(
                 LapCriterion.values().toList(), lapCriterion, { it.label }, lapsVm::setCriterion,
                 isEnabled = { pulseAllowed(it, lapCriterion, pulseZones) }

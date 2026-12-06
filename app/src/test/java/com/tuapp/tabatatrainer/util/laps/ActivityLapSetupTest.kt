@@ -74,8 +74,10 @@ class ActivityLapSetupTest {
     @Test
     fun chip_shows_the_criterion_and_is_on_unless_off() {
         assertEquals(
-            listOf("Apagado", "Velocidad", "Cadencia", "Pulso"), LapCriterion.values().map { ActivityLapChip.value(it) }
+            listOf("Auto", "Apagado", "Velocidad", "Cadencia", "Pulso"),
+            LapCriterion.values().map { ActivityLapChip.value(it) }
         )
+        assertTrue(ActivityLapChip.isOn(LapCriterion.AUTO))
         assertFalse(ActivityLapChip.isOn(LapCriterion.OFF))
         assertTrue(ActivityLapChip.isOn(LapCriterion.SPEED))
         assertTrue(ActivityLapChip.isOn(LapCriterion.CADENCE))
@@ -104,6 +106,32 @@ class ActivityLapSetupTest {
 
         // Velocidad y Cadencia no esperan al pulso
         assertFalse(ActivityLapSetup.of(RideSport.FOOT, LapCriterion.CADENCE, GaitSensitivity.NORMAL, zones)!!.needsHr)
+    }
+
+    // ------------------------------------------------------------------ Auto (spec 012, RF-5.2 bis, T-02d)
+
+    @Test
+    fun auto_on_foot_goes_by_speed_only() {
+        val setup = ActivityLapSetup.of(RideSport.FOOT, LapCriterion.AUTO, GaitSensitivity.NORMAL, PulseZones(185))!!
+        assertEquals(GaitKind.RUN, setup.classifier(walkingSteps, null))   // pasos de andar, pero 10 km/h: correr
+        assertTrue(setup.needsGps)
+        assertFalse(setup.needsHr)
+        assertEquals("A pie · Auto: Velocidad · Normal", setup.label)
+    }
+
+    @Test
+    fun auto_on_bike_goes_by_pulse_or_by_speed_without_profile_zones() {
+        val pulse = ActivityLapSetup.of(RideSport.BIKE, LapCriterion.AUTO, GaitSensitivity.NORMAL, PulseZones(185))!!
+        assertEquals(GaitKind.R2, pulse.classifier(hrSample, null))   // 150 lpm con 185: R2 (148–166)
+        assertTrue(pulse.needsHr)
+        assertFalse(pulse.needsGps)
+        assertEquals("Bici · Auto: Pulso · Normal (FC ref. 185)", pulse.label)
+
+        val speed = ActivityLapSetup.of(RideSport.BIKE, LapCriterion.AUTO, GaitSensitivity.SOFT, null)!!
+        assertEquals(GaitKind.RIDE, speed.classifier(sample, null))
+        assertTrue(speed.needsGps)
+        assertFalse(speed.needsHr)
+        assertEquals("Bici · Auto: Velocidad · Suave", speed.label)
     }
 
     @Test

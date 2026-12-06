@@ -38,6 +38,7 @@ data class ActivityLapSetup(
          * Bici: Velocidad → rodando / parado; Cadencia → intervalo / recuperación / parado.
          * Pulso, a pie y en bici: zonas R0–R4 con [zones] (spec 013); sin zonas (Perfil sin FC máx ni fecha de
          * nacimiento), null.
+         * Auto (RF-5.2 bis): a pie Velocidad, en bici Pulso (sin zonas, Velocidad); la etiqueta dice «Auto: Pulso».
          */
         fun of(
             sport: RideSport,
@@ -45,12 +46,14 @@ data class ActivityLapSetup(
             sensitivity: GaitSensitivity,
             zones: PulseZones? = null
         ): ActivityLapSetup? {
-            val classifier: GaitClassify = when (criterion) {
-                LapCriterion.OFF -> return null
+            val applied = criterion.resolve(sport, zones != null)
+            val name = if (criterion == LapCriterion.AUTO) "${criterion.label}: ${applied.label}" else applied.label
+            val classifier: GaitClassify = when (applied) {
+                LapCriterion.OFF, LapCriterion.AUTO -> return null   // AUTO no sale de resolve
                 LapCriterion.PULSE -> return zones?.let {
                     ActivityLapSetup(
                         sport, sensitivity, HrZoneClassifier(it), needsGps = false,
-                        label = "${sport.label} · ${criterion.label} · ${GaitCardFormatter.label(sensitivity)} " +
+                        label = "${sport.label} · $name · ${GaitCardFormatter.label(sensitivity)} " +
                             "(FC ref. ${it.refHr})",
                         needsHr = true
                     )
@@ -60,8 +63,8 @@ data class ActivityLapSetup(
             }
             return ActivityLapSetup(
                 sport, sensitivity, classifier,
-                needsGps = criterion == LapCriterion.SPEED,
-                label = "${sport.label} · ${criterion.label} · ${GaitCardFormatter.label(sensitivity)}"
+                needsGps = applied == LapCriterion.SPEED,
+                label = "${sport.label} · $name · ${GaitCardFormatter.label(sensitivity)}"
             )
         }
     }
@@ -79,6 +82,8 @@ object ActivityLapChip {
 
     /** Qué hace el criterio a pie y en bici (ventana y Ajustes) */
     fun help(criterion: LapCriterion): String = when (criterion) {
+        LapCriterion.AUTO -> "A pie, por Velocidad (GPS). En bici, por Pulso (zonas R0–R4; sin FC máx ni fecha de " +
+            "nacimiento en el Perfil, por Velocidad)."
         LapCriterion.OFF -> "Sin vueltas por actividad."
         LapCriterion.SPEED -> "Solo GPS. A pie: correr, andar y parado. En bici: rodando y parado."
         LapCriterion.CADENCE -> "A pie: por los pasos. En bici: intervalo, recuperación y parado (cadenciómetro)."
@@ -91,5 +96,5 @@ object ActivityLapChip {
     const val TITLE = "Vueltas por actividad"
     const val CRITERION = "Criterio"
     const val SENSITIVITY = "Sensibilidad"
-    const val AUTO_NOTE = "En Auto, el mismo criterio a pie y en bici: al cambiar de deporte empieza vuelta nueva."
+    const val AUTO_NOTE = "Deporte Auto: al pasar a bici empieza vuelta nueva (con el criterio Auto, de Velocidad a Pulso)."
 }

@@ -81,8 +81,9 @@ fun pulseAllowed(option: LapCriterion, selected: LapCriterion, zones: PulseZones
     option != LapCriterion.PULSE || zones != null || selected == LapCriterion.PULSE
 
 /**
- * Spec 013, RF-1.3: con Pulso elegido, las seis zonas en lpm para comprobarlas; sin zonas, qué falta en el Perfil.
- * Sin Pulso, nada. La usan esta ventana y `RideSettingsPanel`.
+ * Spec 013, RF-1.3: con Pulso (o Auto, que en bici va por Pulso: spec 012, RF-5.2 bis) elegido, las seis zonas en lpm
+ * para comprobarlas; sin zonas, qué falta en el Perfil (en rojo solo con Pulso: Auto cae a Velocidad). Con los demás,
+ * nada. La usan esta ventana y `RideSettingsPanel`.
  */
 @Composable
 fun PulseZoneLines(criterion: LapCriterion, zones: PulseZones?) {
@@ -95,7 +96,7 @@ fun PulseZoneLines(criterion: LapCriterion, zones: PulseZones?) {
         )
         return
     }
-    if (criterion != LapCriterion.PULSE) return
+    if (criterion != LapCriterion.PULSE && criterion != LapCriterion.AUTO) return
     PulseZones.ZONES.forEach { zone -> Text(zones.rangeLabel(zone), style = MaterialTheme.typography.bodySmall) }
 }
 

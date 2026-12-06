@@ -27,6 +27,13 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   **Tests 648/648 en verde** (XML 2026-12-06 18:07; cubre también los de la T-02 y la T-02b). BUILD 203 en el S22.
   Falta solo la prueba en el móvil (sirve también de prueba de campo de la T-02b: el criterio único).
   Usuario: tests, instalar sin desinstalar, «Vueltas» → Pulso (ver las seis zonas con FC máx 185) y ruta corta.
+- [ ] T-02d **Criterio «Auto»: a pie Velocidad, en bici Pulso** (plan §2 quater; RF-5.2 bis; pedido por el usuario
+  el 2026-12-06 por la noche). **Código hecho 2026-12-06** (sin compilar, va en la BUILD 210 con la 007 R6.1):
+  `LapCriterion.AUTO` (por defecto) y `resolve`, `ActivityLapSetup.of`, textos de la ventana y de Ajustes. Servicio
+  sin cambios. Tests: `LapCriterionTest` +1, `ActivityLapSetupTest` +2 → total esperado **651**.
+  Usuario: tests, instalar sin desinstalar, en «Vueltas» elegir **Auto** (lo guardado antes se conserva) y Deporte
+  Auto; ruta que empiece andando y siga en bici. El agente lee en el Logcat «A pie · Auto: Velocidad» al inicio y
+  «Bici · Auto: Pulso» al pasar a bici. Sirve también de prueba en ruta de la T-02c.
 - [x] T-03 **Engranaje y hoja en Ruta Libre** — validada 2026-12-06 (BUILD 209, 648/648) (plan §3; R4). Usuario: con una ruta en marcha, abrir el engranaje,
   Dispositivos, «Perfil y zonas» y volver: el cronómetro sigue y la ruta no se corta (Logcat sin «Ruta iniciada»
   nuevo).

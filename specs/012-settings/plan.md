@@ -64,6 +64,21 @@ mismo paquete. Sin dependencias nuevas de Gradle y sin migración de Room.
 - Adelanta el núcleo de la 013 (T-02 y la parte de criterio de la T-04) con la referencia de D7 (FC máx). Plan
   detallado al empezarla, tras repasar la 013.
 
+## §2 quater Criterio «Auto» — T-02d (RF-5.2 bis)
+- `LapCriterion.AUTO("Auto")`, primero del enum y `DEFAULT`. `resolve(sport, hasZones)`: AUTO → a pie SPEED, en bici
+  PULSE (sin zonas, SPEED); el resto se devuelve igual. `migrate`: el último caso («nada encendido») da `DEFAULT`.
+- `ActivityLapSetup.of`: resuelve el criterio con el deporte y las zonas y construye como hasta ahora. Etiqueta
+  «Bici · Auto: Pulso · Normal (FC ref. 185)» (con Auto se ve en qué se ha quedado).
+- `ActivityLapChip.help(AUTO)` y `AUTO_NOTE` nuevos; `PulseZoneLines` muestra las zonas también con Auto (sin zonas,
+  el aviso en gris, no en rojo: en bici cae a Velocidad). Texto de «Vueltas» en `RideSettingsPanel`.
+- `FreeRideService`: **sin cambios**. Ya llama a `of` con el deporte de inicio y con `RideSport.BIKE`
+  (`bikeActivitySetup`) y cambia de tracker al pasar Auto a Bici (011 RF-9.3). No toca ciclo de vida, Room ni
+  `SensorManager` (Claves 2 y 3).
+- Tests: `LapCriterionTest` (por defecto Auto, etiquetas, `resolve`, migración sin nada → Auto),
+  `ActivityLapSetupTest` (Auto a pie = Velocidad; en bici = Pulso con zonas y Velocidad sin ellas; pastilla).
+- Riesgo aceptado: con Auto en bici y sin pulsómetro no hay vueltas por actividad (como Pulso). Si molesta, caer a
+  Velocidad sin pulso necesita lógica en el servicio (otra tarea).
+
 ## §3 Engranaje y hoja en Ruta Libre — T-03
 - `PageIndicatorBar` recibe `onOpenSettings`: icono `Icons.Default.Settings` a la derecha de los puntos, mismo
   tamaño táctil (40 dp). Visible en las cuatro ventanas (la barra ya lo está).
