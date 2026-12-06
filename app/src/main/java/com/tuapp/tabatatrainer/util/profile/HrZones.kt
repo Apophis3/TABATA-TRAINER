@@ -3,8 +3,9 @@ package com.tuapp.tabatatrainer.util.profile
 import kotlin.math.roundToInt
 
 /**
- * Zonas de pulso de Pallarés por % de la FC de R3+ (spec 012, D7 y R2; spec 013, D1). R4 por encima de la FC de
- * R3+ es un convenio de la app. Textos propios de la app.
+ * Zonas de pulso de Pallarés por % de una FC de referencia (spec 012, D7 y R2). Desde el 2026-12-06 la referencia es
+ * la FC máx del perfil o, sin ella, la de la edad ([HrZones.reference]); R3+ acaba en ella y R4 es «por encima de tu
+ * FC máx» (convenio de la app). Textos propios de la app.
  */
 enum class HrZone(val label: String, val title: String, val feel: String, val purpose: String) {
     R0(
@@ -33,9 +34,9 @@ enum class HrZone(val label: String, val title: String, val feel: String, val pu
         "Series cortas al máximo aeróbico para subir el VO2máx.",
     ),
     R4(
-        "R4", "Por encima de R3+",
+        "R4", "Por encima de tu FC máx",
         "Al límite: solo aguantas un rato muy corto.",
-        "Repeticiones cortas muy intensas. Ojo: calor, cansancio o deriva también suben el pulso.",
+        "Si llegas aquí, tu FC máx real es más alta: súbela en Perfil. Ojo: calor o cansancio también suben el pulso.",
     ),
 }
 
@@ -49,12 +50,28 @@ data class HrZoneRange(val zone: HrZone, val fromBpm: Int, val toBpm: Int?) {
     }
 }
 
+/** De dónde sale la FC de referencia de las zonas. */
+enum class ZoneSource { HR_MAX, AGE }
+
+/** FC de referencia de las zonas ([bpm]) y de dónde sale. */
+data class ZoneReference(val bpm: Int, val source: ZoneSource)
+
 object HrZones {
-    /** Límite inferior de R1, R2, R3 y R3+ en tanto por uno de la FC de R3+ (< 70, 70–80, 80–90, 90–98, 98–100). */
+    /**
+     * Referencia de las zonas (D7): la FC máx del perfil; sin ella, la de la edad (Tanaka) en [currentMonth] /
+     * [currentYear]; sin ninguna, null (la tabla no sale).
+     */
+    fun reference(profile: UserProfile, currentMonth: Int, currentYear: Int): ZoneReference? {
+        profile.hrMax?.let { return ZoneReference(it, ZoneSource.HR_MAX) }
+        val byAge = profile.ageAt(currentMonth, currentYear)?.let(HrMaxSuggestions::byAge) ?: return null
+        return ZoneReference(byAge, ZoneSource.AGE)
+    }
+
+    /** Límite inferior de R1, R2, R3 y R3+ en tanto por uno de la referencia (< 70, 70–80, 80–90, 90–98, 98–100). */
     private val LOWER_FRACTIONS = doubleArrayOf(0.70, 0.80, 0.90, 0.98)
 
     /**
-     * Las seis zonas con la FC de R3+ [hrR3Plus] (plan §1): límite inferior = `round(p × ref)`, superior = el
+     * Las seis zonas con la FC de referencia [hrR3Plus] (plan §1; hoy la FC máx, ver [reference]): límite inferior = `round(p × ref)`, superior = el
      * siguiente − 1; R3+ acaba en ref y R4 empieza en ref + 1. Con 176: < 123 · 123–140 · 141–157 · 158–171 ·
      * 172–176 · ≥ 177.
      */

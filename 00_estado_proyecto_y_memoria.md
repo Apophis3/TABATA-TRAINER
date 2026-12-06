@@ -19,6 +19,14 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **012 · T-01 hecha:** `util/profile/` (`UserProfile`, `ProfileRules`, `ProfileSettings`, `HrZones`,
   `HrMaxSuggestions`) y consulta de solo lectura `SessionDao.getHighestRecordedHeartRate`. Redondeo de zonas
   corregido en el plan (`round`, no `ceil`). Tests +18 → **616/616** (XML de las 11:22). Siguiente: T-02.
+- **012 · T-02 hecha:** pantalla Ajustes (Perfil, Zonas, Ruta Libre, Dispositivos), Home «Ajustes».
+  Tras la 1.ª prueba el usuario pide: zonas desde su **FC máx** (o la edad), sin campo FC de R3+; apartados plegables;
+  icono genérico de sensores (Bluetooth y ANT+); «Auto (a pie y bici)». Validada en pantalla con FC máx = 185
+  (R3 167–180, R3+ 181–185, R4 ≥ 186). Tests sin pasar aún (**622** esperados).
+- **Pérdida de datos:** la app se desinstaló antes de la instalación de las 11:44 → historial y dispositivos borrados
+  en el S22. Solo queda `backup_db_20260925/`. Aviso al usuario: no aceptar desinstalar.
+- **Pedido del usuario:** una sola opción «Vueltas» para a pie y bici con criterio Apagado / Velocidad / Cadencia /
+  Pulso. Nuevas T-02b (Velocidad y Cadencia) y T-02c (Pulso, lo que más le interesa).
 
 ## 2026-11-28 (noche, 3.ª parte) — Spec 009 · T-07, segunda versión (código hecho, sin compilar)
 - El usuario compiló (BUILD 167), suite **397/397** (XML de las 19:57), y probó en la azotea: «Ver todo», banderita,

@@ -15,4 +15,7 @@ import javax.inject.Inject
 class RideSportToggleViewModel @Inject constructor(private val settings: RideSportSettings) : ViewModel() {
     val mode: StateFlow<RideSportMode> = settings.mode
     fun cycle() = settings.setMode(settings.current().next())
+
+    /** Selector segmentado de Ajustes (spec 012, R5). */
+    fun setMode(value: RideSportMode) = settings.setMode(value)
 }

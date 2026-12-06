@@ -61,4 +61,25 @@ class HrZonesTest {
             assertTrue(zone.label, zone.title.isNotBlank() && zone.feel.isNotBlank() && zone.purpose.isNotBlank())
         }
     }
+
+    @Test
+    fun reference_is_hr_max_when_set() {
+        val p = UserProfile(hrMax = 172, birthMonth = 9, birthYear = 1974)
+        assertEquals(ZoneReference(172, ZoneSource.HR_MAX), HrZones.reference(p, 12, 2026))
+        val z = HrZones.of(172)
+        assertEquals(listOf(0, 120, 138, 155, 169, 173), z.map { it.fromBpm })
+        assertEquals(172, z[4].toBpm)
+    }
+
+    @Test
+    fun reference_falls_back_to_age() {
+        // 52 años: 208 − 0,7 × 52 = 171,6 → 172
+        val p = UserProfile(birthMonth = 9, birthYear = 1974)
+        assertEquals(ZoneReference(172, ZoneSource.AGE), HrZones.reference(p, 12, 2026))
+    }
+
+    @Test
+    fun no_reference_without_hr_max_or_birth() {
+        assertNull(HrZones.reference(UserProfile(hrRest = 60, hrR3Plus = 176), 12, 2026))
+    }
 }

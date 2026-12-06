@@ -555,7 +555,7 @@ private fun ActionBar(actions: HomeActions, dims: HomeDims) {
     ) {
         val mod = Modifier.weight(1f).fillMaxHeight()
         ActionButton(Icons.Outlined.History, "Historial", Color.White, mod, actions.onNavigateToHistory)
-        ActionButton(Icons.Outlined.Person, "Perfil", Color.White, mod, actions.onNavigateToSettings)
+        ActionButton(Icons.Outlined.Settings, "Ajustes", Color.White, mod, actions.onNavigateToSettings)
         ActionButton(Icons.AutoMirrored.Filled.ExitToApp, "Cerrar", DangerRed, mod) { showCloseDialog = true }
     }
 

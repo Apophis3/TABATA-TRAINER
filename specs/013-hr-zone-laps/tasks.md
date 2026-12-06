@@ -4,6 +4,8 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
 (Clave 4). **No se empieza hasta que estén cerradas la 011 y la 012** y el usuario apruebe `spec.md` y `plan.md`
 (con las respuestas a sus tres preguntas).
 
+**Aviso 2026-12-06 (012 D7):** el usuario pide las zonas desde su **FC máx** (guardada 185), no desde la FC de R3+ (176). Repasar D1, D7 y R4 de esta spec antes de la T-01.
+
 - [ ] T-01 **Port en Python** (plan §1; D6, D7). El agente copia la base del S22 (solo lectura) y, con la FC de R3+ del
   usuario (**176**, confirmada el 2026-12-04; por encima, R4), mide la histéresis (0 / 3 / 5 lpm), el número de vueltas por sensibilidad y el retraso del pulso en
   la spinning `c7344122` y en salidas con paradas anotadas. Sin código Kotlin. Evidencia: tabla de resultados aquí.

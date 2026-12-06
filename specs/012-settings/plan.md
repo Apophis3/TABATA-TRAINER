@@ -26,15 +26,43 @@ mismo paquete. Sin dependencias nuevas de Gradle y sin migración de Room.
 - Ruta Libre: componente común `ui/settings/RideSettingsPanel.kt` que usan la pantalla y la hoja de §3. Reutiliza
   `RawLogToggleViewModel`, `ActivityLapToggleViewModel`, `RideSportToggleViewModel` (de `ui/components/`) y los enums
   `ActivityLapMode`, `BikeLapMode`, `GaitSensitivity`, `RideSportMode`. Selectores segmentados (sin ciclar al tocar).
-- Dispositivos: botón que abre `ui/devices/DevicesSheet.kt` (`screen = "Ajustes"`, `liveSession` = hay ruta).
+- Dispositivos: botón que abre `ui/devices/DevicesSheet.kt` (`screen = "Ajustes"`, `liveSession` = `live`,
+  `onReconnect = null`: reconectar sigue en la flecha de cada pantalla).
+- La «Vuelta automática» (RF-5.4) sale en el panel con la T-04, que crea su ajuste y la hace funcionar; en la T-02
+  el panel tiene Deporte, Vueltas a pie, Vueltas en bici y Registro bruto.
+- Lógica pura para los campos: `util/profile/ProfileInput.kt` (texto → vacío / no válido / número; acepta coma o
+  punto; peso con coma al mostrarlo). Test: `ProfileInputTest`.
+- `RideSportToggleViewModel` gana `setMode(mode)` (selector segmentado); `cycle()` sigue para la pastilla.
+- Zonas (cambio del 2026-12-06): `HrZones.reference(profile, mes, año)` → FC máx o, sin ella, Tanaka por edad (`ZoneReference`, `ZoneSource`); `HrZones.of(ref)` no cambia. Apartados plegables (`Section` con `rememberSaveable`).
 - **Análisis de impacto en el grafo (Clave 3):**
   | Cambio | Riesgo | Cómo se evita |
   |---|---|---|
-  | `Screen.Settings` (ya declarada) pasa a tener `composable` | ninguno: destino nuevo, sin argumentos | — |
+  | `Screen.Settings` (ya declarada) pasa a tener `composable`, ruta `settings?live={live}` | ninguno: destino nuevo; `live` es opcional (Bool, por defecto `false`) | Home pasa `false`; Ruta Libre (T-03) pasa `stats.isRunning` (en pausa también cuenta). Sirve para D4 y para `liveSession` de la hoja Dispositivos. No se lee el servicio desde Ajustes |
   | Home → Settings (`onNavigateToSettings`) | doble toque apila dos Ajustes | `launchSingleTop = true` |
   | Ruta Libre → Settings con ruta en marcha | `FreeRideScreen` sale de composición: `onDispose` desenlaza el servicio | el servicio está iniciado con `startForegroundService` (sigue vivo y grabando); al volver, `LaunchedEffect` lo vuelve a iniciar (idempotente: comprobar `onStartCommand` en T-03) y enlazar |
   | Atrás desde Settings | volver a Home en vez de a la ruta | `popBackStack()` simple: vuelve a la pantalla de origen |
   | Estado de la ruta (página del pager, hoja abierta) | se pierde al volver | `rememberSaveable` ya guarda la hoja; el pager vuelve a la página 1 (aceptado) |
+
+## §2 bis Vueltas: un solo criterio — T-02b (RF-5.2, RF-5.3)
+- `util/laps/LapCriterion.kt`: `enum LapCriterion(label) { OFF, SPEED, CADENCE }` (+ `HEART_RATE` en la T-02c) con
+  `fromName` y `migrate(oldFoot: ActivityLapMode, oldBike: BikeLapMode, oldBikeSensitivity)` (RF-5.3).
+- `GaitClassifier.bySpeedOnly(sample, previous)`: el `bySpeed` de hoy, público, ignorando los pasos (a pie · Velocidad).
+- `ActivityLapSetup.of(sport, criterion, sensitivity)`: a pie Velocidad → `bySpeedOnly`, Cadencia → `classify`; bici
+  Velocidad → `BikeClassifier.bySpeed`, Cadencia → `byCadence`. `needsGps` = Velocidad (en los dos). Etiqueta
+  «A pie · Velocidad · Normal». Se quita el `of` viejo.
+- `ActivityLapSettings`: claves nuevas `criterion` y `sensitivity` (`StateFlow`); si faltan, `LapCriterion.migrate` con
+  las viejas (que se quedan, sin usar). `ActivityLapChip`: valor = criterio (+ sensibilidad si no es Apagado).
+- Interfaz: `RideSettingsPanel` con un solo apartado «Vueltas» (criterio + sensibilidad); `ActivityLapDialog` igual;
+  `ActivityLapToggleViewModel` con `criterion`, `sensitivity`, `setCriterion`, `setSensitivity`.
+- `FreeRideService.startRide()` (solo la lectura de ajustes, ~654-668): lee criterio y sensibilidad y llama al `of`
+  nuevo para el deporte de inicio y para `bikeActivitySetup`. No cambia ciclo de vida ni `SensorManager` (Claves 2 y 3).
+- Detalle de la sesión (`BikeLapMode` en sus tarjetas, `GaitSummary`): sin cambios.
+- Tests: `LapCriterionTest` (migración, `fromName`), `ActivityLapSetupTest` reescrito al `of` nuevo, caso de
+  `bySpeedOnly` en `GaitClassifierTest` (o el test de a pie que exista); `ActivityLapModeTest` sigue.
+
+## §2 ter Vueltas por Pulso — T-02c
+- Adelanta el núcleo de la 013 (T-02 y la parte de criterio de la T-04) con la referencia de D7 (FC máx). Plan
+  detallado al empezarla, tras repasar la 013.
 
 ## §3 Engranaje y hoja en Ruta Libre — T-03
 - `PageIndicatorBar` recibe `onOpenSettings`: icono `Icons.Default.Settings` a la derecha de los puntos, mismo

@@ -12,6 +12,7 @@ import com.tuapp.tabatatrainer.ui.workout.WorkoutScreen
 import com.tuapp.tabatatrainer.ui.freeride.FreeRideScreen
 import com.tuapp.tabatatrainer.ui.session.SessionDetailScreen
 import com.tuapp.tabatatrainer.ui.history.HistoryScreen
+import com.tuapp.tabatatrainer.ui.settings.SettingsScreen
 
 sealed class Screen(val route: String) {
     // Nueva pantalla principal
@@ -37,8 +38,10 @@ sealed class Screen(val route: String) {
         fun createRoute(sessionId: String) = "session/$sessionId"
     }
     
-    // Ajustes (futuro)
-    object Settings : Screen("settings")
+    // Ajustes (spec 012, R3). live = se abre con una ruta en marcha o en pausa (D4); opcional, por defecto false
+    object Settings : Screen("settings?live={live}") {
+        fun createRoute(live: Boolean) = "settings?live=$live"
+    }
 }
 
 @Composable
@@ -69,8 +72,7 @@ fun NavGraph() {
                     navController.navigate(Screen.History.route)
                 },
                 onNavigateToSettings = {
-                    // TODO: Settings screen
-                    // navController.navigate(Screen.Settings.route)
+                    navController.navigate(Screen.Settings.createRoute(live = false)) { launchSingleTop = true }
                 }
             )
         }
@@ -176,6 +178,21 @@ fun NavGraph() {
             )
         }
         
+        // ============================================================
+        // AJUSTES (spec 012): atrás vuelve a donde se estaba (Home o Ruta Libre)
+        // ============================================================
+        composable(
+            route = Screen.Settings.route,
+            arguments = listOf(
+                navArgument("live") { type = NavType.BoolType; defaultValue = false }
+            )
+        ) { backStackEntry ->
+            SettingsScreen(
+                rideRunning = backStackEntry.arguments?.getBoolean("live") ?: false,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
         // ============================================================
         // DETALLE DE SESIÓN
         // ============================================================

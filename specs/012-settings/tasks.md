@@ -7,9 +7,17 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
 - [x] T-01 **Perfil y zonas (sin pantalla)** — hecha 2026-12-06, 616/616. (plan §1; R1, R2, D6, D7). `UserProfile`, `ProfileRules`,
   `ProfileSettings`, `HrZones`, `HrMaxSuggestions`, consulta en `SessionDao`. Tests: `UserProfileTest`,
   `ProfileRulesTest`, `HrZonesTest`, `HrMaxSuggestionsTest`. Usuario: solo los tests.
-- [ ] T-02 **Pantalla Ajustes** (plan §2; R3, R5, RF-1.2 a RF-1.4, R2 en pantalla). `SettingsScreen`,
+- [x] T-02 **Pantalla Ajustes** — validada en pantalla 2026-12-06 (FC máx 185); tests pendientes (622 esperados). (plan §2; R3, R5, RF-1.2 a RF-1.4, R2 en pantalla). `SettingsScreen`,
   `SettingsViewModel`, `RideSettingsPanel`, ruta `settings` en `NavGraph`, Home «Ajustes». Usuario: tests, instalar,
   poner peso, altura, nacimiento y FC de R3+ = 176; capturas de Perfil y Zonas (R0 < 123 … R4 ≥ 177).
+  La «Vuelta automática» (RF-5.4) llega con la T-04 (plan §2). Test nuevo: `ProfileInputTest`.
+  **Cambio tras la 1.ª prueba (2026-12-06):** zonas desde la FC máx (o la edad), sin campo FC de R3+; apartados
+  plegables (spec D7, RF-1.2, RF-2.1, RF-2.2, RF-3.1). Tests nuevos en `HrZonesTest` (+3).
+- [ ] T-02b **Vueltas: un solo criterio** (plan §2 bis; RF-5.2, RF-5.3; pedido y aprobado por el usuario el 2026-12-06).
+  Apagado / Velocidad / Cadencia + sensibilidad, para a pie y bici, en Ajustes y en la pastilla de PREPARADO.
+  Tests: `LapCriterionTest`, `ActivityLapSetupTest`. Usuario: tests, instalar (sin desinstalar), elegir criterio y
+  hacer una ruta corta andando; el agente lee en el Logcat «Vueltas por actividad: A pie · …».
+- [ ] T-02c **Vueltas por Pulso** (plan §2 ter; núcleo de la 013 con la FC máx). Lo que más interesa al usuario.
 - [ ] T-03 **Engranaje y hoja en Ruta Libre** (plan §3; R4). Usuario: con una ruta en marcha, abrir el engranaje,
   Dispositivos, «Perfil y zonas» y volver: el cronómetro sigue y la ruta no se corta (Logcat sin «Ruta iniciada»
   nuevo).

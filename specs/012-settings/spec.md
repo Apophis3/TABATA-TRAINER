@@ -29,8 +29,10 @@ Va antes de la 013 (vueltas por zonas de pulso), que le pasa su R1 (FC de R3+ y 
 - **D5** El deporte guardado de la sesión (`workout_sessions.sport`) es el de **más tiempo** en la ruta; cada vuelta de
   actividad lleva su propia etiqueta. Sin migración de Room.
 - **D6** El perfil se guarda en el móvil (SharedPreferences `profile`), como los demás ajustes. Sin Room.
-- **D7** Zonas de pulso: las de la 013 D1 (Pallarés, por % de la FC de R3+; R4 por encima, convenio de la app). Con
-  176: R0 < 123 · R1 123–140 · R2 141–157 · R3 158–171 · R3+ 172–176 · R4 ≥ 177.
+- **D7** Zonas de pulso: Pallarés por % (< 70, 70–80, 80–90, 90–98, 98–100; R4 por encima, convenio de la app).
+  **Cambio del usuario (2026-12-06):** la referencia es la **FC máx** del perfil o, sin ella, la de la **edad**
+  (Tanaka); el campo FC de R3+ sale de la pantalla. Con 172: R0 < 120 · R1 120–137 · R2 138–154 · R3 155–168 ·
+  R3+ 169–172 · R4 ≥ 173 («por encima de tu FC máx»: si llegas, súbela).
 - **D8 Fuera:** potenciómetros (la app no lee potencia; un tipo de sensor nuevo cambia el contrato de
   `SensorManager`: spec propia). Criterio de vueltas por pulso y tiempo en zonas: 013, justo después.
 
@@ -38,19 +40,18 @@ Va antes de la 013 (vueltas por zonas de pulso), que le pasa su R1 (FC de R3+ y 
 
 ### R1 — Perfil
 - **RF-1.1** Campos, todos opcionales: **peso** (kg, 30–200, un decimal), **altura** (cm, 120–220), **mes y año de
-  nacimiento** (año 1930–actual), **FC máx** (lpm, 120–230), **FC de R3+ (VO2máx)** (lpm, 120–230), **FC en reposo**
+  nacimiento** (año 1930–actual), **FC máx** (lpm, 120–230), **FC en reposo**
   (lpm, 30–100). Fuera de rango → no se guarda y sale el aviso del rango.
-- **RF-1.2** Ayudas en pantalla: FC máx «la más alta que has visto de verdad»; FC de R3+ «tu pulso en el VO2máx, por
-  ejemplo el de tu prueba de esfuerzo; de ella salen las zonas» (es la que el usuario llama submáxima); FC en reposo
-  «al despertar, tumbado».
-- **RF-1.3** Con fecha de nacimiento sale la edad. Si FC de R3+ > FC máx, aviso «La FC de R3+ no puede pasar de tu
-  FC máx» (se guarda igual).
+- **RF-1.2** Ayudas en pantalla: FC máx «la más alta que has visto de verdad; de ella salen tus zonas»; FC en reposo
+  «al despertar, tumbado». (La FC de R3+ ya no se pide: D7.)
+- **RF-1.3** Con fecha de nacimiento sale la edad.
 - **RF-1.4** Se guarda al momento (sin botón Guardar).
 
 ### R2 — Zonas de pulso
-- **RF-2.1** Con FC de R3+ guardada: tabla de las seis zonas (D7) con nombre, lpm calculados, **qué se siente** y
+- **RF-2.1** Con FC máx (o fecha de nacimiento, D7): tabla de las seis zonas (D7) con nombre, lpm calculados, **qué se siente** y
   **para qué se entrena** (texto propio de la app, en español sencillo).
-- **RF-2.2** Sin FC de R3+: la tabla no sale; en su lugar «Pon tu FC de R3+ en Perfil para ver tus zonas».
+- **RF-2.2** Sin FC máx ni fecha: la tabla no sale; en su lugar «Pon tu FC máx o tu fecha de nacimiento en Perfil
+  para ver tus zonas». Encima de la tabla se dice de dónde sale la referencia (tu FC máx / por edad).
 - **RF-2.3** Sugerencias para orientar, sin aplicarse solas: «Por edad (Tanaka): ≈ N lpm» (208 − 0,7 × edad, con
   fecha de nacimiento) con botón «Usar como FC máx», y «La más alta grabada: N lpm» (de las sesiones guardadas, solo
   informativa). Sin fecha o sin sesiones con pulso, su línea no sale.
@@ -58,6 +59,8 @@ Va antes de la 013 (vueltas por zonas de pulso), que le pasa su R1 (FC de R3+ y 
 ### R3 — Pantalla Ajustes (desde Home)
 - **RF-3.1** Cuatro apartados en este orden: **Perfil** (R1), **Zonas de pulso** (R2), **Ruta Libre** (R5) y
   **Dispositivos** (abre la hoja «Dispositivos» de la spec 007, la misma que se abre tocando la barra de sensores).
+  Cada apartado es **plegable** (petición del usuario, 2026-12-06): empieza plegado y se abre o cierra tocando su
+  cabecera (flecha a la derecha).
 - **RF-3.2** Flecha atrás arriba a la izquierda y botón atrás del sistema vuelven a donde se estaba (Home o Ruta Libre).
 - **RF-3.3** Vertical y horizontal, móvil y tablet: una columna con scroll (en horizontal, máximo ~600 dp de ancho,
   centrada).
@@ -72,8 +75,18 @@ Va antes de la 013 (vueltas por zonas de pulso), que le pasa su R1 (FC de R3+ y 
 
 ### R5 — Ajustes de Ruta Libre (los mismos en la pantalla y en la hoja)
 - **RF-5.1** **Deporte**: Auto (por defecto) / A pie / Bici.
-- **RF-5.2** **Vueltas a pie**: Apagado / Suave / Normal / Nerviosa (criterio Andar-correr; la 013 añade Zonas).
-- **RF-5.3** **Vueltas en bici**: criterio Apagado / Velocidad / Cadencia y sensibilidad Suave / Normal / Nerviosa.
+- **RF-5.2** **Vueltas** (petición del usuario, 2026-12-06: **una sola opción para a pie y bici**; sustituye a
+  «Vueltas a pie» y «Vueltas en bici»): criterio **Apagado / Velocidad / Cadencia / Pulso** y sensibilidad
+  **Suave / Normal / Nerviosa** (por defecto Apagado y Normal). Vale para el deporte en curso:
+  | Criterio | A pie | En bici |
+  |---|---|---|
+  | Velocidad | correr / andar / parado solo por la velocidad GPS (umbrales de la 010: correr ≥ 8 km/h, andar 2–7, parado < 1,5) | rodando / parado (011 RF-7.2) |
+  | Cadencia | correr / andar / parado por los pasos/min (el criterio de hoy, 010 R1; sin pasos mira la velocidad) | intervalo / recuperación / parado por las pedaladas (011 RF-7.3) |
+  | Pulso | cambio de zona R0–R4 con la FC máx (D7) — **T-02c** | igual |
+  Velocidad necesita GPS: sin GPS (spinning, cinta) no corta hasta el primer punto (011 RF-9.4).
+- **RF-5.3** Paso de lo guardado antes: si no hay criterio nuevo guardado, sale del de antes (bici encendida → su
+  criterio y su sensibilidad; si no, a pie encendido → Cadencia con su sensibilidad; si no, Apagado). La pastilla
+  «Vueltas» de PREPARADO y su ventana usan lo mismo. Las tarjetas del detalle de la sesión no cambian.
 - **RF-5.4** **Vuelta automática por distancia**, una para a pie y otra para bici: Apagada / 1 / 2 / 5 km. Por
   defecto 1 km en los dos (lo de hoy). Al cambiarla en marcha, la siguiente vuelta automática se cuenta desde el
   final de la última (o desde el inicio si no hay ninguna).
