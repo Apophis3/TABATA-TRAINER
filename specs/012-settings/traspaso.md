@@ -44,6 +44,11 @@ el agente). Pasos que se siguieron:
 3. El usuario abre la app y mira el historial (27 rutas) y Ajustes → Perfil (FC máx 185).
 4. Quedan en `/data/local/tmp/` los archivos `tt_db`, `tt_profile.xml`, `tt_activity_laps.xml`, `tt_ride_sport.xml`:
    el usuario puede borrarlos con `adb shell rm /data/local/tmp/tt_*`.
+- **Ruta de la mañana del 2026-12-06 (~8:30): perdida.** Existía a las 10:59 (anotada en `00_estado…`), pero la
+  desinstalación de las 11:44 la borró y ninguna copia de este PC la tiene (la más vieja de hoy es de después). Solo
+  podría estar en el otro PC si allí se copió la base entre las 8:30 y las 11:44 (buscar `backup_db_20261206*`).
+  En el móvil sí están las de hoy 12:44 (19 km), 16:20 (5 km) y las de prueba de la tarde; la 17:36 (`ae471e2f`,
+  sin terminar, sin hora de fin) ya no está.
 - Sensores: no hay copia (`hr_device_registry` ya no existía desde esta mañana). El usuario los empareja de nuevo.
 - Si el otro PC tiene `backup_db_20260925/`, esas rutas de septiembre también se pueden juntar igual.
 
