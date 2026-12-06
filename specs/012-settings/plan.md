@@ -1,0 +1,80 @@
+# Plan 012 — Ajustes, Perfil y cambios con la ruta en marcha
+
+Rutas de código relativas a `app/src/main/java/com/tuapp/tabatatrainer/`. Tests en `app/src/test/java/...` con el
+mismo paquete. Sin dependencias nuevas de Gradle y sin migración de Room.
+
+## §1 Perfil y zonas (Kotlin puro + preferencias) — T-01
+- `util/profile/ProfileSettings.kt` (`@Singleton`, SharedPreferences `profile`, igual que `RawLogSettings`):
+  `StateFlow<UserProfile>`; `setWeightKg`, `setHeightCm`, `setBirth(month, year)`, `setHrMax`, `setHrR3Plus`,
+  `setHrRest` (null = borrar). Valida con `ProfileRules` y devuelve si guardó.
+- `util/profile/UserProfile.kt`: `data class UserProfile(weightKg: Float?, heightCm: Int?, birthMonth: Int?,
+  birthYear: Int?, hrMax: Int?, hrR3Plus: Int?, hrRest: Int?)` + `ageAt(month, year)`.
+- `util/profile/ProfileRules.kt`: rangos de RF-1.1, `r3PlusAboveMax` (RF-1.3).
+- `util/profile/HrZones.kt`: `enum HrZone(label, title, feel, purpose)` R0, R1, R2, R3, R3_PLUS, R4 y
+  `HrZones.of(hrR3Plus)` → lista de `HrZoneRange(zone, fromBpm, toBpm?)` con los % de la 013 D1 (< 70, 70–80,
+  80–90, 90–98, 98–100, > 100). Redondeo: límite inferior = `ceil(p × ref)`, superior = siguiente − 1 (con 176 da
+  123 / 140 / 157 / 171 / 176, como la 013). `zoneOf(bpm)`.
+- `util/profile/HrMaxSuggestions.kt`: `byAge(age) = round(208 − 0,7 × edad)`; `highestRecorded(max, dateMs)`.
+- `SessionDao`: consulta de solo lectura «la sesión con el pulso máx más alto» (`maxHeartRate`, `maxHeartRate2`,
+  `startTime`). No cambia el esquema.
+- Tests: `ProfileRulesTest`, `HrZonesTest`, `HrMaxSuggestionsTest`, `UserProfileTest` (edad).
+
+## §2 Pantalla Ajustes — T-02
+- `ui/settings/SettingsScreen.kt` + `SettingsViewModel.kt` (Hilt): apartados Perfil, Zonas, Ruta Libre,
+  Dispositivos (RF-3.1). Campos numéricos con teclado numérico; se guarda al salir del campo o con «Hecho».
+- Ruta Libre: componente común `ui/settings/RideSettingsPanel.kt` que usan la pantalla y la hoja de §3. Reutiliza
+  `RawLogToggleViewModel`, `ActivityLapToggleViewModel`, `RideSportToggleViewModel` (de `ui/components/`) y los enums
+  `ActivityLapMode`, `BikeLapMode`, `GaitSensitivity`, `RideSportMode`. Selectores segmentados (sin ciclar al tocar).
+- Dispositivos: botón que abre `ui/devices/DevicesSheet.kt` (`screen = "Ajustes"`, `liveSession` = hay ruta).
+- **Análisis de impacto en el grafo (Clave 3):**
+  | Cambio | Riesgo | Cómo se evita |
+  |---|---|---|
+  | `Screen.Settings` (ya declarada) pasa a tener `composable` | ninguno: destino nuevo, sin argumentos | — |
+  | Home → Settings (`onNavigateToSettings`) | doble toque apila dos Ajustes | `launchSingleTop = true` |
+  | Ruta Libre → Settings con ruta en marcha | `FreeRideScreen` sale de composición: `onDispose` desenlaza el servicio | el servicio está iniciado con `startForegroundService` (sigue vivo y grabando); al volver, `LaunchedEffect` lo vuelve a iniciar (idempotente: comprobar `onStartCommand` en T-03) y enlazar |
+  | Atrás desde Settings | volver a Home en vez de a la ruta | `popBackStack()` simple: vuelve a la pantalla de origen |
+  | Estado de la ruta (página del pager, hoja abierta) | se pierde al volver | `rememberSaveable` ya guarda la hoja; el pager vuelve a la página 1 (aceptado) |
+
+## §3 Engranaje y hoja en Ruta Libre — T-03
+- `PageIndicatorBar` recibe `onOpenSettings`: icono `Icons.Default.Settings` a la derecha de los puntos, mismo
+  tamaño táctil (40 dp). Visible en las cuatro ventanas (la barra ya lo está).
+- `ui/freeride/RideSettingsSheet.kt`: `ModalBottomSheet` con `RideSettingsPanel` (Registro en gris si hay ruta, D4)
+  y botones «Dispositivos» (abre la `DevicesSheet` que ya está en `FreeRideScreen`) y «Perfil y zonas»
+  (`onOpenSettings` nuevo en `FreeRideScreen` → `navController.navigate(Screen.Settings.route)`).
+- `RideSettingsRow` (pastillas de «PREPARADO») no cambia.
+- Sin tests nuevos (solo interfaz); prueba con capturas.
+
+## §4 Cambios en marcha (servicio) — T-04
+**Análisis de impacto en `FreeRideService` (Claves 2 y 3).** No cambia el ciclo de vida (start / bind / stop) ni el
+contrato de `SensorManager`. Cambia la lectura de ajustes: hoy solo en `startRide()`.
+| Punto | Hoy | Cambio |
+|---|---|---|
+| `startRide()` | lee `rideSportSettings` y `activityLapSettings` una vez | igual, y además lanza `settingsJob` en `serviceScope` que escucha `combine(...)` de los `StateFlow` de ajustes (`drop(1)`) |
+| `stopRide()` / `onDestroy` | — | cancela `settingsJob` (sin fugas: mismo scope del servicio) |
+| hilo | el tic de 1 s toca tracker y detector bajo `activityLock` | el cambio se aplica **en el tic siguiente**: el collector solo deja la orden pendiente (`@Volatile pendingSettings`); `updateSport()` / `updateActivityLaps()` la consumen. Así detector y tracker siguen siendo de un solo hilo |
+| tracker | `startActivitySetup(setup)` | nuevo `reconfigureActivityLaps(newSetup, reason)`: `tracker.finish(...)` del tramo en curso (≥ 5 s → vuelta, sin avisar, como en `stopRide`), luego `startActivitySetup(newSetup)`; el ancla sale de `ActivityLapSetup.anchorOf` (ya existe) |
+| `bikeActivitySetup` | fijo al Iniciar | se recalcula con cada cambio de ajustes |
+| detector | `RideSportDetector(mode)` fijo | `setMode(mode)` (forzar A pie / Bici o volver a Auto, RF-6.3) + vuelta a A pie (§5) |
+| deporte guardado | `stats.sport` al Detener (`FreeRideService.kt` ~1440) | `SportTime` (segundos por deporte en el tic) → el de más tiempo (D5) |
+| vuelta automática | `AutoLapTracker.LAP_METERS = 1000` | `AutoLapTracker(intervalMeters)` con `setInterval(meters, fromMeters)`; null = apagada; el intervalo depende del deporte en curso (RF-5.4) |
+- Lógica pura nueva y testeable: `util/laps/ActivityLapReconfig.kt` (decide qué hacer: nada / cerrar y cambiar /
+  cerrar y apagar, según deporte en curso y ajustes viejos y nuevos), `util/sport/SportTime.kt`,
+  `AutoLapTracker` con intervalo. Ajustes nuevos en `ActivityLapSettings`: `footAutoLapKm`, `bikeAutoLapKm`.
+- Tests: `ActivityLapReconfigTest`, `SportTimeTest`, `AutoLapTrackerTest` (intervalos 1 / 2 / 5, apagada, cambio a
+  mitad), `RideSportDetectorTest` (`setMode`). Los existentes no cambian.
+
+## §5 Auto abierto — T-05
+- Port en Python `specs/012-settings/herramientas/auto_back_port.py` (`python -I`) sobre la base copiada del S22 en
+  solo lectura (ruta del 2026-12-06 y las de bici del 03–04/12): por segundo, cadencia de bici (`sensor_readings.cadence`)
+  y pasos/min (`stepCadence`). Prueba W = 20 / 30 / 45 y P = 10 / 20: ningún paso a A pie en paradas de bici y paso
+  correcto en los ratos andando. Resultado en `tasks.md`.
+- `RideSportDetector`: en Auto y en Bici, ventana de W s con `(cadencia > 0, pasos/min > 0)`; sin cadencia en la
+  ventana y pasos en ≥ P s → A pie (`switchedThisSecond`). `onSecond(bikeCadenceRpm, stepsPerMin)`.
+- `FreeRideService.updateSport()`: pasa `stepCadenceSpm`; el cambio a A pie usa `reconfigureActivityLaps` (RF-7.3).
+- Tests en `RideSportDetectorTest`: vuelta a A pie; semáforo sin pasos sigue en Bici; un paso suelto no; vuelve a
+  Bici; forzados no cambian.
+
+## §6 Riesgos y casos límite aceptados
+- Cambiar ajustes muy seguido: cada cambio cierra un tramo; tramos < 5 s no se guardan (como hoy al Detener).
+- Pausa: sin tic no se aplica nada; se aplica al Reanudar, en el primer tic.
+- Las pastillas de «PREPARADO» y la hoja escriben los mismos ajustes: siempre coinciden.

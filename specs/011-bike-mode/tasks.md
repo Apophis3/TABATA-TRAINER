@@ -1,5 +1,10 @@
 # Tasks 011 — Modo bici
 
+**Cerrada el 2026-12-06.** El usuario da por aceptadas sin más prueba la T-06, T-07, T-09, T-09 bis, T-10 y T-11
+(todo el código estaba hecho; último total de tests = 598/598, APK BUILD 190). Lo que quedaba (paseo con parada de
+1 min, vibraciones de la T-09, prueba de la T-11, salidas de la fase B) no se hará como prueba aparte: si algo falla,
+saldrá en el uso normal. Siguiente: Spec 012 «Ajustes, Perfil y cambios en marcha».
+
 Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja en `main`. Una tarea cada vez
 (Clave 4): el agente no empieza la siguiente sin que el usuario lo diga. Antes de la T-01, el usuario aprueba
 `spec.md` y `plan.md` (revisados el 2026-12-03 con D5–D9).
@@ -45,7 +50,7 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
     Segundo caso de paradas: la ruta `74fc985b` (03/12 18:14, Bici, con GPS). De esa ruta se confirma además el estado
     de antes de RF-2.4 (lecturas por segundo sin cadencia, vueltas y media de la sesión con la de C2); la comprobación
     real de RF-2.4 es de la T-06.
-- [ ] T-06 **Deporte en el detalle y prueba del usuario (fase A)** (§5 «Deporte en la cabecera»; RF-4.5, D13).
+- [x] T-06 **Deporte en el detalle y prueba del usuario (fase A)** (§5 «Deporte en la cabecera»; RF-4.5, D13).
   - Agente: `SessionHeader` enseña «Bici» / «A pie» junto a «GPS» (rutas; Tabata nada). Sin tests nuevos: el total
     sigue en 549.
   - Usuario: compilar, `./gradlew test`, instalar y salir en bici con el ajuste en Auto (y una vuelta corta andando con
@@ -71,7 +76,7 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
     VUELTA («Última vuelta · M3», 03:29, 98, 67 rpm) y al terminar («Última vuelta · M4», 02:45, 82, 2 rpm). **Solo
     falta el paseo con la parada de 1 min** (necesita GPS, en la calle).
 
-- [ ] T-07 **Casilla HR2 solo con pulsómetro en HR2** (§5 ter; RF-3.7, D14; cambia «siguen 9 casillas» de la spec
+- [x] T-07 **Casilla HR2 solo con pulsómetro en HR2** (§5 ter; RF-3.7, D14; cambia «siguen 9 casillas» de la spec
   007, R7.2). Se programa justo después de la T-06 y se prueba en la misma salida que la repetición de la T-06.
   - Agente: `HeartRateCardPolicy.showsHr2LapCell`; página 3 con 8 o 9 casillas en vertical y en horizontal; Log al
     cambiar. Tests nuevos en `HeartRateCardPolicyTest`. Los demás sitios con HR2 en vivo (§5 ter) no se tocan.
@@ -92,7 +97,7 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   `BikeLapMode` y `ActivityLapTracker` con clasificador. Antes, umbrales fijados con `herramientas/bike_port.py` sobre
   las salidas reales. Tests: los de la 010 sin cambios, `BikeClassifierTest`, y directo = diferido con el
   clasificador de bici en series aleatorias.
-- [ ] T-09 **Integración, avisos y tarjeta «Tramos en bici»** (§4 fila «Vueltas por actividad», §8; RF-9.1 a RF-9.4,
+- [x] T-09 **Integración, avisos y tarjeta «Tramos en bici»** (§4 fila «Vueltas por actividad», §8; RF-9.1 a RF-9.4,
   RF-10.1 a RF-10.3). Tests: `LapRowFormatterTest`, `LapExportTest` (etiquetas de actividad de bici),
   `BikeCardFormatterTest`, `GaitSeriesBuilderTest` (serie sin GPS).
   - Programada el 2026-12-04 (plan §8 bis; spec D16, D17, RF-7.5 nuevo, RF-9.3 y RF-9.4 aclarados). Ajuste de bici
@@ -107,7 +112,7 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   - Usuario: `./gradlew test` (589), instalar y, en casa con la spinning: «Vueltas» en Cadencia · Normal, una sesión
     con arreones de ≥ 1 min a ≥ 75 rpm y ratos suaves; avisos «🔥 Intervalo» / «😮‍💨 Recuperación» con su vibración,
     vueltas en la página 4 y el detalle con «Tramos en bici» (Cadencia; en Velocidad, «Sin GPS: usa Cadencia»).
-- [ ] T-09 bis **Hueco con lecturas > 0 para la media de la sesión y de las vueltas** (plan §8 ter; RF-2.5, D18).
+- [x] T-09 bis **Hueco con lecturas > 0 para la media de la sesión y de las vueltas** (plan §8 ter; RF-2.5, D18).
   Pedida por el usuario el 2026-12-04 tras la sesión `4e52f7fe` (media guardada 0,0 y M1 / M2 sin cadencia con C2 a
   64 rpm). `DualSlotSamples.primarySlot()` y 3 tests nuevos en `DualSlotSamplesTest`: `./gradlew test` = 592/592 (09:36). Se prueba
   en la misma sesión de spinning que la T-09: con dos cadenciómetros, la media de la sesión y la de las vueltas
@@ -127,7 +132,7 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
       Logcat, no cambiaba M4 y pasaba M2 a C2, mezclando ciclistas. C1 sigue siendo el ciclista 1, como HR1.
     - Anotado, sin cambiar: las vueltas Parado guardan `cadenceSource` PEDOMETER y cadencia vacía.
     - Falta que el usuario confirme que notó las vibraciones y vio los avisos de cada cambio.
-- [ ] T-11 **Página 1: sin «Vel. media» y «PREPARADO» con el deporte de la siguiente ruta** (plan §5 quater; D19,
+- [x] T-11 **Página 1: sin «Vel. media» y «PREPARADO» con el deporte de la siguiente ruta** (plan §5 quater; D19,
   D20, RF-3.1, RF-3.5, RF-3.6 y RF-3.8 nuevos o cambiados; RF-1.5 aclarado). Pedida por el usuario el 2026-12-04
   tras la spinning `c7344122`; se hace **antes de la T-10**. Corrige D8 de la T-04.
   - Agente: `CadenceDisplayPolicy.content` (a pie siempre Ritmo; bici sin cadenciómetro, Ritmo; fuera
@@ -145,6 +150,6 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
        Ritmo; sin franja de pasos); volver a Auto.
     4. A pie con un cadenciómetro emitiendo («Deporte» en A pie y girando la biela): el hueco sigue en Ritmo.
 
-- [ ] T-10 **Prueba del usuario (fase B).** Salida en bici con Velocidad · Normal y otra con Cadencia · Normal
+- [x] T-10 **Prueba del usuario (fase B).** Salida en bici con Velocidad · Normal y otra con Cadencia · Normal
   (anotar paradas e intervalos reales), y una sesión corta de spinning con Cadencia. Evidencia: lista de vueltas en
   vivo, Logcat de los cortes y el detalle. Cubre R7 a R10; con lo anotado se revisan los umbrales (RF-7.4).

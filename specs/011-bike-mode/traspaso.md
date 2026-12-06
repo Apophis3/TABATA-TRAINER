@@ -1,5 +1,9 @@
 # Traspaso Spec 011 — T-11 programada (página 1 sin «Vel. media»); T-06 a falta del paseo (2026-12-04)
 
+## Spec 011 CERRADA (2026-12-06)
+- El usuario da por aceptadas sin más prueba T-06, T-07, T-09, T-09 bis, T-10 y T-11 (`tasks.md`). No queda código
+  pendiente. Lo de abajo es historia. **Siguiente: Spec 012** (`specs/012-settings/`).
+
 ## Estado al cerrar el hilo (leer primero)
 - **Resumen para el hilo siguiente (2026-12-04, ~11:30):**
   - Código: último commit con código `30b77f8` (T-11). **APK instalada BUILD 190 = T-11 incluida; 598/598.** No hay

@@ -6,6 +6,17 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-06 — Spec 011 cerrada; Spec 012 «Ajustes, Perfil y cambios en marcha» escrita
+- (Las sesiones de las specs 009 bis–011 se anotaron en los `traspaso.md` de cada spec, no aquí.)
+- **011 cerrada:** el usuario da por aceptadas sin prueba T-06, T-07, T-09, T-09 bis, T-10 y T-11 (598/598, BUILD 190).
+- **Pedido del usuario:** engranaje de ajustes accesible también con la ruta en marcha (dispositivos, deporte,
+  vueltas, sensibilidad), perfil (peso, altura, FC máx / R3+, zonas con su explicación) y que «Auto» no se quede
+  atado a Bici. Diseño a decisión del agente.
+- El borrador antiguo de la 012 había desaparecido del disco (nunca se commiteó): se reescribió desde cero en
+  `specs/012-settings/`. La 013 (vueltas por zonas) pasa su R1 (FC de R3+ y zonas) a la 012 y va justo después.
+- Stash de GitHub Desktop: solo `version.properties` BUILD 169 del 28/11 (viejo, sin valor). No se tocó.
+- El usuario hizo una ruta el 2026-12-06: se usará en la T-05 de la 012 (Auto Bici → A pie).
+
 ## 2026-11-28 (noche, 3.ª parte) — Spec 009 · T-07, segunda versión (código hecho, sin compilar)
 - El usuario compiló (BUILD 167), suite **397/397** (XML de las 19:57), y probó en la azotea: «Ver todo», banderita,
   arrastre del mapa y franja inferior, bien (lo dice él; sin Logcat, adb no veía el móvil). Sin probar: zancada,

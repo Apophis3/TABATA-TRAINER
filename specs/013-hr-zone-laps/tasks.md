@@ -10,7 +10,7 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
 - [ ] T-02 **Zonas y clasificador (sin Android)** (plan §2, §4; RF-2.1 a RF-2.3, D1, D4, D5, D7). `HrZones`,
   `HrZoneClassifier`, `GaitKind` R0, R1, R2, R3, R3+ y R4 (Pallarés), pulso de HR1 o HR2 en la muestra. Tests: `HrZonesTest`,
   `HrZoneClassifierTest`, directo = diferido en `ActivityLapTrackerTest`; los de la 010 / 011 sin cambios.
-- [ ] T-03 **FC de R3+ en Ajustes** (plan §3; R1, D2). `HeartRateSettings`, `HrMaxSuggestions`, consulta de solo lectura
+- [x] T-03 **Pasa a la 012 (T-01 y T-02), 2026-12-06.** Texto original: **FC de R3+ en Ajustes** (plan §3; R1, D2). `HeartRateSettings`, `HrMaxSuggestions`, consulta de solo lectura
   en `SessionDao`, apartado «Pulso» en la pantalla Ajustes de la 012. Test: `HrMaxSuggestionsTest`. Usuario: poner su
   FC de R3+ (176) y capturar el apartado con las seis zonas.
 - [ ] T-04 **Criterio Zonas y directo** (plan §5; R3, R4). Ajuste a pie y en bici, `ActivityLapSetup` / `Chip`,

@@ -5,6 +5,10 @@ Estado: **borrador, pendiente de aprobación del usuario** (escrito el 2026-12-0
 **Empieza cuando estén cerradas la Spec 011 (modo bici) y la 012 (Ajustes)**: usa el motor de vueltas por actividad
 de la 010 / 011 y el apartado de la pantalla Ajustes de la 012, donde entra el perfil (012, D5).
 
+**Cambio del 2026-12-06:** la 011 está cerrada. La **R1 de esta spec (FC de R3+, sugerencias y tabla de zonas) pasa
+a la 012** (R1 y R2 de la 012; `HrZones` y `HrMaxSuggestions` se hacen en su T-01). Aquí quedan R2 a R5 (clasificar,
+criterio Zonas, directo y detalle). La 013 empieza en cuanto se cierre la 012. La T-03 de esta spec ya no hace falta.
+
 Antecedentes: la 011 la dejó fuera (D4: «necesitan FC máx o zonas, que la app no tiene»). La 012 deja fuera el perfil
 personal (D5: «entrará con las vueltas por zonas de pulso»). En el código hay un `ActivityType.HR_ZONE` («Zonas HR»)
 que no usa nadie: esta spec no lo usa (sigue siendo Ruta Libre, `FREE_RIDE`).
