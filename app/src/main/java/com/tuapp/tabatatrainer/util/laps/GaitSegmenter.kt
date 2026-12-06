@@ -6,7 +6,7 @@ package com.tuapp.tabatatrainer.util.laps
  * [R0]…[R4] ([PulseZones]). [STOPPED] es común. Se guarda por nombre (`lap_records.label`): no cambiar los nombres.
  * [STOPPED] va el último para que los resúmenes la pongan al final.
  */
-enum class GaitKind { RUN, WALK, RIDE, INTERVAL, RECOVERY, R0, R1, R2, R3, R3_PLUS, R4, STOPPED }
+enum class GaitKind { RUN, WALK, RIDE, INTERVAL, RECOVERY, REST, R0, R1, R2, R3, R3_PLUS, R4, STOPPED }
 
 /** Clasifica un segundo a partir de la clase del anterior (spec 011, `plan.md` §7): a pie o uno de bici */
 typealias GaitClassify = (sample: GaitSample, previous: GaitKind?) -> GaitKind

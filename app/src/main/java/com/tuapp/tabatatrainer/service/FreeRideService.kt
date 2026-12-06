@@ -209,6 +209,7 @@ class FreeRideService : Service() {
         private val VIBRATION_RECOVERY_AMPLITUDES = intArrayOf(0, 70)
         private const val ZONE_PULSE_MS = 120L      // spec 013, RF-4.2
         private const val ZONE_PULSE_GAP_MS = 180L
+        private val VIBRATION_REST_ZONE = longArrayOf(0, 600)   // spec 012, D7 bis: Reposo, una larga
     }
 
     @Inject lateinit var sensorManager: SensorManager
@@ -1153,7 +1154,7 @@ class FreeRideService : Service() {
         Log.d(TAG, "🏃 Cambio confirmado a $kind en ${atSec}s")
         _activityEvents.tryEmit(kind)
         if (PulseZones.isZone(kind)) {
-            vibrate { VibrationEffect.createWaveform(zoneVibration(PulseZones.rank(kind)), -1) }
+            vibrate { VibrationEffect.createWaveform(zoneVibration(kind), -1) }
             return
         }
         if (kind == GaitKind.RECOVERY) {
@@ -1168,15 +1169,21 @@ class FreeRideService : Service() {
             GaitKind.RIDE -> VIBRATION_RIDE
             GaitKind.INTERVAL -> VIBRATION_INTERVAL
             GaitKind.RECOVERY -> VIBRATION_RECOVERY
-            GaitKind.R0, GaitKind.R1, GaitKind.R2, GaitKind.R3, GaitKind.R3_PLUS, GaitKind.R4 ->
-                zoneVibration(PulseZones.rank(kind))
+            GaitKind.REST, GaitKind.R0, GaitKind.R1, GaitKind.R2, GaitKind.R3, GaitKind.R3_PLUS, GaitKind.R4 ->
+                zoneVibration(kind)
         }
         vibrate { VibrationEffect.createWaveform(pattern, -1) }
     }
 
-    /** Spec 013, RF-4.2: [pulses] pulsos cortos (120 ms, separados 180 ms) */
-    private fun zoneVibration(pulses: Int): LongArray =
-        LongArray(pulses * 2) { i -> if (i % 2 == 0) (if (i == 0) 0L else ZONE_PULSE_GAP_MS) else ZONE_PULSE_MS }
+    /**
+     * Spec 013, RF-4.2: tantos pulsos cortos (120 ms, separados 180 ms) como el puesto de la zona (R0 = 1 … R4 = 6).
+     * Spec 012, D7 bis: Reposo, una sola vibración larga.
+     */
+    private fun zoneVibration(kind: GaitKind): LongArray {
+        if (kind == GaitKind.REST) return VIBRATION_REST_ZONE
+        val pulses = PulseZones.rank(kind).coerceAtLeast(1)
+        return LongArray(pulses * 2) { i -> if (i % 2 == 0) (if (i == 0) 0L else ZONE_PULSE_GAP_MS) else ZONE_PULSE_MS }
+    }
 
     /** Spec 011 (`plan.md` §8 bis): pone [setup] y su tracker (null = apagadas); llamar con [activityLock] */
     private fun startActivitySetup(setup: ActivityLapSetup?) {

@@ -33,6 +33,14 @@ Va antes de la 013 (vueltas por zonas de pulso), que le pasa su R1 (FC de R3+ y 
   **Cambio del usuario (2026-12-06):** la referencia es la **FC máx** del perfil o, sin ella, la de la **edad**
   (Tanaka); el campo FC de R3+ sale de la pantalla. Con 172: R0 < 120 · R1 120–137 · R2 138–154 · R3 155–168 ·
   R3+ 169–172 · R4 ≥ 173 («por encima de tu FC máx»: si llegas, súbela).
+- **D7 bis — Zona «Reposo»** (petición del usuario, 2026-12-06 por la noche: «si las pulsaciones de reposo son 60,
+  que vaya entre 60 y 110»). Zona nueva **por debajo de R0**: **Reposo < 60 %** de la FC de referencia; R0 pasa a
+  **60–70 %**. Con 185: Reposo < 111 (hasta 110) · R0 111–129 · el resto igual. Etiqueta corta **«Rep»**, nombre
+  «Reposo». Con **FC en reposo** en el Perfil, la tabla la muestra como suelo («60–110 lpm»); sin ella, «< 111 lpm».
+  Por debajo de la FC en reposo también es Reposo (no hay zona más baja).
+  - Vueltas por Pulso (013): Reposo es una zona más (parar en un semáforo corta una vuelta «Rep» distinta de R0).
+  - Aviso: **una vibración larga** (600 ms) al entrar en Reposo; R0 a R4 siguen con 1 a 6 pulsos cortos.
+  - Sin Room: la vuelta guarda `REST` como texto en `lap_records.label`. Las rutas guardadas no cambian.
 - **D8 Fuera:** potenciómetros (la app no lee potencia; un tipo de sensor nuevo cambia el contrato de
   `SensorManager`: spec propia). Criterio de vueltas por pulso y tiempo en zonas: 013, justo después.
 

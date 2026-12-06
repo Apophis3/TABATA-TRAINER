@@ -372,7 +372,7 @@ private fun ZonesSection(profile: UserProfile, highest: HighestRecordedHr?, vm: 
                 ZoneSource.AGE -> "Calculadas con tu FC máx por edad (≈ $ref lpm). Pon tu FC máx real en Perfil para afinarlas."
             }
         )
-        HrZones.of(ref).forEach { range ->
+        HrZones.of(ref, profile.hrRest).forEach { range ->
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
                     Modifier
@@ -419,6 +419,7 @@ private fun ZonesSection(profile: UserProfile, highest: HighestRecordedHr?, vm: 
 }
 
 private fun zoneColor(zone: HrZone): Color = when (zone) {
+    HrZone.REST -> Color(0xFF78909C)   // spec 012, D7 bis
     HrZone.R0 -> Color(0xFF9E9E9E)
     HrZone.R1 -> Color(0xFF42A5F5)
     HrZone.R2 -> Color(0xFF66BB6A)

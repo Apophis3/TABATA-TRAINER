@@ -34,6 +34,12 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   Usuario: tests, instalar sin desinstalar, en «Vueltas» elegir **Auto** (lo guardado antes se conserva) y Deporte
   Auto; ruta que empiece andando y siga en bici. El agente lee en el Logcat «A pie · Auto: Velocidad» al inicio y
   «Bici · Auto: Pulso» al pasar a bici. Sirve también de prueba en ruta de la T-02c.
+- [ ] T-02e **Zona «Reposo»** (spec D7 bis; 013 RF-4.2; pedida por el usuario el 2026-12-06 por la noche).
+  **Código hecho** (sin compilar): `HrZone.REST` y fracción 0,60 en `HrZones` (con FC en reposo de suelo),
+  `GaitKind.REST`, `PulseZones` (7 zonas, `rank` R0 = 1 … R4 = 6, Reposo = 0), vibración larga en el servicio,
+  color en Ajustes, «Rep» en la tarjeta y las vueltas. Tests: `HrZonesTest` y `PulseZonesTest` cambiados y +2 →
+  total esperado **662** (660 + 2). Usuario: tests, instalar, mirar Ajustes → Zonas (Reposo «60–110» si hay FC en
+  reposo; si no, «< 111») y, en una ruta por Pulso, que parado salga «Rep» con una vibración larga.
 - [x] T-03 **Engranaje y hoja en Ruta Libre** — validada 2026-12-06 (BUILD 209, 648/648) (plan §3; R4). Usuario: con una ruta en marcha, abrir el engranaje,
   Dispositivos, «Perfil y zonas» y volver: el cronómetro sigue y la ruta no se corta (Logcat sin «Ruta iniciada»
   nuevo).

@@ -27,7 +27,8 @@ object GaitCardFormatter {
         GaitKind.RIDE -> "🚴"            // spec 011, RF-9.2
         GaitKind.INTERVAL -> "🔥"
         GaitKind.RECOVERY -> "😮‍💨"
-        GaitKind.R0, GaitKind.R1, GaitKind.R2, GaitKind.R3, GaitKind.R3_PLUS, GaitKind.R4 -> "❤️"   // spec 013, RF-4.2
+        GaitKind.REST, GaitKind.R0, GaitKind.R1, GaitKind.R2, GaitKind.R3, GaitKind.R3_PLUS, GaitKind.R4 ->
+            "❤️"   // spec 013, RF-4.2
         GaitKind.STOPPED -> "⏸"
     }
 
@@ -37,6 +38,7 @@ object GaitCardFormatter {
         GaitKind.RIDE -> "Rodando"       // spec 011, RF-9.2
         GaitKind.INTERVAL -> "Intervalo"
         GaitKind.RECOVERY -> "Recuperación"
+        GaitKind.REST -> "Rep"           // spec 012, D7 bis (Reposo, por debajo de R0)
         GaitKind.R0 -> "R0"              // spec 013, RF-4.1 (Pallarés)
         GaitKind.R1 -> "R1"
         GaitKind.R2 -> "R2"

@@ -6,17 +6,20 @@ import com.tuapp.tabatatrainer.util.profile.UserProfile
 
 /**
  * Zonas de pulso para las vueltas por «Pulso» en directo (spec 013, D1, D7; unión del 2026-12-06 con la spec 012).
- * Los límites salen de las zonas del Perfil ([HrZones.of], una sola fuente): R0 < 70 %, R1 70–80 %, R2 80–90 %,
- * R3 90–98 %, R3+ 98–100 % y R4 por encima de [refHr] (la FC máx del Perfil o, sin ella, la de la edad).
+ * Los límites salen de las zonas del Perfil ([HrZones.of], una sola fuente): Reposo < 60 % (spec 012, D7 bis),
+ * R0 60–70 %, R1 70–80 %, R2 80–90 %, R3 90–98 %, R3+ 98–100 % y R4 por encima de [refHr] (la FC máx del Perfil o,
+ * sin ella, la de la edad). [restHr] (FC en reposo del Perfil) solo se usa para mostrar el suelo de Reposo.
  * Kotlin puro.
  *
  * Histéresis (D7): para subir de zona basta llegar a su límite; para bajar hay que quedar [HYSTERESIS_BPM] por
  * debajo del límite inferior de la zona en la que se estaba.
  */
-class PulseZones(val refHr: Int) {
+class PulseZones(val refHr: Int, val restHr: Int? = null) {
 
-    /** Primer lpm de R1, R2, R3, R3+ y R4 (en ese orden) */
-    val bounds: List<Int> = HrZones.of(refHr).drop(1).map { it.fromBpm }
+    private val ranges = HrZones.of(refHr, restHr)
+
+    /** Primer lpm de R0, R1, R2, R3, R3+ y R4 (en ese orden) */
+    val bounds: List<Int> = ranges.drop(1).map { it.fromBpm }
 
     /** Zona de [hr] sin histéresis (para el tiempo en zona) */
     fun rawZoneOf(hr: Int): GaitKind = ZONES[bounds.count { hr >= it }]
@@ -31,8 +34,12 @@ class PulseZones(val refHr: Int) {
         return if (hr > bounds[prevIndex - 1] - HYSTERESIS_BPM) previous else raw
     }
 
-    /** Primer lpm de la zona; R0 no tiene (null) */
-    fun lowerBound(zone: GaitKind): Int? = ZONES.indexOf(zone).takeIf { it > 0 }?.let { bounds[it - 1] }
+    /** Primer lpm de la zona; Reposo solo con FC en reposo (si no, null) */
+    fun lowerBound(zone: GaitKind): Int? = when (val i = ZONES.indexOf(zone)) {
+        -1 -> null
+        0 -> ranges[0].fromBpm.takeIf { it > 0 }
+        else -> bounds[i - 1]
+    }
 
     /** Último lpm de la zona; R4 no tiene (null) */
     fun upperBound(zone: GaitKind): Int? = ZONES.indexOf(zone).takeIf { it in 0 until ZONES.lastIndex }?.let { bounds[it] - 1 }
@@ -54,21 +61,27 @@ class PulseZones(val refHr: Int) {
         const val HYSTERESIS_BPM = 3
 
         /** De menos a más intensa */
-        val ZONES = listOf(GaitKind.R0, GaitKind.R1, GaitKind.R2, GaitKind.R3, GaitKind.R3_PLUS, GaitKind.R4)
+        val ZONES = listOf(
+            GaitKind.REST, GaitKind.R0, GaitKind.R1, GaitKind.R2, GaitKind.R3, GaitKind.R3_PLUS, GaitKind.R4
+        )
 
         /** Las zonas del Perfil en el mes [month] del año [year]; null si no hay FC máx ni fecha de nacimiento */
         fun of(profile: UserProfile, month: Int, year: Int): PulseZones? =
-            HrZones.reference(profile, month, year)?.let { PulseZones(it.bpm) }
+            HrZones.reference(profile, month, year)?.let { PulseZones(it.bpm, profile.hrRest) }
 
         fun isZone(kind: GaitKind?): Boolean = kind != null && kind in ZONES
 
-        /** Puesto de la zona: R0 = 1 … R4 = 6 (pulsos de vibración, RF-4.2); 0 si no es zona */
-        fun rank(kind: GaitKind): Int = ZONES.indexOf(kind) + 1
+        /**
+         * Pulsos cortos de vibración (013 RF-4.2): R0 = 1 … R4 = 6. Reposo = 0 (lleva una vibración larga propia,
+         * spec 012 D7 bis) y lo que no es zona, también 0.
+         */
+        fun rank(kind: GaitKind): Int = ZONES.indexOf(kind).coerceAtLeast(0)
 
         /** El mismo nombre que en Ajustes → Zonas */
         fun longName(zone: GaitKind): String = profileZone(zone)?.title ?: ""
 
         private fun profileZone(zone: GaitKind): HrZone? = when (zone) {
+            GaitKind.REST -> HrZone.REST
             GaitKind.R0 -> HrZone.R0
             GaitKind.R1 -> HrZone.R1
             GaitKind.R2 -> HrZone.R2

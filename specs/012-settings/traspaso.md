@@ -18,6 +18,13 @@ con el usuario. El usuario abre los hilos nuevos; avisar y dejar esto al día ha
      vez** en la hoja o en Ajustes (su criterio guardado se conserva). +3 tests.
   3. **012 T-04:** Deporte y Vueltas cambiados con la ruta en marcha se aplican en el tic siguiente (el tramo en
      curso se cierra como vuelta si dura ≥ 5 s); deporte guardado = el de más tiempo. +9 tests.
+     **Validada en parte en la BUILD 211** (compilada en el otro PC, 19:11, sin desinstalar): ruta `25f09889`,
+     cambio de sensibilidad en marcha a los 36 s, paso a Bici por cadencia a los 258 s con «Bici · Auto: Pulso», deporte
+     guardado A pie (257 s vs 15 s), sin cierres. Falta un cambio de zona real (pulso > 130) y el total de tests.
+  4. **012 T-02e:** zona **Reposo** («Rep», < 60 % de la FC máx; con 185 y FC en reposo 60 → 60–110) por debajo de R0,
+     que pasa a 60–70 % (111–129). Vibración larga al entrar. +2 tests → **total esperado 662**.
+- Observación de la prueba (para la T-05): al pasar Auto a Bici se descarta el tramo a pie sin vuelta (011 RF-9.3) y la
+  vuelta de bici empieza en 0 s; proponer cerrarlo como vuelta, igual que los cambios de ajuste.
 - Compila e instala el usuario (Clave 5): sincronizar Gradle, Ctrl+F9, Mayús+F10, sin desinstalar nunca.
 - Si falla la compilación: el agente lee el error y lo arregla (no se pudo compilar al escribirlo).
 

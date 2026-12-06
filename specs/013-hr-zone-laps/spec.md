@@ -111,6 +111,8 @@ que no usa nadie: esta spec no lo usa (sigue siendo Ruta Libre, `FREE_RIDE`).
   RF-9.1 de la 011.
 - **RF-4.2** Aviso al confirmarse el cambio, arriba ~1,5 s: «❤️ R2 · 150 lpm». Vibración: **tantos pulsos cortos
   como el puesto de la zona** (R0 = 1, R1 = 2, R2 = 3, R3 = 4, R3+ = 5, R4 = 6), para saberlo sin mirar.
+  **(2026-12-06, spec 012 D7 bis)** Zona nueva **Reposo** («Rep», < 60 % de la FC de referencia) por debajo de R0, que
+  pasa a 60–70 %: al entrar en Reposo, **una vibración larga**.
 - **RF-4.3** La tabla de vueltas de la página 4 y la franja «Última vuelta» no cambian (enseñan la vuelta como
   cualquier otra; la etiqueta dice la zona).
 
