@@ -4,14 +4,19 @@ import com.tuapp.tabatatrainer.util.sport.RideSport
 import com.tuapp.tabatatrainer.util.sport.RideSportMode
 
 /**
- * Ajustes de Ruta Libre que pueden cambiar con la ruta en marcha (spec 012, R6; `plan.md` §4): Deporte y Vueltas.
- * La vuelta automática por distancia (RF-5.4) va aparte (T-04b).
+ * Ajustes de Ruta Libre que pueden cambiar con la ruta en marcha (spec 012, R6; `plan.md` §4): Deporte, Vueltas y
+ * Vuelta automática por distancia (RF-5.4, T-04b; no cuenta para [ActivityLapReconfig]).
  */
 data class RideLiveSettings(
     val mode: RideSportMode,
     val criterion: LapCriterion,
-    val sensitivity: GaitSensitivity
-)
+    val sensitivity: GaitSensitivity,
+    val footAutoLap: AutoLapDistance = AutoLapDistance.DEFAULT,
+    val bikeAutoLap: AutoLapDistance = AutoLapDistance.DEFAULT
+) {
+    /** La vuelta automática que vale con [sport] */
+    fun autoLapFor(sport: RideSport): AutoLapDistance = AutoLapDistance.forSport(sport, footAutoLap, bikeAutoLap)
+}
 
 /**
  * Decide si un cambio de ajustes en marcha cierra el tramo de actividad en curso y empieza un tracker nuevo

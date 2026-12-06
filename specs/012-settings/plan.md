@@ -131,6 +131,25 @@ contrato de `SensorManager`. Cambia la lectura de ajustes: hoy solo en `startRid
   - Deporte guardado: `SportTime` suma en el tic tras `updateSport()`; `stopRide()` hace la foto y la pasa a
     `saveFinalStats` (como las vueltas: `resetToIdle` no puede cambiarla antes de guardar). Empate → el deporte actual.
   - Vuelta automática por distancia (RF-5.4) → T-04b.
+- **T-04b (2026-12-06, noche):**
+  - `util/laps/AutoLapDistance.kt`: `enum { OFF, KM_1, KM_2, KM_5 }` (`km`, `label`, `fromName`, `DEFAULT` = 1 km,
+    `forSport(sport, foot, bike)`). Claves `foot_auto_lap` / `bike_auto_lap` en `ActivityLapSettings` (si faltan,
+    1 km: lo de siempre).
+  - `AutoLapTracker(intervalKm = 1)`: `nextKm` sigue siendo el km absoluto; avanza de `intervalKm` en
+    `intervalKm`; `lastLapKm` = km de la última vuelta. `setInterval(km)`: `nextKm = lastLapKm + km` y, si ya quedó
+    atrás, la primera marca por delante (spec RF-5.4). null = apagada (sigue leyendo distancia y tiempo para
+    interpolar bien al encenderla). `reset(intervalKm)`. Todos los cruces caen en km enteros: `AutoLapCrossing`,
+    `LapBook.addAuto` y `KmAlertGate` no cambian; el aviso sale con cada cruce.
+  - Hilos: el tracker solo lo toca `processGpsReading`. El tic, tras `updateSport()`, calcula
+    `@Volatile autoLapDistance` (deporte en curso + ajustes aplicados) y `processGpsReading` llama a `setInterval`
+    antes de `onSample` si no coincide. RF-6.2 sale solo (el ajuste de bici no se usa hasta ir en bici).
+  - `RideLiveSettings` gana `footAutoLap` / `bikeAutoLap` (con valor por defecto: `ActivityLapReconfig` no cambia).
+  - `closePartialLaps`: sin tramo final AUTO si la vuelta automática en vigor está apagada.
+  - Interfaz: «Vuelta automática» en `RideSettingsPanel` (dos filas, A pie y Bici), vía `ActivityLapToggleViewModel`.
+  - Logcat: «📏 Vuelta automática: A pie cada 1 km · Bici cada 2 km (ahora A pie)» al Iniciar; «📏 Vuelta automática
+    en Ns: cada X km (Bici)» al cambiar; «📏 Vuelta automática cada X km desde el km N: siguiente en el km M» al
+    aplicarla en el GPS.
+  - Tests: `AutoLapTrackerTest` (+8), `AutoLapDistanceTest` (nuevo, 3) → 673.
 
 ## §5 Auto abierto — T-05
 - Port en Python `specs/012-settings/herramientas/auto_back_port.py` (`python -I`) sobre la base copiada del S22 en

@@ -6,6 +6,15 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-06 (noche, 3.er hilo) — BUILD 211 validada en parte; 012 · T-04b (vuelta automática), sin compilar
+- **BUILD 211** (otro PC, sin desinstalar): tests **662/662**; la zona **Reposo** funciona → **T-02e validada**. El
+  otro PC quedó al día (`git checkout -- version.properties` + `git pull`).
+- Siguen sin cerrar T-02c, T-02d y T-04: falta un cambio de zona real en bici (pulso > 130).
+- **T-04b (aprobada por el usuario):** vuelta automática por distancia, A pie y Bici: Apagada / 1 / 2 / 5 km
+  (por defecto 1 km). En marcha cuenta desde la última vuelta; si esa marca ya pasó, la primera por delante
+  (decisión del agente, escrita en la spec RF-5.4, revisable). Apagada: sin aviso del km ni tramo final AUTO.
+  Tests +11 → **673** esperados. Irá en la BUILD 212.
+
 ## 2026-12-06 (noche, 2.º hilo) — 012 · T-02d (criterio Auto) y T-04 (cambios en marcha), sin compilar
 - **Petición del usuario:** con Auto, las vueltas a pie por Velocidad y en bici por Pulso, por defecto. Hecho como
   criterio nuevo **«Auto»** (spec RF-5.2 bis, T-02d): primero de la lista y el de por defecto; quien tenga otro

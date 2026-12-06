@@ -108,6 +108,12 @@ Va antes de la 013 (vueltas por zonas de pulso), que le pasa su R1 (FC de R3+ y 
 - **RF-5.4** **Vuelta automática por distancia**, una para a pie y otra para bici: Apagada / 1 / 2 / 5 km. Por
   defecto 1 km en los dos (lo de hoy). Al cambiarla en marcha, la siguiente vuelta automática se cuenta desde el
   final de la última (o desde el inicio si no hay ninguna).
+  - Vale el ajuste del deporte en curso; con Auto, al pasar a Bici manda el de bici (RF-6.2).
+  - Si al cambiarla la siguiente marca ya quedó atrás (p. ej. última vuelta en el km 3, vas por el 6,5 y pasas de
+    5 km a 1 km, o la vuelves a encender), no se crean vueltas de golpe: la siguiente es la primera marca por
+    delante (km 7), y esa vuelta mide desde el final de la última (decisión del agente, 2026-12-06; revisable).
+  - **Apagada:** ni vueltas automáticas ni aviso del km (banner, pitido y vibración van con cada vuelta automática:
+    con 2 km, «KM 2», «KM 4»…). Al Detener con ella apagada no se guarda el tramo final automático (spec 009 RF-6.1).
 - **RF-5.5** **Registro bruto**: Sí / No (D4).
 
 ### R6 — Cambios con la ruta en marcha (servicio)

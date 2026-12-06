@@ -98,4 +98,86 @@ class AutoLapTrackerTest {
         val crossings = tracker.onSample(330.0, 1000f)
         assertEquals(listOf(1), crossings.map { it.km })
     }
+
+    // --- Spec 012, RF-5.4 (T-04b): vuelta automática de 1, 2 o 5 km, o apagada ---
+
+    @Test
+    fun two_km_interval_crosses_at_2_and_4() {
+        val crossings = run(AutoLapTracker(2), km = 5, secPerKm = 300, sampleSeconds = 1)
+        assertEquals(listOf(2, 4), crossings.map { it.km })
+        assertEquals(600.0, crossings[0].timeSeconds, 0.01)
+        assertEquals(1200.0, crossings[1].timeSeconds, 0.01)
+        assertEquals(4000f, crossings[1].distanceMeters, 0f)
+    }
+
+    @Test
+    fun five_km_interval_crosses_at_5_and_10() {
+        val crossings = run(AutoLapTracker(5), km = 11, secPerKm = 240, sampleSeconds = 3)
+        assertEquals(listOf(5, 10), crossings.map { it.km })
+    }
+
+    @Test
+    fun off_gives_no_crossings() {
+        val tracker = AutoLapTracker(null)
+        assertTrue(run(tracker, km = 3, secPerKm = 300, sampleSeconds = 1).isEmpty())
+        assertEquals(null, tracker.intervalKm)
+    }
+
+    @Test
+    fun change_midway_counts_from_the_last_lap() {
+        val tracker = AutoLapTracker()
+        tracker.onSample(0.0, 0f)
+        assertEquals(listOf(1), tracker.onSample(300.0, 1000f).map { it.km })
+        tracker.onSample(450.0, 1500f)
+        tracker.setInterval(2)
+        // la siguiente se cuenta desde el km 1 (última vuelta): en el km 3, no en el 2 ni en el 3,5
+        assertEquals(3, tracker.nextKm)
+        assertTrue(tracker.onSample(600.0, 2000f).isEmpty())
+        val crossings = tracker.onSample(900.0, 3000f)
+        assertEquals(listOf(3), crossings.map { it.km })
+        assertEquals(900.0, crossings[0].timeSeconds, 0.001)
+    }
+
+    @Test
+    fun mark_already_passed_skips_ahead_without_a_burst_of_laps() {
+        val tracker = AutoLapTracker()
+        tracker.onSample(0.0, 0f)
+        tracker.onSample(900.0, 3000f)           // vueltas 1, 2 y 3
+        tracker.setInterval(null)                 // apagada
+        assertTrue(tracker.onSample(1950.0, 6500f).isEmpty())
+        tracker.setInterval(1)                    // encendida en el km 6,5: el 4, 5 y 6 ya quedaron atrás
+        assertEquals(3, tracker.lastLapKm)
+        assertEquals(7, tracker.nextKm)
+        assertTrue(tracker.onSample(2070.0, 6900f).isEmpty())
+        // 6900 m a t=2070 y 7100 m a t=2130: el cruce de 7000 m cae a mitad = 2100 s
+        val crossings = tracker.onSample(2130.0, 7100f)
+        assertEquals(listOf(7), crossings.map { it.km })
+        assertEquals(2100.0, crossings[0].timeSeconds, 0.001)
+    }
+
+    @Test
+    fun turning_on_after_starting_off_interpolates_with_the_samples_seen_while_off() {
+        val tracker = AutoLapTracker(null)
+        tracker.onSample(0.0, 0f)
+        tracker.onSample(300.0, 900f)
+        tracker.setInterval(1)
+        assertEquals(1, tracker.nextKm)
+        assertEquals(305.0, tracker.onSample(310.0, 1100f).single().timeSeconds, 0.001)
+    }
+
+    @Test
+    fun reset_takes_the_new_interval() {
+        val tracker = AutoLapTracker(2)
+        tracker.onSample(600.0, 2100f)
+        tracker.reset(5)
+        assertEquals(5, tracker.intervalKm)
+        assertEquals(0, tracker.lastLapKm)
+        assertTrue(tracker.onSample(900.0, 4900f).isEmpty())
+        assertEquals(listOf(5), tracker.onSample(930.0, 5000f).map { it.km })
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun zero_interval_is_rejected() {
+        AutoLapTracker().setInterval(0)
+    }
 }

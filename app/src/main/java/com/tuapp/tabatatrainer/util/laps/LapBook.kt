@@ -1,7 +1,7 @@
 package com.tuapp.tabatatrainer.util.laps
 
 /**
- * Tipo de vuelta: AUTO = cada 1000 m exactos; MANUAL = la marca el usuario con el botón;
+ * Tipo de vuelta: AUTO = cada 1000 m exactos (o 2 / 5 km, spec 012 RF-5.4); MANUAL = la marca el usuario con el botón;
  * ACTIVITY = cambio de actividad andar / correr / parado (spec 010, R6)
  */
 enum class LapType { AUTO, MANUAL, ACTIVITY }
@@ -32,7 +32,7 @@ data class LapRecord(
 /**
  * Libro de vueltas de una sesión: tres series independientes.
  *
- * - AUTO: cada km exacto ([AutoLapCrossing]); su ventana arranca donde terminó la anterior.
+ * - AUTO: cada km exacto, o cada 2 / 5 km ([AutoLapCrossing]); su ventana arranca donde terminó la anterior.
  * - MANUAL: cada pulsación acepta un intervalo contiguo con la anterior manual (o con el inicio de la ruta).
  *   Las manuales NO alteran las AUTO ni al revés; cada serie tiene su propia numeración.
  * - ACTIVITY (spec 010, RF-6.2): las da ya cerradas [ActivityLapTracker]; el libro solo las numera.
@@ -90,7 +90,7 @@ class LapBook {
         manualStartWallMs = startWallMs
     }
 
-    /** Cierra el AUTO de [crossing]: exactamente 1000 m desde el cruce anterior */
+    /** Cierra el AUTO de [crossing]: desde el cruce anterior (1000 m exactos con el intervalo de 1 km) */
     fun addAuto(crossing: AutoLapCrossing, endWallMs: Long): LapRecord {
         val endSeconds = Math.round(crossing.timeSeconds).toInt().coerceAtLeast(autoStartSeconds)
         val lap = LapRecord(

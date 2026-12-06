@@ -3,6 +3,7 @@ package com.tuapp.tabatatrainer.ui.components
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tuapp.tabatatrainer.util.ActivityLapSettings
+import com.tuapp.tabatatrainer.util.laps.AutoLapDistance
 import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
 import com.tuapp.tabatatrainer.util.laps.LapCriterion
 import com.tuapp.tabatatrainer.util.laps.PulseZones
@@ -17,7 +18,8 @@ import java.util.Calendar
 import javax.inject.Inject
 
 /**
- * Lee y guarda el ajuste «Vueltas» (spec 012, RF-5.2): un criterio y una sensibilidad para a pie y bici.
+ * Lee y guarda el ajuste «Vueltas» (spec 012, RF-5.2): un criterio y una sensibilidad para a pie y bici; y la
+ * «Vuelta automática» por distancia, una a pie y otra en bici (RF-5.4).
  * [zones]: las zonas del Perfil para el criterio Pulso (spec 013); null = sin FC máx ni fecha de nacimiento.
  * Solo preferencias: no toca servicios. Lo pintan `RideSettingsRow` (con `ActivityLapDialog`) y `RideSettingsPanel`.
  */
@@ -28,6 +30,8 @@ class ActivityLapToggleViewModel @Inject constructor(
 ) : ViewModel() {
     val criterion: StateFlow<LapCriterion> = settings.criterion
     val sensitivity: StateFlow<GaitSensitivity> = settings.sensitivity
+    val footAutoLap: StateFlow<AutoLapDistance> = settings.footAutoLap
+    val bikeAutoLap: StateFlow<AutoLapDistance> = settings.bikeAutoLap
 
     val zones: StateFlow<PulseZones?> = profileSettings.profile
         .map(::zonesOf)
@@ -35,6 +39,8 @@ class ActivityLapToggleViewModel @Inject constructor(
 
     fun setCriterion(value: LapCriterion) = settings.setCriterion(value)
     fun setSensitivity(value: GaitSensitivity) = settings.setSensitivity(value)
+    fun setFootAutoLap(value: AutoLapDistance) = settings.setFootAutoLap(value)
+    fun setBikeAutoLap(value: AutoLapDistance) = settings.setBikeAutoLap(value)
 
     private fun zonesOf(profile: UserProfile): PulseZones? {
         val now = Calendar.getInstance()

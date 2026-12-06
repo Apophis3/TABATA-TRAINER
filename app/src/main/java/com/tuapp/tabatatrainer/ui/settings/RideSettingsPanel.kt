@@ -25,6 +25,7 @@ import com.tuapp.tabatatrainer.ui.components.pulseAllowed
 import com.tuapp.tabatatrainer.ui.components.RawLogToggleViewModel
 import com.tuapp.tabatatrainer.ui.components.RideSportToggleViewModel
 import com.tuapp.tabatatrainer.util.laps.ActivityLapChip
+import com.tuapp.tabatatrainer.util.laps.AutoLapDistance
 import com.tuapp.tabatatrainer.util.laps.GaitCardFormatter
 import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
 import com.tuapp.tabatatrainer.util.laps.LapCriterion
@@ -44,6 +45,8 @@ fun RideSettingsPanel(rideRunning: Boolean, modifier: Modifier = Modifier) {
     val lapCriterion by lapsVm.criterion.collectAsState()
     val lapSensitivity by lapsVm.sensitivity.collectAsState()
     val pulseZones by lapsVm.zones.collectAsState()
+    val footAutoLap by lapsVm.footAutoLap.collectAsState()
+    val bikeAutoLap by lapsVm.bikeAutoLap.collectAsState()
     val sportMode by sportVm.mode.collectAsState()
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -65,6 +68,13 @@ fun RideSettingsPanel(rideRunning: Boolean, modifier: Modifier = Modifier) {
                 GaitSensitivity.values().toList(), lapSensitivity, { GaitCardFormatter.label(it) },
                 lapsVm::setSensitivity, enabled = lapCriterion != LapCriterion.OFF
             )
+        }
+        // Spec 012, RF-5.4 (T-04b): una a pie y otra en bici; con la ruta en marcha se aplica desde la última vuelta
+        Setting("Vuelta automática", "Una vuelta cada cierta distancia, con aviso del km. Apagada: ni vuelta ni aviso.") {
+            Caption("A pie")
+            Options(AutoLapDistance.values().toList(), footAutoLap, { it.label }, lapsVm::setFootAutoLap)
+            Caption("Bici")
+            Options(AutoLapDistance.values().toList(), bikeAutoLap, { it.label }, lapsVm::setBikeAutoLap)
         }
         RawLogSetting(rawOn, rideRunning, rawVm::setEnabled)
     }

@@ -34,7 +34,8 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   Usuario: tests, instalar sin desinstalar, en «Vueltas» elegir **Auto** (lo guardado antes se conserva) y Deporte
   Auto; ruta que empiece andando y siga en bici. El agente lee en el Logcat «A pie · Auto: Velocidad» al inicio y
   «Bici · Auto: Pulso» al pasar a bici. Sirve también de prueba en ruta de la T-02c.
-- [ ] T-02e **Zona «Reposo»** (spec D7 bis; 013 RF-4.2; pedida por el usuario el 2026-12-06 por la noche).
+- [x] T-02e **Zona «Reposo»** — validada 2026-12-06 (BUILD 211, tests **662/662**; el usuario confirma que la zona
+  Reposo funciona) (spec D7 bis; 013 RF-4.2; pedida por el usuario el 2026-12-06 por la noche).
   **Código hecho** (sin compilar): `HrZone.REST` y fracción 0,60 en `HrZones` (con FC en reposo de suelo),
   `GaitKind.REST`, `PulseZones` (7 zonas, `rank` R0 = 1 … R4 = 6, Reposo = 0), vibración larga en el servicio,
   color en Ajustes, «Rep» en la tarjeta y las vueltas. Tests: `HrZonesTest` y `PulseZonesTest` cambiados y +2 →
@@ -72,6 +73,15 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   «Deporte guardado: … (a pie N s, bici N s)», y en la base el `sport` de la sesión.
 - [ ] T-04b **Vuelta automática por distancia** (plan §4; RF-5.4). `AutoLapTracker` con intervalo, ajustes
   `footAutoLapKm` / `bikeAutoLapKm`, fila en `RideSettingsPanel`, aviso del km (`KmAlertGate`) con el intervalo.
-  Sin empezar.
+  **Código hecho 2026-12-06 por la noche** (sin compilar; aprobado por el usuario en el chat). Spec RF-5.4 ampliada
+  (marca ya pasada → la primera por delante; Apagada = sin aviso del km ni tramo final AUTO) y plan §4 «T-04b».
+  `AutoLapDistance` (nuevo), `AutoLapTracker(intervalKm)` con `setInterval`, claves `foot_auto_lap` / `bike_auto_lap`
+  en `ActivityLapSettings`, `RideLiveSettings` +2 campos, `FreeRideService` (`updateAutoLapDistance` en el tic,
+  `applyAutoLapDistance` en el GPS, `closePartialLaps`), «Vuelta automática» en `RideSettingsPanel`.
+  Tests: `AutoLapTrackerTest` +8, `AutoLapDistanceTest` (3) → total esperado **673** (662 + 11).
+  Usuario: tests, instalar sin desinstalar; en Ajustes → Ruta Libre ver «Vuelta automática» (A pie 1 km y Bici 1 km por
+  defecto). Ruta: poner A pie en 2 km antes de Iniciar o en marcha desde el engranaje. El agente lee en el Logcat
+  «📏 Vuelta automática: A pie cada 2 km · …», «📏 Vuelta automática cada 2 km desde el km N: siguiente en el km M» y
+  «⚡ AUTO-LAP» solo en km pares, con el aviso «KM 2».
 - [ ] T-05 **Auto abierto** (plan §5; R7). Port con la ruta del 2026-12-06 → W y P; `RideSportDetector`. Tests.
   Usuario: salida con Auto que mezcle bici y andar.

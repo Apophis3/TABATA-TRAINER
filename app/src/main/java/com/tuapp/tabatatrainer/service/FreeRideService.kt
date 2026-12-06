@@ -27,6 +27,7 @@ import com.tuapp.tabatatrainer.util.laps.ActivityLapSetup
 import com.tuapp.tabatatrainer.util.laps.ActivityLapTracker
 import com.tuapp.tabatatrainer.util.laps.ActivitySecond
 import com.tuapp.tabatatrainer.util.laps.AutoLapCrossing
+import com.tuapp.tabatatrainer.util.laps.AutoLapDistance
 import com.tuapp.tabatatrainer.util.laps.AutoLapTracker
 import com.tuapp.tabatatrainer.util.laps.BlockCounters
 import com.tuapp.tabatatrainer.util.laps.BlockMetrics
@@ -279,6 +280,9 @@ class FreeRideService : Service() {
     private val _kmAlerts = MutableSharedFlow<KmAlert>(extraBufferCapacity = 4)
     val kmAlerts: SharedFlow<KmAlert> = _kmAlerts.asSharedFlow()
     private val autoLapTracker = AutoLapTracker()
+    // Spec 012, RF-5.4 (T-04b): vuelta automática que vale ahora (deporte en curso + ajustes). La decide el tic; el
+    // tracker solo lo toca el GPS ([processGpsReading]), que aplica el cambio antes de la muestra siguiente
+    @Volatile private var autoLapDistance: AutoLapDistance = AutoLapDistance.DEFAULT
     private val lapBook = LapBook()
 
     // Spec 010, fase B (`plan.md` §5.5): vueltas por actividad. null = Apagado para el deporte actual. Solo vive
@@ -700,11 +704,19 @@ class FreeRideService : Service() {
         Log.d(TAG, "🏃 Vueltas por actividad: ${activitySetup?.label ?: "Apagado"} " +
             "(${lapCriterion.label} · ${lapSensitivity.name}; FC ref. de zonas ${pulseZones?.refHr ?: "sin Perfil"})")
         sportTime.reset()
-        watchLiveSettings(RideLiveSettings(sportMode, lapCriterion, lapSensitivity))
+        val startSettings = RideLiveSettings(
+            sportMode, lapCriterion, lapSensitivity,
+            activityLapSettings.currentFootAutoLap(), activityLapSettings.currentBikeAutoLap()
+        )
+        watchLiveSettings(startSettings)
         stepsSeen = false
         manualWindowStartCounters = BlockCounters()
         autoWindowStartCounters = BlockCounters()
-        autoLapTracker.reset()
+        // Spec 012, RF-5.4: intervalo del deporte de inicio
+        autoLapDistance = startSettings.autoLapFor(detector.sport)
+        autoLapTracker.reset(autoLapDistance.km)
+        Log.d(TAG, "📏 Vuelta automática: A pie ${autoLapText(startSettings.footAutoLap)} · " +
+            "Bici ${autoLapText(startSettings.bikeAutoLap)} (ahora ${detector.sport.label})")
         kmAlertGate.reset()
         synchronized(strideSpeedBins) { strideSpeedBins.reset() }
         totalElevationGain = 0f
@@ -880,7 +892,8 @@ class FreeRideService : Service() {
     }
 
     /**
-     * Añade un auto-lap de 1 km exacto. Basado en la distancia total acumulada, independiente de las manuales.
+     * Añade un auto-lap (1 km exacto, o 2 / 5 km: spec 012 RF-5.4). Basado en la distancia total acumulada,
+     * independiente de las manuales.
      */
     private fun addAutoLap(crossing: AutoLapCrossing, resetCounters: Boolean, inGpsJump: Boolean) {
         val record = lapBook.addAuto(crossing, System.currentTimeMillis())
@@ -923,7 +936,10 @@ class FreeRideService : Service() {
         val endWallMs = if (s.isPaused && pausedAtWallMs > 0L) pausedAtWallMs else System.currentTimeMillis()
         val endCounters = currentCounters()
 
-        lapBook.addAutoPartial(s.totalTimeSeconds, s.totalDistanceMeters, endWallMs)?.let { record ->
+        // Spec 012, RF-5.4: con la vuelta automática apagada no hay tramo final AUTO
+        val autoOn = autoLapDistance.km != null
+        val autoPartial = if (autoOn) lapBook.addAutoPartial(s.totalTimeSeconds, s.totalDistanceMeters, endWallMs) else null
+        autoPartial?.let { record ->
             val lap = record.toLapData(
                 avgSpeedKmh = speedOf(record.distanceMeters, record.durationSeconds),
                 maxSpeedKmh = autoLapMaxSpeed,
@@ -957,7 +973,8 @@ class FreeRideService : Service() {
     }
 
     /**
-     * Spec 012, R6 (`plan.md` §4): durante la ruta escucha Deporte, criterio y sensibilidad. No toca nada: deja la
+     * Spec 012, R6 (`plan.md` §4): durante la ruta escucha Deporte, criterio, sensibilidad y vuelta automática por
+     * distancia (RF-5.4). No toca nada: deja la
      * orden para el tic siguiente ([applyPendingSettings]). Mismo [serviceScope] que el tic: se cancela al Detener, al
      * volver a idle y en `onDestroy` (sin fugas).
      */
@@ -967,9 +984,11 @@ class FreeRideService : Service() {
         pendingSettings.set(null)
         settingsJob = serviceScope.launch {
             combine(
-                rideSportSettings.mode, activityLapSettings.criterion, activityLapSettings.sensitivity
-            ) { mode, criterion, sensitivity -> RideLiveSettings(mode, criterion, sensitivity) }
-                .collect { if (it != appliedSettings) pendingSettings.set(it) }
+                rideSportSettings.mode, activityLapSettings.criterion, activityLapSettings.sensitivity,
+                activityLapSettings.footAutoLap, activityLapSettings.bikeAutoLap
+            ) { mode, criterion, sensitivity, footAutoLap, bikeAutoLap ->
+                RideLiveSettings(mode, criterion, sensitivity, footAutoLap, bikeAutoLap)
+            }.collect { if (it != appliedSettings) pendingSettings.set(it) }
         }
     }
 
@@ -1030,6 +1049,36 @@ class FreeRideService : Service() {
         Log.d(TAG, "🏃 Tramo de actividad cerrado en ${s.totalTimeSeconds}s por cambio de ajustes; sigue " +
             (newSetup?.label ?: "Apagado"))
     }
+
+    /**
+     * Spec 012, RF-5.4 (T-04b): la vuelta automática que vale con el deporte en curso y los ajustes aplicados. Va en
+     * el tic, después de [applyPendingSettings] y [updateSport] (con Auto, al pasar a Bici manda el ajuste de bici,
+     * RF-6.2). Solo deja el valor: lo aplica el GPS ([applyAutoLapDistance]).
+     */
+    private fun updateAutoLapDistance() {
+        val settings = appliedSettings ?: return
+        val sport = _stats.value.sport
+        val wanted = settings.autoLapFor(sport)
+        if (wanted == autoLapDistance) return
+        autoLapDistance = wanted
+        Log.d(TAG, "📏 Vuelta automática en ${_stats.value.totalTimeSeconds}s: ${autoLapText(wanted)} (${sport.label})")
+    }
+
+    /** Spec 012, RF-5.4: en el hilo del GPS, antes de la muestra, pone en el tracker el intervalo que toca */
+    private fun applyAutoLapDistance() {
+        val km = autoLapDistance.km
+        if (km == autoLapTracker.intervalKm) return
+        autoLapTracker.setInterval(km)
+        if (km == null) {
+            Log.d(TAG, "📏 Vuelta automática apagada (última en el km ${autoLapTracker.lastLapKm})")
+        } else {
+            Log.d(TAG, "📏 Vuelta automática cada $km km desde el km ${autoLapTracker.lastLapKm}: " +
+                "siguiente en el km ${autoLapTracker.nextKm}")
+        }
+    }
+
+    private fun autoLapText(distance: AutoLapDistance): String =
+        distance.km?.let { "cada $it km" } ?: "apagada"
 
     /**
      * Spec 011, R1 (`plan.md` §4): pasa el segundo al [RideSportDetector] con la cadencia de bici de C1 o C2 si emite
@@ -1352,6 +1401,7 @@ class FreeRideService : Service() {
                 applyPendingSettings()   // spec 012, R6: ajustes cambiados en marcha
                 val sportSwitched = updateSport()
                 sportTime.add(_stats.value.sport)   // spec 012, D5
+                updateAutoLapDistance()             // spec 012, RF-5.4
                 updateActivityLaps(sportSwitched)
                 updateCurrentLapBlock()
                 updatePace()
@@ -1428,9 +1478,10 @@ class FreeRideService : Service() {
             autoLapMaxSpeed = gpsStats.currentSpeedKmh
         }
 
-        // ⚡ AUTO-LAP: un cruce por cada múltiplo de 1000 m, con el instante interpolado (R3)
+        // ⚡ AUTO-LAP: un cruce por cada vuelta automática (1, 2 o 5 km; spec 012 RF-5.4), con el instante interpolado (R3)
         val live = _stats.value
         if (live.isRunning && !live.isPaused) {
+            applyAutoLapDistance()   // spec 012, RF-5.4
             val crossings = autoLapTracker.onSample(live.totalTimeSeconds.toDouble(), gpsStats.totalDistanceMeters)
             crossings.forEachIndexed { i, crossing ->
                 addAutoLap(crossing, resetCounters = i == crossings.lastIndex, inGpsJump = crossings.size > 1)
