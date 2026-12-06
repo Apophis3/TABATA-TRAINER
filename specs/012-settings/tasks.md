@@ -78,7 +78,7 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   `AutoLapDistance` (nuevo), `AutoLapTracker(intervalKm)` con `setInterval`, claves `foot_auto_lap` / `bike_auto_lap`
   en `ActivityLapSettings`, `RideLiveSettings` +2 campos, `FreeRideService` (`updateAutoLapDistance` en el tic,
   `applyAutoLapDistance` en el GPS, `closePartialLaps`), «Vuelta automática» en `RideSettingsPanel`.
-  Tests: `AutoLapTrackerTest` +8, `AutoLapDistanceTest` (3) → total esperado **673** (662 + 11).
+  Tests: `AutoLapTrackerTest` +8, `AutoLapDistanceTest` (3) → **673/673 en verde** (XML 2026-12-06 19:58).
   Usuario: tests, instalar sin desinstalar; en Ajustes → Ruta Libre ver «Vuelta automática» (A pie 1 km y Bici 1 km por
   defecto). Ruta: poner A pie en 2 km antes de Iniciar o en marcha desde el engranaje. El agente lee en el Logcat
   «📏 Vuelta automática: A pie cada 2 km · …», «📏 Vuelta automática cada 2 km desde el km N: siguiente en el km M» y
