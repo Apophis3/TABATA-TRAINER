@@ -1,7 +1,7 @@
-# Traspaso — 2026-12-06 (noche, 3.er hilo): BUILD 211 validada en parte; T-04b sin compilar
+# Traspaso — 2026-12-06 (noche, 4.º hilo): BUILD 213 instalada; T-02e y T-04b validadas
 
 Para el hilo nuevo. Leer antes `AGENTS.md` (5 Claves), `docs/constitution.md`, `00_estado_proyecto_y_memoria.md`
-(entrada «2026-12-06 (noche, 3.er hilo)») y `specs/012-settings/` (`spec.md`, `plan.md`, `tasks.md`). Todo en español
+(entradas «2026-12-06 (noche, 3.er hilo, cierre)» y «… 3.er hilo») y `specs/012-settings/` (`spec.md`, `plan.md`, `tasks.md`). Todo en español
 con el usuario. El usuario abre los hilos nuevos; avisar y dejar esto al día hacia los ~200 000 tokens.
 
 ## Estado de git
@@ -10,10 +10,10 @@ con el usuario. El usuario abre los hilos nuevos; avisar y dejar esto al día ha
 - **Otro PC:** `git fetch`, `git switch main`, `git pull`; y **no instalar desde allí** hasta copiar la clave (abajo).
 
 ## App en el S22
-- **BUILD 211** instalada (compilada en el otro PC, sin desinstalar): 007 R6.1 + T-02d + T-04 + T-02e.
-  Tests del usuario **662/662**. **T-02e validada** (el usuario confirma la zona Reposo).
-- **Sin compilar (irá en la BUILD 212), tests esperados 673:** **012 T-04b**, vuelta automática por distancia
-  (A pie / Bici: Apagada, 1, 2 o 5 km; por defecto 1 km). Ver `tasks.md` (qué probar y qué Logcat leer).
+- **BUILD 213** instalada desde este PC (sin desinstalar), tests **673/673**. Lleva todo lo de abajo.
+- **T-02e validada** (zona Reposo, BUILD 211). **T-04b validada** con la prueba corta (BUILD 213): vuelta automática
+  puesta en Apagada con la ruta en marcha → «📏 Vuelta automática en 81s: apagada (A pie)»; al Detener, sin tramo AUTO.
+  Falta ver en la salida en bici las vueltas de 2 / 5 km y el aviso del km con el intervalo.
 - Lo que llevaba la BUILD 211 (para recordar qué falta probar):
   1. 007 R6.1: texto del hueco del sensor del color de su recuadro (azul BLE, verde ANT+).
   2. **012 T-02d:** criterio de vueltas **«Auto»** (a pie Velocidad, en bici Pulso; sin FC máx ni fecha de nacimiento
@@ -31,7 +31,7 @@ con el usuario. El usuario abre los hilos nuevos; avisar y dejar esto al día ha
 - Compila e instala el usuario (Clave 5): sincronizar Gradle, Ctrl+F9, Mayús+F10, sin desinstalar nunca.
 - Si falla la compilación: el agente lee el error y lo arregla (no se pudo compilar al escribirlo).
 
-## Prueba propuesta para la BUILD 210 (una sola salida cubre tres tareas)
+## Prueba pendiente: salida en bici (cierra T-02c, T-02d y T-04; repasa T-04b)
 - Vueltas → **Auto**; Deporte → **Auto**. Empezar andando, luego bici (cadenciómetro C1 y pulsómetro HR1).
 - En marcha, desde el engranaje: cambiar la sensibilidad; Deporte Bici → Auto.
 - Logcat que debe leer el agente: «Vueltas por actividad: A pie · Auto: Velocidad», al pasar a bici «Bici · Auto:
@@ -41,7 +41,7 @@ con el usuario. El usuario abre los hilos nuevos; avisar y dejar esto al día ha
 
 ## Pendiente de la 012 (por orden; Clave 4: una cada vez y con permiso del usuario)
 1. Salida en bici con pulso > 130 («Cambio confirmado a R…»): cierra T-02c, T-02d y T-04.
-2. **T-04b**: compilar (673 tests), instalar y probarla (puede ir en la misma salida).
+2. En esa misma salida: poner Bici en 2 km (o 5 km) y ver «⚡ AUTO-LAP» solo en esos km y el aviso «KM 2».
 3. **T-05** Auto abierto (vuelta de Bici a A pie): port con las rutas reales para W y P.
 
 ## Propuestas (borradores escritos, sin aprobar; Clave 2)

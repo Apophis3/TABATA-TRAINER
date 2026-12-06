@@ -71,7 +71,7 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   (p. ej. Velocidad → Cadencia) y Deporte (Auto → Bici → Auto). El agente lee en el Logcat «Vueltas por actividad
   cambiadas en Ns», «Tramo de actividad cerrado en Ns por cambio de ajustes», «Deporte: pasa a … en Ns (ajuste)» y
   «Deporte guardado: … (a pie N s, bici N s)», y en la base el `sport` de la sesión.
-- [ ] T-04b **Vuelta automática por distancia** (plan §4; RF-5.4). `AutoLapTracker` con intervalo, ajustes
+- [x] T-04b **Vuelta automática por distancia** (plan §4; RF-5.4). `AutoLapTracker` con intervalo, ajustes
   `footAutoLapKm` / `bikeAutoLapKm`, fila en `RideSettingsPanel`, aviso del km (`KmAlertGate`) con el intervalo.
   **Código hecho 2026-12-06 por la noche** (sin compilar; aprobado por el usuario en el chat). Spec RF-5.4 ampliada
   (marca ya pasada → la primera por delante; Apagada = sin aviso del km ni tramo final AUTO) y plan §4 «T-04b».
@@ -85,5 +85,9 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   «⚡ AUTO-LAP» solo en km pares, con el aviso «KM 2».
   Prueba corta (sin distancia): A pie → Apagada, andar 1–2 min y Detener → Logcat «📏 Vuelta automática: A pie
   apagada …» y sin «🏁 Tramo final AUTO». Los 2 / 5 km, en la salida en bici pendiente de la T-02c / T-02d / T-04.
+  **Validada 2026-12-06 (BUILD 213, 20:00–20:02, prueba corta):** salida «A pie cada 1 km · Bici cada 1 km»; puesta en
+  Apagada **con la ruta en marcha** → «📏 Vuelta automática en 81s: apagada (A pie)» y «… apagada (última en el km 0)»;
+  al Detener solo «Tramo final ACTIVIDAD 1 WALK: 0–94s, 10 m», **sin tramo AUTO**; sin cierres. Quedan por ver en la
+  salida en bici las vueltas de 2 / 5 km y el aviso del km con el intervalo.
 - [ ] T-05 **Auto abierto** (plan §5; R7). Port con la ruta del 2026-12-06 → W y P; `RideSportDetector`. Tests.
   Usuario: salida con Auto que mezcle bici y andar.

@@ -6,6 +6,12 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-06 (noche, 3.er hilo, cierre) — BUILD 213 instalada; T-04b validada
+- El usuario pasó los tests (**673/673**) e instaló la BUILD 213 desde este PC, sin desinstalar.
+- **T-04b validada** (prueba corta, 20:00–20:02): vuelta automática pasada a Apagada en marcha a los 81 s; al Detener
+  solo el tramo final de ACTIVIDAD, sin AUTO; sin cierres. Las vueltas de 2 / 5 km se verán en la salida en bici.
+- Siguiente: salida en bici con pulso > 130 (cierra T-02c, T-02d y T-04). Después, T-05 con permiso del usuario.
+
 ## 2026-12-06 (noche, 3.er hilo) — BUILD 211 validada en parte; 012 · T-04b (vuelta automática), sin compilar
 - **BUILD 211** (otro PC, sin desinstalar): tests **662/662**; la zona **Reposo** funciona → **T-02e validada**. El
   otro PC quedó al día (`git checkout -- version.properties` + `git pull`).
