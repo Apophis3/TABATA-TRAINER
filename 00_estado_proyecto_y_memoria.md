@@ -6,6 +6,17 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-06 (noche) — Rama unificada en `main`; 012 · T-03 hecha
+- **Unión cerrada:** el usuario da la app por buena; `main` avanza a `union-dia4-ajustes` (avance rápido, sin force)
+  y se sube. Este PC trabaja en `main`. El otro PC: `git switch main` + `git pull`, y copiar el `debug.keystore`.
+- Recuperación de rutas cerrada (temporales del móvil borrados). La ruta de la mañana del 6 (~8:30) se perdió con la
+  desinstalación de las 11:44: no está en ninguna copia de este PC.
+- **012 · T-03 validada** (BUILD 209, 648/648): engranaje en Ruta Libre y hoja «Ajustes de la ruta»; al volver de
+  Ajustes la ruta sigue. Arreglos en `FreeRideService`: la notificación ya no vuelve a «Buscando sensores...» ni a
+  «Pulsa iniciar» con una ruta en marcha.
+- **007 R6.1 (petición del usuario):** texto del hueco del color de su recuadro (azul BLE, verde ANT+). Sin compilar.
+- Pendiente: prueba en ruta de la T-02c (Pulso); siguiente código, T-04. Ver `specs/012-settings/traspaso.md`.
+
 ## 2026-12-06 (tarde) — Unión: trabajo del 2026-12-04 (PC de casa) + Ajustes de hoy (otro PC)
 - **Qué pasó:** lo hecho el 2026-12-04 después del commit `9071231` (aviso Sin GPS / Bluetooth / ANT+ de la 014,
   vueltas por zonas en directo de la 013, ventana «Vueltas» de la 016, specs 012 borrador, 015 y 016; BUILD 201)
