@@ -80,8 +80,8 @@ fun protocolColor(protocol: String?): Color? = when {
 }
 
 /**
- * Hueco + señal + batería (R6, R6.1): el nombre del hueco va dentro de un recuadro verde (ANT+) o azul (BLE);
- * sin señal, sin recuadro (borde transparente con el mismo hueco, para que nada salte al conectar).
+ * Hueco + señal + batería (R6, R6.1): el nombre del hueco va dentro de un recuadro verde (ANT+) o azul (BLE), y el
+ * texto del mismo color; sin señal, sin recuadro y el texto en [labelColor] (borde transparente con el mismo hueco, para que nada salte al conectar).
  * [stacked] pone la batería debajo (ahorra ancho en Tabata). La batería solo sale si el hueco tiene fuente
  * (ver `DualSlotAllocator`) y [showBattery] es true (la barra compacta de Ruta en horizontal no la lleva).
  */
@@ -104,7 +104,8 @@ fun SensorSlotBadge(
             Text(
                 text = label,
                 fontSize = fontSize,
-                color = labelColor,
+                // Spec 007, R6.1 (cambio 2026-12-06): con señal, el texto del color del recuadro (azul BLE, verde ANT+)
+                color = signal ?: labelColor,
                 maxLines = 1,
                 modifier = Modifier
                     .semantics { contentDescription = description }

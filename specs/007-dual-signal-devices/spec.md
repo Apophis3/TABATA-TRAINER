@@ -52,6 +52,8 @@ quedan fallos:
     ("ANT+"/"BLE"); el nombre del hueco va dentro de un recuadro verde si llega por ANT+ y azul si llega por BLE.
     Sin señal, sin recuadro. Ahorra ancho en barras y tarjetas. Igual en todas las pantallas, también en la
     barra compacta de Ruta en horizontal (páginas 1 y 3; ahí sin batería, como antes, por falta de ancho).
+    **Cambio del usuario (2026-12-06):** con señal, el **texto** del hueco va del mismo color que su recuadro (azul
+    BLE, verde ANT+). Sin señal, el texto sigue con el color de cada pantalla (naranja buscando, rojo perdido…).
 - **R7 — Ruta Libre separada.** HR1/HR2 y C1/C2 por separado, como en Tabata; medias de HR1 y HR2 separadas.
   C2 en Ruta solo en vivo (guardarlo exige cambiar Room → otra spec).
   - **R7.1 — Un pulsómetro, tarjeta grande** *(petición del usuario 2026-11-21)*: en la página 1 de Ruta
