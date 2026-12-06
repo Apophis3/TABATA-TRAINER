@@ -51,14 +51,14 @@ mismo paquete. Sin dependencias nuevas de Gradle y sin migración de Room.
   Velocidad → `BikeClassifier.bySpeed`, Cadencia → `byCadence`. `needsGps` = Velocidad (en los dos). Etiqueta
   «A pie · Velocidad · Normal». Se quita el `of` viejo.
 - `ActivityLapSettings`: claves nuevas `criterion` y `sensitivity` (`StateFlow`); si faltan, `LapCriterion.migrate` con
-  las viejas (que se quedan, sin usar). `ActivityLapChip`: valor = criterio (+ sensibilidad si no es Apagado).
+  las viejas (que se quedan, sin usar). `ActivityLapChip`: valor = criterio (la sensibilidad no cabe en la pastilla: se ve en la ventana).
 - Interfaz: `RideSettingsPanel` con un solo apartado «Vueltas» (criterio + sensibilidad); `ActivityLapDialog` igual;
   `ActivityLapToggleViewModel` con `criterion`, `sensitivity`, `setCriterion`, `setSensitivity`.
 - `FreeRideService.startRide()` (solo la lectura de ajustes, ~654-668): lee criterio y sensibilidad y llama al `of`
   nuevo para el deporte de inicio y para `bikeActivitySetup`. No cambia ciclo de vida ni `SensorManager` (Claves 2 y 3).
 - Detalle de la sesión (`BikeLapMode` en sus tarjetas, `GaitSummary`): sin cambios.
 - Tests: `LapCriterionTest` (migración, `fromName`), `ActivityLapSetupTest` reescrito al `of` nuevo, caso de
-  `bySpeedOnly` en `GaitClassifierTest` (o el test de a pie que exista); `ActivityLapModeTest` sigue.
+  `bySpeedOnly` en `GaitSegmenterTest`; `ActivityLapModeTest` sigue.
 
 ## §2 ter Vueltas por Pulso — T-02c
 - Adelanta el núcleo de la 013 (T-02 y la parte de criterio de la T-04) con la referencia de D7 (FC máx). Plan

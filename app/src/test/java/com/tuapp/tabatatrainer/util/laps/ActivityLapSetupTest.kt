@@ -1,41 +1,61 @@
 package com.tuapp.tabatatrainer.util.laps
 
 import com.tuapp.tabatatrainer.util.sport.RideSport
-import com.tuapp.tabatatrainer.util.sport.RideSportMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec 011, T-09: qué vueltas por actividad lleva la ruta ([ActivityLapSetup]) y la pastilla ([ActivityLapChip]) */
+/**
+ * Spec 011, T-09 / spec 012, T-02b (RF-5.2): qué vueltas por actividad lleva la ruta ([ActivityLapSetup]) con un solo
+ * criterio para a pie y bici, y la pastilla ([ActivityLapChip])
+ */
 class ActivityLapSetupTest {
 
     /** 10 km/h, sin pasos, pedaleando a 90 rpm: a pie es correr; en bici, Rodando o Intervalo según el criterio */
     private val sample = GaitSample(tSec = 5, distanceM = 14f, speedKmh = 10f, bikeCadence = 90f)
 
+    /** 10 km/h con 100 pasos/min: por pasos es andar, solo por velocidad es correr */
+    private val walkingSteps = GaitSample(tSec = 5, distanceM = 14f, speedKmh = 10f, spm = 100)
+
     @Test
-    fun foot_uses_the_foot_setting_and_classifier() {
-        val setup = ActivityLapSetup.of(RideSport.FOOT, ActivityLapMode.SOFT, BikeLapMode.CADENCE, GaitSensitivity.TWITCHY)!!
+    fun foot_speed_uses_only_gps_speed() {
+        val setup = ActivityLapSetup.of(RideSport.FOOT, LapCriterion.SPEED, GaitSensitivity.NORMAL)!!
         assertEquals(RideSport.FOOT, setup.sport)
-        assertEquals(GaitSensitivity.SOFT, setup.sensitivity)
-        assertEquals(GaitKind.RUN, setup.classifier(sample, null))
-        assertFalse(setup.needsGps)
-        assertNull(ActivityLapSetup.of(RideSport.FOOT, ActivityLapMode.OFF, BikeLapMode.SPEED, GaitSensitivity.NORMAL))
+        assertEquals(GaitSensitivity.NORMAL, setup.sensitivity)
+        assertEquals(GaitKind.RUN, setup.classifier(walkingSteps, null))
+        assertTrue(setup.needsGps)
+        assertEquals("A pie · Velocidad · Normal", setup.label)
     }
 
     @Test
-    fun bike_uses_its_own_criterion_and_sensitivity() {
-        val speed = ActivityLapSetup.of(RideSport.BIKE, ActivityLapMode.OFF, BikeLapMode.SPEED, GaitSensitivity.TWITCHY)!!
+    fun foot_cadence_uses_the_steps() {
+        val setup = ActivityLapSetup.of(RideSport.FOOT, LapCriterion.CADENCE, GaitSensitivity.SOFT)!!
+        assertEquals(GaitSensitivity.SOFT, setup.sensitivity)
+        assertEquals(GaitKind.WALK, setup.classifier(walkingSteps, null))
+        assertEquals(GaitKind.RUN, setup.classifier(sample, null))   // sin pasos: por la velocidad
+        assertFalse(setup.needsGps)
+        assertEquals("A pie · Cadencia · Suave", setup.label)
+    }
+
+    @Test
+    fun bike_uses_the_same_criterion_and_sensitivity() {
+        val speed = ActivityLapSetup.of(RideSport.BIKE, LapCriterion.SPEED, GaitSensitivity.TWITCHY)!!
         assertEquals(GaitSensitivity.TWITCHY, speed.sensitivity)
         assertEquals(GaitKind.RIDE, speed.classifier(sample, null))
         assertTrue(speed.needsGps)
+        assertEquals("Bici · Velocidad · Nerviosa", speed.label)
 
-        val cadence = ActivityLapSetup.of(RideSport.BIKE, ActivityLapMode.NORMAL, BikeLapMode.CADENCE, GaitSensitivity.SOFT)!!
+        val cadence = ActivityLapSetup.of(RideSport.BIKE, LapCriterion.CADENCE, GaitSensitivity.SOFT)!!
         assertEquals(GaitKind.INTERVAL, cadence.classifier(sample, null))
         assertFalse(cadence.needsGps)
+    }
 
-        assertNull(ActivityLapSetup.of(RideSport.BIKE, ActivityLapMode.NORMAL, BikeLapMode.OFF, GaitSensitivity.NORMAL))
+    @Test
+    fun off_gives_no_laps_on_foot_or_bike() {
+        assertNull(ActivityLapSetup.of(RideSport.FOOT, LapCriterion.OFF, GaitSensitivity.NORMAL))
+        assertNull(ActivityLapSetup.of(RideSport.BIKE, LapCriterion.OFF, GaitSensitivity.TWITCHY))
     }
 
     @Test
@@ -52,31 +72,10 @@ class ActivityLapSetupTest {
     }
 
     @Test
-    fun chip_value_follows_the_chosen_sport() {
-        assertEquals("Normal", ActivityLapChip.value(RideSportMode.FOOT, ActivityLapMode.NORMAL, BikeLapMode.CADENCE))
-        assertEquals("Apagado", ActivityLapChip.value(RideSportMode.FOOT, ActivityLapMode.OFF, BikeLapMode.CADENCE))
-        assertEquals("Cadencia", ActivityLapChip.value(RideSportMode.BIKE, ActivityLapMode.NORMAL, BikeLapMode.CADENCE))
-        assertEquals("Apagado", ActivityLapChip.value(RideSportMode.BIKE, ActivityLapMode.NORMAL, BikeLapMode.OFF))
-        assertEquals("Pie y bici", ActivityLapChip.value(RideSportMode.AUTO, ActivityLapMode.SOFT, BikeLapMode.SPEED))
-        assertEquals("Solo a pie", ActivityLapChip.value(RideSportMode.AUTO, ActivityLapMode.SOFT, BikeLapMode.OFF))
-        assertEquals("Solo bici", ActivityLapChip.value(RideSportMode.AUTO, ActivityLapMode.OFF, BikeLapMode.SPEED))
-        assertEquals("Apagado", ActivityLapChip.value(RideSportMode.AUTO, ActivityLapMode.OFF, BikeLapMode.OFF))
-    }
-
-    @Test
-    fun chip_is_on_only_with_something_on_for_the_chosen_sport() {
-        assertTrue(ActivityLapChip.isOn(RideSportMode.FOOT, ActivityLapMode.NORMAL, BikeLapMode.OFF))
-        assertFalse(ActivityLapChip.isOn(RideSportMode.FOOT, ActivityLapMode.OFF, BikeLapMode.SPEED))
-        assertTrue(ActivityLapChip.isOn(RideSportMode.BIKE, ActivityLapMode.OFF, BikeLapMode.SPEED))
-        assertFalse(ActivityLapChip.isOn(RideSportMode.BIKE, ActivityLapMode.NORMAL, BikeLapMode.OFF))
-        assertTrue(ActivityLapChip.isOn(RideSportMode.AUTO, ActivityLapMode.OFF, BikeLapMode.CADENCE))
-        assertFalse(ActivityLapChip.isOn(RideSportMode.AUTO, ActivityLapMode.OFF, BikeLapMode.OFF))
-    }
-
-    @Test
-    fun dialog_shows_the_sections_of_the_chosen_sport() {
-        assertTrue(ActivityLapChip.showsFoot(RideSportMode.FOOT) && !ActivityLapChip.showsBike(RideSportMode.FOOT))
-        assertTrue(!ActivityLapChip.showsFoot(RideSportMode.BIKE) && ActivityLapChip.showsBike(RideSportMode.BIKE))
-        assertTrue(ActivityLapChip.showsFoot(RideSportMode.AUTO) && ActivityLapChip.showsBike(RideSportMode.AUTO))
+    fun chip_shows_the_criterion_and_is_on_unless_off() {
+        assertEquals(listOf("Apagado", "Velocidad", "Cadencia"), LapCriterion.values().map { ActivityLapChip.value(it) })
+        assertFalse(ActivityLapChip.isOn(LapCriterion.OFF))
+        assertTrue(ActivityLapChip.isOn(LapCriterion.SPEED))
+        assertTrue(ActivityLapChip.isOn(LapCriterion.CADENCE))
     }
 }

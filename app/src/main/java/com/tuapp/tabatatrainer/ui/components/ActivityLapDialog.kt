@@ -16,26 +16,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tuapp.tabatatrainer.util.laps.ActivityLapChip
-import com.tuapp.tabatatrainer.util.laps.ActivityLapMode
-import com.tuapp.tabatatrainer.util.laps.BikeLapMode
 import com.tuapp.tabatatrainer.util.laps.GaitCardFormatter
 import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
+import com.tuapp.tabatatrainer.util.laps.LapCriterion
 import com.tuapp.tabatatrainer.util.sport.RideSportMode
 
 /**
- * Ventana «Vueltas por actividad» (spec 011, RF-7.5, D16): lo del deporte elegido (a pie, en bici o las dos en Auto).
- * Cada toque se guarda al momento; «Listo» solo la cierra. Qué secciones salen lo decide [ActivityLapChip].
+ * Ventana «Vueltas por actividad» (spec 012, RF-5.2): un criterio y una sensibilidad para a pie y bici.
+ * Cada toque se guarda al momento; «Listo» solo la cierra. Textos de [ActivityLapChip].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActivityLapDialog(
     sportMode: RideSportMode,
-    footMode: ActivityLapMode,
-    bikeMode: BikeLapMode,
-    bikeSensitivity: GaitSensitivity,
-    onFootMode: (ActivityLapMode) -> Unit,
-    onBikeMode: (BikeLapMode) -> Unit,
-    onBikeSensitivity: (GaitSensitivity) -> Unit,
+    criterion: LapCriterion,
+    sensitivity: GaitSensitivity,
+    onCriterion: (LapCriterion) -> Unit,
+    onSensitivity: (GaitSensitivity) -> Unit,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -46,27 +43,15 @@ fun ActivityLapDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (ActivityLapChip.showsFoot(sportMode)) {
-                    SectionTitle(ActivityLapChip.FOOT_SECTION)
-                    Options(ActivityLapMode.values().toList(), footMode, { it.label }, onFootMode)
-                }
-                if (ActivityLapChip.showsBike(sportMode)) {
-                    SectionTitle(ActivityLapChip.BIKE_SECTION)
-                    Caption(ActivityLapChip.BIKE_CRITERION)
-                    Options(BikeLapMode.values().toList(), bikeMode, { it.label }, onBikeMode)
-                    Caption(ActivityLapChip.BIKE_SENSITIVITY)
-                    Options(
-                        GaitSensitivity.values().toList(), bikeSensitivity, { GaitCardFormatter.label(it) },
-                        onBikeSensitivity, enabled = bikeMode != BikeLapMode.OFF
-                    )
-                }
-                if (sportMode == RideSportMode.AUTO) {
-                    Text(
-                        ActivityLapChip.AUTO_NOTE,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                SectionTitle(ActivityLapChip.CRITERION)
+                Options(LapCriterion.values().toList(), criterion, { it.label }, onCriterion)
+                Caption(ActivityLapChip.help(criterion))
+                SectionTitle(ActivityLapChip.SENSITIVITY)
+                Options(
+                    GaitSensitivity.values().toList(), sensitivity, { GaitCardFormatter.label(it) },
+                    onSensitivity, enabled = criterion != LapCriterion.OFF
+                )
+                if (sportMode == RideSportMode.AUTO) Caption(ActivityLapChip.AUTO_NOTE)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Listo") } }

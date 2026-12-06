@@ -655,17 +655,17 @@ class FreeRideService : Service() {
         val detector = RideSportDetector(sportMode)
         sportDetector = detector
         Log.d(TAG, "🚴 Deporte: ${sportMode.label} (empieza ${detector.sport.label})")
-        // Spec 010, RF-6.1 / spec 011, RF-7.1: los ajustes de vueltas también; cambiarlos con la ruta en marcha no la afecta
-        val footLapMode = activityLapSettings.current()
-        val bikeLapMode = activityLapSettings.currentBikeMode()
-        val bikeLapSensitivity = activityLapSettings.currentBikeSensitivity()
+        // Spec 010, RF-6.1 / spec 012, RF-5.2: los ajustes de vueltas también (un criterio para a pie y bici);
+        // cambiarlos con la ruta en marcha no la afecta
+        val lapCriterion = activityLapSettings.currentCriterion()
+        val lapSensitivity = activityLapSettings.currentSensitivity()
         rideGpsSeen = false
         synchronized(activityLock) {
-            bikeActivitySetup = ActivityLapSetup.of(RideSport.BIKE, footLapMode, bikeLapMode, bikeLapSensitivity)
-            startActivitySetup(ActivityLapSetup.of(detector.sport, footLapMode, bikeLapMode, bikeLapSensitivity))
+            bikeActivitySetup = ActivityLapSetup.of(RideSport.BIKE, lapCriterion, lapSensitivity)
+            startActivitySetup(ActivityLapSetup.of(detector.sport, lapCriterion, lapSensitivity))
         }
         Log.d(TAG, "🏃 Vueltas por actividad: ${activitySetup?.label ?: "Apagado"} " +
-            "(a pie ${footLapMode.label}; bici ${bikeLapMode.label} · ${bikeLapSensitivity.name})")
+            "(${lapCriterion.label} · ${lapSensitivity.name})")
         stepsSeen = false
         manualWindowStartCounters = BlockCounters()
         autoWindowStartCounters = BlockCounters()

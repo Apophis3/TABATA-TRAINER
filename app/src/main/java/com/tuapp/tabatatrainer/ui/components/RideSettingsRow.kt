@@ -36,7 +36,7 @@ import com.tuapp.tabatatrainer.util.sport.RideSportMode
  * Ajustes de Ruta Libre antes de Iniciar en una sola fila (spec 011, RF-1.7): Registro bruto (spec 008, R1),
  * Vueltas por actividad (spec 010, RF-6.1) y Deporte (spec 011, RF-1.2). Tres pastillas del mismo ancho con icono,
  * nombre corto y valor. Solo preferencias: se aplican al Iniciar la ruta.
- * «Vueltas» abre la ventana «Vueltas por actividad» con lo del deporte elegido (spec 011, RF-7.5, D16).
+ * «Vueltas» abre la ventana «Vueltas por actividad»: un criterio y una sensibilidad (spec 012, RF-5.2).
  */
 @Composable
 fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
@@ -44,21 +44,18 @@ fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
     val lapsVm = hiltViewModel<ActivityLapToggleViewModel>()
     val sportVm = hiltViewModel<RideSportToggleViewModel>()
     val rawOn by rawVm.enabled.collectAsState()
-    val lapsMode by lapsVm.mode.collectAsState()
-    val bikeLapMode by lapsVm.bikeMode.collectAsState()
-    val bikeSensitivity by lapsVm.bikeSensitivity.collectAsState()
+    val lapCriterion by lapsVm.criterion.collectAsState()
+    val lapSensitivity by lapsVm.sensitivity.collectAsState()
     val sportMode by sportVm.mode.collectAsState()
     var lapsDialog by rememberSaveable { mutableStateOf(false) }
 
     if (lapsDialog) {
         ActivityLapDialog(
             sportMode = sportMode,
-            footMode = lapsMode,
-            bikeMode = bikeLapMode,
-            bikeSensitivity = bikeSensitivity,
-            onFootMode = lapsVm::setMode,
-            onBikeMode = lapsVm::setBikeMode,
-            onBikeSensitivity = lapsVm::setBikeSensitivity,
+            criterion = lapCriterion,
+            sensitivity = lapSensitivity,
+            onCriterion = lapsVm::setCriterion,
+            onSensitivity = lapsVm::setSensitivity,
             onDismiss = { lapsDialog = false }
         )
     }
@@ -82,8 +79,8 @@ fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
         SettingChip(
             icon = { EmojiIcon("🏃") },
             caption = "Vueltas",
-            value = ActivityLapChip.value(sportMode, lapsMode, bikeLapMode),
-            on = ActivityLapChip.isOn(sportMode, lapsMode, bikeLapMode),
+            value = ActivityLapChip.value(lapCriterion),
+            on = ActivityLapChip.isOn(lapCriterion),
             onClick = { lapsDialog = true },
             modifier = Modifier.weight(1f)
         )

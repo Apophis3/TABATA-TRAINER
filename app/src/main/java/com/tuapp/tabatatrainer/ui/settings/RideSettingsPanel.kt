@@ -22,10 +22,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.tuapp.tabatatrainer.ui.components.ActivityLapToggleViewModel
 import com.tuapp.tabatatrainer.ui.components.RawLogToggleViewModel
 import com.tuapp.tabatatrainer.ui.components.RideSportToggleViewModel
-import com.tuapp.tabatatrainer.util.laps.ActivityLapMode
-import com.tuapp.tabatatrainer.util.laps.BikeLapMode
+import com.tuapp.tabatatrainer.util.laps.ActivityLapChip
 import com.tuapp.tabatatrainer.util.laps.GaitCardFormatter
 import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
+import com.tuapp.tabatatrainer.util.laps.LapCriterion
 import com.tuapp.tabatatrainer.util.sport.RideSportMode
 
 /**
@@ -39,9 +39,8 @@ fun RideSettingsPanel(rideRunning: Boolean, modifier: Modifier = Modifier) {
     val lapsVm = hiltViewModel<ActivityLapToggleViewModel>()
     val sportVm = hiltViewModel<RideSportToggleViewModel>()
     val rawOn by rawVm.enabled.collectAsState()
-    val footMode by lapsVm.mode.collectAsState()
-    val bikeMode by lapsVm.bikeMode.collectAsState()
-    val bikeSensitivity by lapsVm.bikeSensitivity.collectAsState()
+    val lapCriterion by lapsVm.criterion.collectAsState()
+    val lapSensitivity by lapsVm.sensitivity.collectAsState()
     val sportMode by sportVm.mode.collectAsState()
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -51,15 +50,13 @@ fun RideSettingsPanel(rideRunning: Boolean, modifier: Modifier = Modifier) {
                 { if (it == RideSportMode.AUTO) "Auto (a pie y bici)" else it.label }, sportVm::setMode
             )
         }
-        Setting("Vueltas a pie", "Corta una vuelta al pasar de andar a correr o a parado.") {
-            Options(ActivityLapMode.values().toList(), footMode, { it.label }, lapsVm::setMode)
-        }
-        Setting("Vueltas en bici", "Criterio para cortar las vueltas en bici.") {
-            Options(BikeLapMode.values().toList(), bikeMode, { it.label }, lapsVm::setBikeMode)
-            Caption("Sensibilidad")
+        Setting("Vueltas", "Cortan una vuelta al cambiar de actividad. El mismo criterio a pie y en bici.") {
+            Options(LapCriterion.values().toList(), lapCriterion, { it.label }, lapsVm::setCriterion)
+            Caption(ActivityLapChip.help(lapCriterion))
+            Caption(ActivityLapChip.SENSITIVITY)
             Options(
-                GaitSensitivity.values().toList(), bikeSensitivity, { GaitCardFormatter.label(it) },
-                lapsVm::setBikeSensitivity, enabled = bikeMode != BikeLapMode.OFF
+                GaitSensitivity.values().toList(), lapSensitivity, { GaitCardFormatter.label(it) },
+                lapsVm::setSensitivity, enabled = lapCriterion != LapCriterion.OFF
             )
         }
         RawLogSetting(rawOn, rideRunning, rawVm::setEnabled)

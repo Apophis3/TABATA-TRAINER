@@ -17,6 +17,9 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   Apagado / Velocidad / Cadencia + sensibilidad, para a pie y bici, en Ajustes y en la pastilla de PREPARADO.
   Tests: `LapCriterionTest`, `ActivityLapSetupTest`. Usuario: tests, instalar (sin desinstalar), elegir criterio y
   hacer una ruta corta andando; el agente lee en el Logcat «Vueltas por actividad: A pie · …».
+  **Código hecho 2026-12-06** (sin compilar): `LapCriterion`, `GaitClassifier.bySpeedOnly`, `ActivityLapSetup.of` nuevo,
+  claves `criterion` / `sensitivity` con migración. Tests: `LapCriterionTest` +5, `GaitSegmenterTest` +1,
+  `ActivityLapSetupTest` reescrito (6 → 6). Total esperado **628** (622 de la T-02, aún sin confirmar, + 6).
 - [ ] T-02c **Vueltas por Pulso** (plan §2 ter; núcleo de la 013 con la FC máx). Lo que más interesa al usuario.
 - [ ] T-03 **Engranaje y hoja en Ruta Libre** (plan §3; R4). Usuario: con una ruta en marcha, abrir el engranaje,
   Dispositivos, «Perfil y zonas» y volver: el cronómetro sigue y la ruta no se corta (Logcat sin «Ruta iniciada»

@@ -84,6 +84,13 @@ object GaitClassifier {
     fun classify(sample: GaitSample, previous: GaitKind?): GaitKind {
         val speed = sample.speedKmh
         val spm = sample.spm ?: return bySpeed(speed, previous)
+        return bySteps(speed, spm, previous)
+    }
+
+    /** A pie · Velocidad (spec 012, RF-5.2): solo la velocidad GPS, sin mirar los pasos */
+    fun bySpeedOnly(sample: GaitSample, previous: GaitKind?): GaitKind = bySpeed(sample.speedKmh, previous)
+
+    private fun bySteps(speed: Float, spm: Int, previous: GaitKind?): GaitKind {
         return when {
             speed < STOP_MAX_SPEED_KMH && spm < STOP_MAX_SPM -> GaitKind.STOPPED   // RF-1.5
             spm >= RUN_MIN_SPM && speed < RUN_MIN_SPEED_WITH_STEPS -> GaitKind.WALK // RF-1.3

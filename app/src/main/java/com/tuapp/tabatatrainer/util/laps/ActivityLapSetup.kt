@@ -1,7 +1,6 @@
 package com.tuapp.tabatatrainer.util.laps
 
 import com.tuapp.tabatatrainer.util.sport.RideSport
-import com.tuapp.tabatatrainer.util.sport.RideSportMode
 
 /**
  * Qué vueltas por actividad lleva la ruta con su deporte actual (spec 011, RF-7.1, RF-9.3, RF-9.4; `plan.md` §8 bis).
@@ -31,68 +30,45 @@ data class ActivityLapSetup(
                 ?.let { Anchor(it.endSeconds, it.endMeters, it.endWallMs) }
                 ?: Anchor(0, 0f, rideStartWallMs)
 
-        /** null = apagadas para ese deporte */
-        fun of(
-            sport: RideSport,
-            footMode: ActivityLapMode,
-            bikeMode: BikeLapMode,
-            bikeSensitivity: GaitSensitivity
-        ): ActivityLapSetup? = when (sport) {
-            RideSport.FOOT -> footMode.sensitivity?.let {
-                ActivityLapSetup(sport, it, GaitClassifier::classify, needsGps = false, label = "A pie · ${footMode.label}")
+        /**
+         * Spec 012, RF-5.2: un solo criterio para a pie y bici. null = Apagado.
+         * A pie: Velocidad → solo GPS; Cadencia → pasos (con la velocidad si no hay podómetro).
+         * Bici: Velocidad → rodando / parado; Cadencia → intervalo / recuperación / parado.
+         */
+        fun of(sport: RideSport, criterion: LapCriterion, sensitivity: GaitSensitivity): ActivityLapSetup? {
+            val classifier: GaitClassify = when (criterion) {
+                LapCriterion.OFF -> return null
+                LapCriterion.SPEED -> if (sport == RideSport.FOOT) GaitClassifier::bySpeedOnly else BikeClassifier::bySpeed
+                LapCriterion.CADENCE -> if (sport == RideSport.FOOT) GaitClassifier::classify else BikeClassifier::byCadence
             }
-            RideSport.BIKE -> bikeMode.classifier?.let {
-                ActivityLapSetup(
-                    sport, bikeSensitivity, it,
-                    needsGps = bikeMode == BikeLapMode.SPEED,
-                    label = "Bici · ${bikeMode.label} · ${GaitCardFormatter.label(bikeSensitivity)}"
-                )
-            }
+            return ActivityLapSetup(
+                sport, sensitivity, classifier,
+                needsGps = criterion == LapCriterion.SPEED,
+                label = "${sport.label} · ${criterion.label} · ${GaitCardFormatter.label(sensitivity)}"
+            )
         }
     }
 }
 
 /**
- * Pastilla «Vueltas» de Ruta Libre (spec 011, RF-7.5, D16): texto y color según el deporte elegido. Kotlin puro.
+ * Pastilla «Vueltas» de Ruta Libre (spec 012, RF-5.2): el criterio, en verde si no es Apagado. Kotlin puro.
+ * La sensibilidad no cabe en la pastilla: se ve en la ventana.
  */
 object ActivityLapChip {
 
-    /** A pie: el de a pie; Bici: el criterio; Auto: cuáles están encendidas */
-    fun value(sportMode: RideSportMode, footMode: ActivityLapMode, bikeMode: BikeLapMode): String {
-        val foot = footMode != ActivityLapMode.OFF
-        val bike = bikeMode != BikeLapMode.OFF
-        return when (sportMode) {
-            RideSportMode.FOOT -> footMode.label
-            RideSportMode.BIKE -> bikeMode.label
-            RideSportMode.AUTO -> when {
-                foot && bike -> "Pie y bici"
-                foot -> "Solo a pie"
-                bike -> "Solo bici"
-                else -> OFF_LABEL
-            }
-        }
-    }
+    fun value(criterion: LapCriterion): String = criterion.label
 
-    /** En verde si hay alguna encendida para el deporte elegido */
-    fun isOn(sportMode: RideSportMode, footMode: ActivityLapMode, bikeMode: BikeLapMode): Boolean {
-        val foot = footMode != ActivityLapMode.OFF
-        val bike = bikeMode != BikeLapMode.OFF
-        return when (sportMode) {
-            RideSportMode.FOOT -> foot
-            RideSportMode.BIKE -> bike
-            RideSportMode.AUTO -> foot || bike
-        }
-    }
+    fun isOn(criterion: LapCriterion): Boolean = criterion != LapCriterion.OFF
 
-    /** Qué secciones enseña la ventana: a pie con A pie y Auto; en bici con Bici y Auto */
-    fun showsFoot(sportMode: RideSportMode): Boolean = sportMode != RideSportMode.BIKE
-    fun showsBike(sportMode: RideSportMode): Boolean = sportMode != RideSportMode.FOOT
+    /** Qué hace el criterio a pie y en bici (ventana y Ajustes) */
+    fun help(criterion: LapCriterion): String = when (criterion) {
+        LapCriterion.OFF -> "Sin vueltas por actividad."
+        LapCriterion.SPEED -> "Solo GPS. A pie: correr, andar y parado. En bici: rodando y parado."
+        LapCriterion.CADENCE -> "A pie: por los pasos. En bici: intervalo, recuperación y parado (cadenciómetro)."
+    }
 
     const val TITLE = "Vueltas por actividad"
-    const val FOOT_SECTION = "A pie"
-    const val BIKE_SECTION = "En bici"
-    const val BIKE_CRITERION = "Criterio"
-    const val BIKE_SENSITIVITY = "Sensibilidad"
-    const val AUTO_NOTE = "En Auto, las de bici empiezan al pasar a Bici."
-    private const val OFF_LABEL = "Apagado"
+    const val CRITERION = "Criterio"
+    const val SENSITIVITY = "Sensibilidad"
+    const val AUTO_NOTE = "En Auto, el mismo criterio a pie y en bici: al cambiar de deporte empieza vuelta nueva."
 }

@@ -56,6 +56,16 @@ class GaitSegmenterTest {
     }
 
     @Test
+    fun speed_only_ignores_the_steps() {
+        // Spec 012, RF-5.2 (a pie · Velocidad): 10 km/h con pasos de andar sigue siendo correr
+        assertEquals(WALK, GaitClassifier.classify(GaitSample(0, 0f, 10f, 100), null))
+        assertEquals(RUN, GaitClassifier.bySpeedOnly(GaitSample(0, 0f, 10f, 100), null))
+        assertEquals(STOPPED, GaitClassifier.bySpeedOnly(GaitSample(0, 0f, 1f, 150), null))
+        assertEquals(WALK, GaitClassifier.bySpeedOnly(GaitSample(0, 0f, 5f, 160), null))
+        assertEquals(RUN, GaitClassifier.bySpeedOnly(GaitSample(0, 0f, 7.5f), RUN))   // zona dudosa: la anterior
+    }
+
+    @Test
     fun stopped_below_walking_cadence_while_the_step_average_is_still_falling() {
         // RF-1.5 (cambio de la T-05): sin velocidad, menos de 60 pasos/min ya es parado
         assertEquals(STOPPED, GaitClassifier.classify(GaitSample(0, 0f, 0f, 54), WALK))

@@ -27,6 +27,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
   en el S22. Solo queda `backup_db_20260925/`. Aviso al usuario: no aceptar desinstalar.
 - **Pedido del usuario:** una sola opción «Vueltas» para a pie y bici con criterio Apagado / Velocidad / Cadencia /
   Pulso. Nuevas T-02b (Velocidad y Cadencia) y T-02c (Pulso, lo que más le interesa).
+- **012 · T-02b código hecho (sin compilar):** un solo criterio de vueltas (Apagado / Velocidad / Cadencia) y una
+  sensibilidad para a pie y bici, en Ajustes y en la ventana de PREPARADO; los ajustes viejos se migran (RF-5.3).
+  Tests esperados **628**. Pendiente: tests, instalar sin desinstalar y ruta corta andando.
 
 ## 2026-11-28 (noche, 3.ª parte) — Spec 009 · T-07, segunda versión (código hecho, sin compilar)
 - El usuario compiló (BUILD 167), suite **397/397** (XML de las 19:57), y probó en la azotea: «Ver todo», banderita,

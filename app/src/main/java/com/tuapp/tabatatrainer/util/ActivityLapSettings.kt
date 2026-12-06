@@ -4,6 +4,7 @@ import android.content.Context
 import com.tuapp.tabatatrainer.util.laps.ActivityLapMode
 import com.tuapp.tabatatrainer.util.laps.BikeLapMode
 import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
+import com.tuapp.tabatatrainer.util.laps.LapCriterion
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,53 +13,58 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Ajuste «Vueltas por actividad» (spec 010, RF-6.1). Apagado por defecto. Preferencias propias (`activity_laps`),
- * sin tocar Room, igual que `RawLogSettings`. Solo se mira al Iniciar la ruta: cambiarlo a mitad no la afecta.
+ * Ajuste «Vueltas por actividad» (spec 010, RF-6.1). Preferencias propias (`activity_laps`), sin tocar Room, igual
+ * que `RawLogSettings`. Solo se mira al Iniciar la ruta: cambiarlo a mitad no la afecta (hasta la T-04 de la 012).
  *
- * Spec 011, RF-7.1 (T-09): el de bici va aparte, con su criterio ([BikeLapMode], Apagado por defecto) y su
- * sensibilidad (Normal por defecto), en claves propias de las mismas preferencias.
+ * Spec 012, RF-5.2 / RF-5.3 (T-02b): un solo criterio ([LapCriterion], Apagado por defecto) y una sola sensibilidad
+ * (Normal por defecto) para a pie y bici, en las claves `criterion` y `sensitivity`. Si aún no existen, salen de las
+ * claves viejas de las specs 010 / 011 (`mode`, `bike_mode`, `bike_sensitivity`), que se quedan sin usar.
  */
 @Singleton
 class ActivityLapSettings @Inject constructor(@ApplicationContext context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private val _mode = MutableStateFlow(ActivityLapMode.fromName(prefs.getString(KEY_MODE, null)))
-    val mode: StateFlow<ActivityLapMode> = _mode.asStateFlow()
-
-    private val _bikeMode = MutableStateFlow(BikeLapMode.fromName(prefs.getString(KEY_BIKE_MODE, null)))
-    val bikeMode: StateFlow<BikeLapMode> = _bikeMode.asStateFlow()
-
-    private val _bikeSensitivity = MutableStateFlow(sensitivityOf(prefs.getString(KEY_BIKE_SENSITIVITY, null)))
-    val bikeSensitivity: StateFlow<GaitSensitivity> = _bikeSensitivity.asStateFlow()
-
-    fun current(): ActivityLapMode = _mode.value
-    fun currentBikeMode(): BikeLapMode = _bikeMode.value
-    fun currentBikeSensitivity(): GaitSensitivity = _bikeSensitivity.value
-
-    fun setMode(value: ActivityLapMode) {
-        prefs.edit().putString(KEY_MODE, value.name).apply()
-        _mode.value = value
+    private val initial: LapCriterion.Migrated = run {
+        val migrated = LapCriterion.migrate(
+            ActivityLapMode.fromName(prefs.getString(KEY_OLD_FOOT_MODE, null)),
+            BikeLapMode.fromName(prefs.getString(KEY_OLD_BIKE_MODE, null)),
+            sensitivityOf(prefs.getString(KEY_OLD_BIKE_SENSITIVITY, null)) ?: GaitSensitivity.NORMAL
+        )
+        LapCriterion.Migrated(
+            LapCriterion.fromName(prefs.getString(KEY_CRITERION, null)) ?: migrated.criterion,
+            sensitivityOf(prefs.getString(KEY_SENSITIVITY, null)) ?: migrated.sensitivity
+        )
     }
 
-    fun setBikeMode(value: BikeLapMode) {
-        prefs.edit().putString(KEY_BIKE_MODE, value.name).apply()
-        _bikeMode.value = value
+    private val _criterion = MutableStateFlow(initial.criterion)
+    val criterion: StateFlow<LapCriterion> = _criterion.asStateFlow()
+
+    private val _sensitivity = MutableStateFlow(initial.sensitivity)
+    val sensitivity: StateFlow<GaitSensitivity> = _sensitivity.asStateFlow()
+
+    fun currentCriterion(): LapCriterion = _criterion.value
+    fun currentSensitivity(): GaitSensitivity = _sensitivity.value
+
+    fun setCriterion(value: LapCriterion) {
+        prefs.edit().putString(KEY_CRITERION, value.name).apply()
+        _criterion.value = value
     }
 
-    fun setBikeSensitivity(value: GaitSensitivity) {
-        prefs.edit().putString(KEY_BIKE_SENSITIVITY, value.name).apply()
-        _bikeSensitivity.value = value
+    fun setSensitivity(value: GaitSensitivity) {
+        prefs.edit().putString(KEY_SENSITIVITY, value.name).apply()
+        _sensitivity.value = value
     }
 
     private companion object {
         const val PREFS = "activity_laps"
-        const val KEY_MODE = "mode"
-        const val KEY_BIKE_MODE = "bike_mode"
-        const val KEY_BIKE_SENSITIVITY = "bike_sensitivity"
+        const val KEY_CRITERION = "criterion"
+        const val KEY_SENSITIVITY = "sensitivity"
+        const val KEY_OLD_FOOT_MODE = "mode"
+        const val KEY_OLD_BIKE_MODE = "bike_mode"
+        const val KEY_OLD_BIKE_SENSITIVITY = "bike_sensitivity"
 
-        /** Valor guardado desconocido o ausente → Normal */
-        fun sensitivityOf(raw: String?): GaitSensitivity =
-            GaitSensitivity.values().firstOrNull { it.name == raw } ?: GaitSensitivity.NORMAL
+        /** Valor guardado desconocido o ausente → null */
+        fun sensitivityOf(raw: String?): GaitSensitivity? = GaitSensitivity.values().firstOrNull { it.name == raw }
     }
 }
