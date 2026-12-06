@@ -87,10 +87,14 @@ fun NavGraph() {
                 },
                 onViewSession = { sessionId ->
                     navController.navigate(Screen.SessionDetail.createRoute(sessionId))
+                },
+                // Spec 012, R4: «Perfil y zonas» de la hoja del engranaje. El servicio sigue (plan §3); atrás vuelve aquí
+                onOpenSettings = { live ->
+                    navController.navigate(Screen.Settings.createRoute(live)) { launchSingleTop = true }
                 }
             )
         }
-        
+
         // ============================================================
         // CONFIGURACIÓN TABATA
         // ============================================================

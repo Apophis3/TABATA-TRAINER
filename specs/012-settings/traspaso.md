@@ -58,4 +58,8 @@ el agente). Pasos que se siguieron:
    Con copiar el `debug.keystore` al otro PC basta de momento.
 
 ## Siguiente tarea de la 012
-Tras validar la unión en el móvil: prueba de la T-02c (Pulso) y luego T-03 (engranaje en Ruta Libre).
+- T-02c (Pulso): tests en verde, **falta la prueba en ruta** (el usuario no podía salir el 2026-12-06).
+- T-03 (engranaje en Ruta Libre): **código hecho 2026-12-06, sin compilar** (ver `tasks.md`). En el S22 está la
+  BUILD 205 (mismo código que la 203); la siguiente será la 206. Prueba de la T-03 en casa: no hace falta salir
+  (iniciar una ruta parado, abrir el engranaje, Dispositivos, «Perfil y zonas», volver).
+- Después: T-04 (cambios en marcha).

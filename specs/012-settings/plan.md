@@ -72,6 +72,17 @@ mismo paquete. Sin dependencias nuevas de Gradle y sin migración de Room.
   (`onOpenSettings` nuevo en `FreeRideScreen` → `navController.navigate(Screen.Settings.route)`).
 - `RideSettingsRow` (pastillas de «PREPARADO») no cambia.
 - Sin tests nuevos (solo interfaz); prueba con capturas.
+- Hasta la T-04 el servicio solo lee los ajustes al Iniciar: lo que se cambie en la hoja con la ruta en marcha se
+  guarda (D3) y se aplica en la siguiente ruta.
+- **Análisis de impacto (Clave 3, hecho al empezar la T-03, 2026-12-06):**
+  | Punto | Qué pasa | Decisión |
+  |---|---|---|
+  | `FreeRideScreen` → Settings | sale de composición: `onDispose` desenlaza; el servicio sigue vivo por `startForegroundService` (no se para ni se pausa, RF-4.3) | sin cambio |
+  | Volver de Settings | `LaunchedEffect(Unit)` llama otra vez a `startForegroundService` + `bindService`; `onCreate` no se repite (servicio vivo), sí `onStartCommand` | sin cambio en el ciclo de vida |
+  | `onStartCommand` | no es idempotente en la notificación: repone «Ruta Libre · Buscando sensores...» aunque haya ruta (hasta el refresco de cada 30 s; en pausa, hasta Reanudar). Ya pasaba al salir a Home y volver | `updateNotification` guarda título y texto en dos campos; `onStartCommand` usa los últimos (al crearse, los de hoy). Ni estado de la ruta ni `START_NOT_STICKY` cambian |
+  | Pager y hojas | `rememberPagerState` y `rememberSaveable` sobreviven en la entrada del back stack: se vuelve a la misma ventana | la hoja se cierra antes de navegar (al volver no reaparece) |
+  | Doble toque en «Perfil y zonas» | dos Settings apiladas | `launchSingleTop = true` |
+  | Hoja de ajustes → Dispositivos | dos hojas modales a la vez | se cierra la de ajustes y se abre `DevicesSheet` (la de siempre, `screen = "Ruta"`) |
 
 ## §4 Cambios en marcha (servicio) — T-04
 **Análisis de impacto en `FreeRideService` (Claves 2 y 3).** No cambia el ciclo de vida (start / bind / stop) ni el

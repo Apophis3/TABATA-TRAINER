@@ -235,6 +235,10 @@ class FreeRideService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val binder = LocalBinder()
 
+    /** Última notificación mostrada (la repone `onStartCommand`; plan §3 de la 012). Se escribe desde el tic. */
+    @Volatile private var notificationTitle = "Ruta Libre"
+    @Volatile private var notificationText = "Buscando sensores..."
+
     private val _stats = MutableStateFlow(FreeRideStats())
     val stats: StateFlow<FreeRideStats> = _stats.asStateFlow()
 
@@ -337,7 +341,9 @@ class FreeRideService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = createNotification("Ruta Libre", "Buscando sensores...")
+        // Spec 012, plan §3: al volver a la pantalla (p. ej. desde Ajustes) se repite este arranque con la ruta en
+        // marcha; se repone la última notificación, no la de «Buscando sensores...»
+        val notification = createNotification(notificationTitle, notificationText)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -1551,6 +1557,8 @@ class FreeRideService : Service() {
     }
 
     private fun updateNotification(title: String, text: String) {
+        notificationTitle = title
+        notificationText = text
         val manager = getSystemService(NotificationManager::class.java)
         manager.notify(NOTIFICATION_ID, createNotification(title, text))
     }

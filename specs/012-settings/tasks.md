@@ -30,6 +30,11 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
 - [ ] T-03 **Engranaje y hoja en Ruta Libre** (plan §3; R4). Usuario: con una ruta en marcha, abrir el engranaje,
   Dispositivos, «Perfil y zonas» y volver: el cronómetro sigue y la ruta no se corta (Logcat sin «Ruta iniciada»
   nuevo).
+  **Código hecho 2026-12-06** (sin compilar; la T-02c sigue pendiente de su prueba en el móvil, el usuario no puede
+  salir hoy y pidió seguir): `RideSettingsSheet` (nuevo), engranaje en `PageIndicatorBar`, `onOpenSettings` en
+  `FreeRideScreen` y `NavGraph` (`launchSingleTop`), `FreeRideService.onStartCommand` repone la última notificación
+  (análisis de impacto en plan §3). Sin tests nuevos: total esperado **648**. Lo cambiado en la hoja con la ruta en
+  marcha se aplica en la siguiente ruta hasta la T-04.
 - [ ] T-04 **Cambios en marcha** (plan §4; R6, RF-5.4). `ActivityLapReconfig`, `SportTime`, `AutoLapTracker` con
   intervalo, servicio. Tests nuevos. Usuario: ruta corta cambiando sensibilidad, criterio, deporte y vuelta
   automática; el agente lee el Logcat y la base.

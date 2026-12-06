@@ -131,7 +131,8 @@ private val PAGE_INDICATOR_CLEARANCE = 56.dp
 @Composable
 fun FreeRideScreen(
     onFinish: () -> Unit,
-    onViewSession: (String) -> Unit
+    onViewSession: (String) -> Unit,
+    onOpenSettings: (live: Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -236,6 +237,8 @@ fun FreeRideScreen(
     // Hoja "Dispositivos" (spec 007, T-06): se abre tocando la barra de sensores
     var showDevices by rememberSaveable { mutableStateOf(false) }
     val onOpenDevices: () -> Unit = { showDevices = true }
+    // Spec 012, R4: hoja «Ajustes de la ruta» desde el engranaje (no para ni pausa la grabación)
+    var showRideSettings by rememberSaveable { mutableStateOf(false) }
 
     val backgroundGradient = Brush.verticalGradient(
         colors = listOf(TabataColors.CoolGray, Color(0xFF2D2D2D), TabataColors.CoolGray)
@@ -295,6 +298,7 @@ fun FreeRideScreen(
         PageIndicatorBar(
             currentPage = pagerState.currentPage,
             onSelect = { index -> pagerScope.launch { pagerState.animateScrollToPage(index) } },
+            onOpenSettings = { showRideSettings = true },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 16.dp)
@@ -400,6 +404,22 @@ fun FreeRideScreen(
             liveSession = stats.isRunning,
             onReconnect = onReconnect,
             onDismiss = { showDevices = false }
+        )
+    }
+
+    if (showRideSettings) {
+        RideSettingsSheet(
+            rideRunning = stats.isRunning,
+            onOpenDevices = {
+                showRideSettings = false
+                showDevices = true
+            },
+            onOpenProfile = {
+                // Se cierra antes de navegar: al volver de Ajustes la ruta sigue y la hoja no reaparece (plan §3)
+                showRideSettings = false
+                onOpenSettings(stats.isRunning)
+            },
+            onDismiss = { showRideSettings = false }
         )
     }
 }
@@ -2001,9 +2021,18 @@ private fun LapTablePage(laps: List<LapData>, sport: RideSport) {
 }
 
 @Composable
-private fun PageIndicatorBar(currentPage: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun PageIndicatorBar(
+    currentPage: Int,
+    onSelect: (Int) -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val labels = listOf("Métricas", "Mapa", "Vueltas", "Tabla")
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         repeat(PAGE_COUNT) { index ->
             val isSelected = currentPage == index
             Column(
@@ -2027,6 +2056,21 @@ private fun PageIndicatorBar(currentPage: Int, onSelect: (Int) -> Unit, modifier
                     Text(labels[index], fontSize = 10.sp, color = Color.White.copy(alpha = 0.8f))
                 }
             }
+        }
+        // Spec 012, RF-4.1: engranaje a la derecha de los puntos, en las cuatro ventanas (mismo tamaño táctil)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClickLabel = "Ajustes de la ruta", onClick = onOpenSettings)
+                .size(40.dp)
+        ) {
+            Icon(
+                Icons.Default.Settings,
+                contentDescription = "Ajustes de la ruta",
+                tint = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }
