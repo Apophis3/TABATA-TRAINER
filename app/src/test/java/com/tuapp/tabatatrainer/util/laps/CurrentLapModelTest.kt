@@ -11,12 +11,11 @@ class CurrentLapModelTest {
 
     private fun view(
         seconds: Int = 330,
-        meters: Float = 1000f,
         steps: Int? = 940,
         elevation: Float? = 8f,
         cadenceActive: Boolean = false,
         rpm: Float = 0f
-    ) = CurrentLapModel.of(seconds, meters, steps, elevation, cadenceActive, rpm, Locale.US)
+    ) = CurrentLapModel.of(seconds, steps, elevation, cadenceActive, rpm, Locale.US)
 
     @Test
     fun cell_title_is_steps_per_minute_without_bike_sensor_and_cadence_with_it() {
@@ -25,10 +24,8 @@ class CurrentLapModelTest {
     }
 
     @Test
-    fun running_lap_shows_pace_steps_ppm_and_elevation() {
+    fun running_lap_shows_ppm_and_elevation() {
         val v = view()
-        assertEquals("5:30", v.pace)
-        assertEquals("940", v.steps)
         assertEquals("171", v.cadenceValue)
         assertEquals("ppm", v.cadenceUnit)
         assertEquals("8", v.elevation)
@@ -37,7 +34,6 @@ class CurrentLapModelTest {
     @Test
     fun missing_data_is_double_dash_never_zero() {
         val v = view(steps = null, elevation = null)
-        assertEquals("--", v.steps)
         assertEquals("--", v.cadenceValue)
         assertEquals("--", v.elevation)
     }
@@ -48,19 +44,13 @@ class CurrentLapModelTest {
     }
 
     @Test
-    fun just_started_lap_has_no_pace_or_cadence_yet() {
-        val v = view(seconds = 3, meters = 4f, steps = 6)
-        assertEquals("--", v.pace)
-        assertEquals("--", v.cadenceValue)
-        assertEquals("6", v.steps)
+    fun just_started_lap_has_no_cadence_yet() {
+        assertEquals("--", view(seconds = 3, steps = 6).cadenceValue)
     }
 
     @Test
-    fun set_in_place_has_no_pace_but_keeps_steps_and_cadence() {
-        val v = view(seconds = 15, meters = 0f, steps = 40)
-        assertEquals("--", v.pace)
-        assertEquals("40", v.steps)
-        assertEquals("160", v.cadenceValue)
+    fun set_in_place_keeps_cadence() {
+        assertEquals("160", view(seconds = 15, steps = 40).cadenceValue)
     }
 
     @Test
@@ -68,11 +58,6 @@ class CurrentLapModelTest {
         val v = view(cadenceActive = true, rpm = 87.4f)
         assertEquals("87", v.cadenceValue)
         assertEquals("rpm", v.cadenceUnit)
-    }
-
-    @Test
-    fun very_slow_lap_shows_no_pace() {
-        assertEquals("--", view(seconds = 3600, meters = 20f).pace)
     }
 
     private fun lap(number: Int, type: LapType, typeNumber: Int) = LapData(
@@ -110,37 +95,14 @@ class CurrentLapModelTest {
         assertNull(CurrentLapModel.lastManual(emptyList(), Locale.US))
     }
 
-    // --- Spec 011, RF-3.2 / RF-3.3 / RF-6.1: en bici ---
+    // --- Spec 011, RF-3.3 / RF-6.1: en bici ---
 
-    private fun bike(
-        seconds: Int = 300,
-        meters: Float = 2000f,
-        steps: Int? = 120,
-        cadenceActive: Boolean = true,
-        rpm: Float = 82f,
-        maxKmh: Float = 31.5f
-    ) = CurrentLapModel.of(
-        seconds, meters, steps, 8f, cadenceActive, rpm, Locale.US, sport = RideSport.BIKE, lapMaxSpeedKmh = maxKmh
-    )
+    private fun bike(steps: Int? = 120, cadenceActive: Boolean = true, rpm: Float = 82f) =
+        CurrentLapModel.of(300, steps, 8f, cadenceActive, rpm, Locale.US, sport = RideSport.BIKE)
 
     @Test
-    fun on_foot_the_lap_cells_keep_their_titles() {
-        val v = view()
-        assertEquals("Ritmo vuelta", v.paceLabel)
-        assertEquals("min/km", v.paceUnit)
-        assertEquals("Pasos", v.stepsLabel)
-        assertEquals("", v.stepsUnit)
-    }
-
-    @Test
-    fun bike_lap_shows_average_and_max_speed_instead_of_pace_and_steps() {
+    fun bike_lap_shows_rpm_cadence_and_elevation() {
         val v = bike()
-        assertEquals("24.0", v.pace)            // 2000 m en 300 s
-        assertEquals("Vel. media vuelta", v.paceLabel)
-        assertEquals("km/h", v.paceUnit)
-        assertEquals("31.5", v.steps)
-        assertEquals("Vel. máx vuelta", v.stepsLabel)
-        assertEquals("km/h", v.stepsUnit)
         assertEquals("82", v.cadenceValue)
         assertEquals("rpm", v.cadenceUnit)
         assertEquals("Cadencia", v.cadenceLabel)
@@ -155,11 +117,66 @@ class CurrentLapModelTest {
         assertEquals("Cadencia", v.cadenceLabel)
     }
 
+    // --- Spec 016: casillas de la ventana 3 ---
+
+    private fun cells(
+        lapSeconds: Int = 3,
+        lapMeters: Float = 0f,
+        speedKmh: Float = 7.7f,
+        hr1: Int = 92,
+        hr2: Int? = null,
+        sport: RideSport = RideSport.BIKE
+    ) = CurrentLapModel.cells(
+        lapSeconds = lapSeconds,
+        totalSeconds = 3725,
+        lapMeters = lapMeters,
+        totalMeters = 2690f,
+        speedKmh = speedKmh,
+        hr1 = hr1,
+        hr2 = hr2,
+        lap = CurrentLapModel.of(lapSeconds, 120, 0f, false, 0f, Locale.US, sport),
+        locale = Locale.US
+    )
+
     @Test
-    fun just_started_bike_lap_has_no_speed_yet() {
-        val v = bike(seconds = 2, meters = 5f, maxKmh = 0f)
-        assertEquals("--", v.pace)
-        assertEquals("--", v.steps)
+    fun lap_page_cells_are_lap_and_total_pairs_then_speed_hr_cadence_and_elevation() {
+        val expected = listOf(
+            "Tiempo vuelta", "Tiempo total", "Distancia vuelta", "Distancia total",
+            "Velocidad", "HR1", "Cadencia", "Desnivel +"
+        )
+        assertEquals(expected, cells().map { it.label })
+        // A pie, las mismas casillas (D1); sin cadenciómetro, pasos/min
+        assertEquals(expected.map { if (it == "Cadencia") "Pasos/min" else it }, cells(sport = RideSport.FOOT).map { it.label })
+        // Nunca vuelven las velocidades media / máxima de la vuelta, ni ritmo ni pasos
+        val gone = setOf("Vel. media vuelta", "Vel. máx vuelta", "Ritmo vuelta", "Pasos")
+        assertEquals(emptySet<String>(), cells().map { it.label }.toSet().intersect(gone))
+    }
+
+    @Test
+    fun lap_page_values_and_color_pairs() {
+        val c = cells(lapSeconds = 3, lapMeters = 0f).associateBy { it.label }
+        assertEquals("00:03", c.getValue("Tiempo vuelta").value)
+        assertEquals("1:02:05", c.getValue("Tiempo total").value)
+        assertEquals("0.00", c.getValue("Distancia vuelta").value)   // RF-2: recién pulsada NUEVA VUELTA
+        assertEquals("2.69", c.getValue("Distancia total").value)
+        assertEquals("7.7", c.getValue("Velocidad").value)
+        assertEquals("92", c.getValue("HR1").value)
+        assertEquals(LapCellKind.LAP_TIME, c.getValue("Tiempo vuelta").kind)
+        assertEquals(LapCellKind.TOTAL_TIME, c.getValue("Tiempo total").kind)
+        assertEquals(LapCellKind.LAP_DISTANCE, c.getValue("Distancia vuelta").kind)
+        assertEquals(LapCellKind.TOTAL_DISTANCE, c.getValue("Distancia total").kind)
+        assertEquals(LapCellKind.PLAIN, c.getValue("Velocidad").kind)
+    }
+
+    @Test
+    fun lap_page_hr2_only_with_its_slot_and_missing_data_is_double_dash() {
+        val withHr2 = cells(hr1 = 0, hr2 = 0, speedKmh = 0.3f)
+        assertEquals(9, withHr2.size)
+        val c = withHr2.associateBy { it.label }
+        assertEquals("--", c.getValue("HR1").value)
+        assertEquals("--", c.getValue("HR2").value)
+        assertEquals(LapCellKind.HR2, c.getValue("HR2").kind)
+        assertEquals("--", c.getValue("Velocidad").value)   // RF-3: parado
     }
 
     @Test

@@ -2,10 +2,11 @@ package com.tuapp.tabatatrainer.util.laps
 
 /**
  * Actividad de un segundo o de un tramo. A pie (spec 010, R1): [RUN], [WALK]. En bici (spec 011, R7): [RIDE] por
- * velocidad; [INTERVAL] y [RECOVERY] por cadencia. [STOPPED] es común. Se guarda por nombre (`lap_records.label`):
- * no cambiar los nombres. [STOPPED] va el último para que los resúmenes la pongan al final.
+ * velocidad; [INTERVAL] y [RECOVERY] por cadencia. Por pulso, a pie y en bici (spec 013, D1): zonas de Pallarés
+ * [R0]…[R4] ([HrZones]). [STOPPED] es común. Se guarda por nombre (`lap_records.label`): no cambiar los nombres.
+ * [STOPPED] va el último para que los resúmenes la pongan al final.
  */
-enum class GaitKind { RUN, WALK, RIDE, INTERVAL, RECOVERY, STOPPED }
+enum class GaitKind { RUN, WALK, RIDE, INTERVAL, RECOVERY, R0, R1, R2, R3, R3_PLUS, R4, STOPPED }
 
 /** Clasifica un segundo a partir de la clase del anterior (spec 011, `plan.md` §7): a pie o uno de bici */
 typealias GaitClassify = (sample: GaitSample, previous: GaitKind?) -> GaitKind
@@ -30,7 +31,7 @@ enum class GaitSensitivity(val confirmSec: Int, val stopMinSec: Int, val minSegm
 /**
  * Una muestra por segundo en marcha. [tSec] = segundos de cronómetro (no avanza en pausa);
  * [distanceM] = distancia acumulada; [spm] = pasos/min (null = sin dato de pasos ese segundo);
- * [hr] = pulso, solo lo usan los resúmenes.
+ * [hr] = pulso: HR1 o, si no hay, HR2 (spec 013, D5); lo usan los resúmenes y [HrZoneClassifier].
  * [bikeCadence] = rpm del cadenciómetro ese segundo (spec 011, plan §7); null = sin dato. Solo la usa
  * [BikeClassifier.byCadence]. Sin GPS (spinning), [speedKmh] = 0 y [distanceM] = 0.
  */

@@ -8,13 +8,15 @@ import com.tuapp.tabatatrainer.util.sport.RideSportMode
  * Kotlin puro: el servicio crea el [ActivityLapTracker] con [sensitivity] y [classifier].
  *
  * [needsGps] = por Velocidad: no se le manda nada hasta el primer punto GPS de la ruta (RF-9.4, D17).
+ * [needsHr] = por Zonas (spec 013, RF-2.2): no se le manda nada hasta el primer pulso de la ruta.
  */
 data class ActivityLapSetup(
     val sport: RideSport,
     val sensitivity: GaitSensitivity,
     val classifier: GaitClassify,
     val needsGps: Boolean,
-    val label: String
+    val label: String,
+    val needsHr: Boolean = false
 ) {
     fun newTracker(): ActivityLapTracker = ActivityLapTracker(sensitivity, classifier)
 
@@ -31,17 +33,33 @@ data class ActivityLapSetup(
                 ?.let { Anchor(it.endSeconds, it.endMeters, it.endWallMs) }
                 ?: Anchor(0, 0f, rideStartWallMs)
 
-        /** null = apagadas para ese deporte */
+        /**
+         * null = apagadas para ese deporte. Con Zonas y sin FC de R3+ ([hrZones] null), apagadas (spec 013, RF-3.3).
+         */
         fun of(
             sport: RideSport,
             footMode: ActivityLapMode,
             bikeMode: BikeLapMode,
-            bikeSensitivity: GaitSensitivity
+            bikeSensitivity: GaitSensitivity,
+            footCriterion: FootLapCriterion = FootLapCriterion.GAIT,
+            hrZones: HrZones? = null
         ): ActivityLapSetup? = when (sport) {
-            RideSport.FOOT -> footMode.sensitivity?.let {
-                ActivityLapSetup(sport, it, GaitClassifier::classify, needsGps = false, label = "A pie · ${footMode.label}")
+            RideSport.FOOT -> footMode.sensitivity?.let { sensitivity ->
+                if (footCriterion == FootLapCriterion.ZONES) hrZones?.let { zones ->
+                    ActivityLapSetup(
+                        sport, sensitivity, HrZoneClassifier(zones), needsGps = false,
+                        label = "A pie · Zonas · ${footMode.label} (R3+ ${zones.r3PlusHr})", needsHr = true
+                    )
+                }
+                else ActivityLapSetup(sport, sensitivity, GaitClassifier::classify, needsGps = false, label = "A pie · ${footMode.label}")
             }
-            RideSport.BIKE -> bikeMode.classifier?.let {
+            RideSport.BIKE -> if (bikeMode == BikeLapMode.ZONES) hrZones?.let { zones ->
+                ActivityLapSetup(
+                    sport, bikeSensitivity, HrZoneClassifier(zones), needsGps = false,
+                    label = "Bici · Zonas · ${GaitCardFormatter.label(bikeSensitivity)} (R3+ ${zones.r3PlusHr})",
+                    needsHr = true
+                )
+            } else bikeMode.classifier?.let {
                 ActivityLapSetup(
                     sport, bikeSensitivity, it,
                     needsGps = bikeMode == BikeLapMode.SPEED,
@@ -57,14 +75,24 @@ data class ActivityLapSetup(
  */
 object ActivityLapChip {
 
-    /** A pie: el de a pie; Bici: el criterio; Auto: cuáles están encendidas */
-    fun value(sportMode: RideSportMode, footMode: ActivityLapMode, bikeMode: BikeLapMode): String {
+    /**
+     * A pie: el de a pie (con Zonas, «Zonas»); Bici: el criterio; Auto: cuáles están encendidas, o «Zonas» si las dos
+     * van por zonas (spec 013, RF-3.2)
+     */
+    fun value(
+        sportMode: RideSportMode,
+        footMode: ActivityLapMode,
+        bikeMode: BikeLapMode,
+        footCriterion: FootLapCriterion = FootLapCriterion.GAIT
+    ): String {
         val foot = footMode != ActivityLapMode.OFF
         val bike = bikeMode != BikeLapMode.OFF
+        val footZones = foot && footCriterion == FootLapCriterion.ZONES
         return when (sportMode) {
-            RideSportMode.FOOT -> footMode.label
+            RideSportMode.FOOT -> if (footZones) ZONES_LABEL else footMode.label
             RideSportMode.BIKE -> bikeMode.label
             RideSportMode.AUTO -> when {
+                footZones && bikeMode == BikeLapMode.ZONES -> ZONES_LABEL
                 foot && bike -> "Pie y bici"
                 foot -> "Solo a pie"
                 bike -> "Solo bici"
@@ -94,5 +122,13 @@ object ActivityLapChip {
     const val BIKE_CRITERION = "Criterio"
     const val BIKE_SENSITIVITY = "Sensibilidad"
     const val AUTO_NOTE = "En Auto, las de bici empiezan al pasar a Bici."
+    // Spec 013 (RF-1.1, RF-1.3, RF-3.3)
+    const val FOOT_CRITERION = "Criterio"
+    const val FOOT_SENSITIVITY = "Sensibilidad"
+    const val HR_SECTION = "Pulso (para Zonas)"
+    const val R3_PLUS_FIELD = "FC de R3+ (VO2máx)"
+    const val R3_PLUS_HELP = "El pulso en tu VO2máx; por ejemplo, el de tu prueba de esfuerzo."
+    const val ZONES_NEED_HR = "Para usar Zonas, escribe tu FC de R3+."
+    private const val ZONES_LABEL = "Zonas"
     private const val OFF_LABEL = "Apagado"
 }

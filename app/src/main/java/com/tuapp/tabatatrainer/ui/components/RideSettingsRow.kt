@@ -47,6 +47,8 @@ fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
     val lapsMode by lapsVm.mode.collectAsState()
     val bikeLapMode by lapsVm.bikeMode.collectAsState()
     val bikeSensitivity by lapsVm.bikeSensitivity.collectAsState()
+    val footCriterion by lapsVm.footCriterion.collectAsState()
+    val r3PlusHr by lapsVm.r3PlusHr.collectAsState()
     val sportMode by sportVm.mode.collectAsState()
     var lapsDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -56,7 +58,11 @@ fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
             footMode = lapsMode,
             bikeMode = bikeLapMode,
             bikeSensitivity = bikeSensitivity,
+            footCriterion = footCriterion,
+            r3PlusHr = r3PlusHr,
             onFootMode = lapsVm::setMode,
+            onFootCriterion = lapsVm::setFootCriterion,
+            onR3PlusHr = lapsVm::setR3PlusHr,
             onBikeMode = lapsVm::setBikeMode,
             onBikeSensitivity = lapsVm::setBikeSensitivity,
             onDismiss = { lapsDialog = false }
@@ -82,7 +88,7 @@ fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
         SettingChip(
             icon = { EmojiIcon("🏃") },
             caption = "Vueltas",
-            value = ActivityLapChip.value(sportMode, lapsMode, bikeLapMode),
+            value = ActivityLapChip.value(sportMode, lapsMode, bikeLapMode, footCriterion),
             on = ActivityLapChip.isOn(sportMode, lapsMode, bikeLapMode),
             onClick = { lapsDialog = true },
             modifier = Modifier.weight(1f)

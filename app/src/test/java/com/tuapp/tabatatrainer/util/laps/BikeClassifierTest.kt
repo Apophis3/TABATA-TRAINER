@@ -130,9 +130,12 @@ class BikeClassifierTest {
     fun bike_lap_mode_defaults_to_off_and_cycles() {
         assertEquals(BikeLapMode.OFF, BikeLapMode.DEFAULT)
         assertNull(BikeLapMode.OFF.classifier)
-        val seen = generateSequence(BikeLapMode.OFF) { it.next() }.take(4).toList()
-        assertEquals(listOf(BikeLapMode.OFF, BikeLapMode.SPEED, BikeLapMode.CADENCE, BikeLapMode.OFF), seen)
-        assertEquals(listOf("Apagado", "Velocidad", "Cadencia"), BikeLapMode.values().map { it.label })
+        val seen = generateSequence(BikeLapMode.OFF) { it.next() }.take(5).toList()
+        assertEquals(
+            listOf(BikeLapMode.OFF, BikeLapMode.SPEED, BikeLapMode.CADENCE, BikeLapMode.ZONES, BikeLapMode.OFF), seen
+        )
+        assertEquals(listOf("Apagado", "Velocidad", "Cadencia", "Zonas"), BikeLapMode.values().map { it.label })
+        assertNull(BikeLapMode.ZONES.classifier)   // spec 013: lo pone ActivityLapSetup con la FC de R3+
     }
 
     @Test

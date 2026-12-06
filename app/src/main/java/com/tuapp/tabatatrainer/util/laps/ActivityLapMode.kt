@@ -23,3 +23,18 @@ enum class ActivityLapMode(val sensitivity: GaitSensitivity?) {
         fun fromName(raw: String?): ActivityLapMode = values().firstOrNull { it.name == raw } ?: DEFAULT
     }
 }
+
+/**
+ * Criterio de «Vueltas por actividad» a pie (spec 013, RF-3.1): andar / correr (spec 010) o zonas de pulso. Va aparte
+ * de [ActivityLapMode] (encendido y sensibilidad), así lo guardado antes sigue valiendo igual. Por defecto, andar / correr.
+ */
+enum class FootLapCriterion(val label: String) {
+    GAIT("Andar-correr"),
+    ZONES("Zonas");
+
+    companion object {
+        val DEFAULT = GAIT
+
+        fun fromName(raw: String?): FootLapCriterion = values().firstOrNull { it.name == raw } ?: DEFAULT
+    }
+}

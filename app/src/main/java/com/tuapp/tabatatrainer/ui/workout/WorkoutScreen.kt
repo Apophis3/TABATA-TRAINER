@@ -107,6 +107,10 @@ fun WorkoutScreen(
 
     // Reconectar (flecha de la barra y botón de la hoja) y hoja "Dispositivos" (spec 007, T-06)
     val onRefreshSensors: () -> Unit = { service?.refreshSensors() }
+    // Spec 014: sin Bluetooth ni pincho ANT+, dos avisos antes de empezar
+    val guardedStart: () -> Unit = com.tuapp.tabatatrainer.ui.components.rememberRadioGuardedStart {
+        service?.startWorkout()
+    }
     var showDevices by rememberSaveable { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { pageCount })
 
@@ -167,7 +171,7 @@ fun WorkoutScreen(
                         gpsEnabled = gpsEnabled,
                         isLandscape = isLandscape,
                         isTablet = isTablet,
-                        onStart = { service?.startWorkout() },
+                        onStart = guardedStart,
                         onPause = { service?.pauseWorkout() },
                         onResume = { service?.resumeWorkout() },
                         onStop = { service?.stopWorkout() },
@@ -210,7 +214,7 @@ fun WorkoutScreen(
                 gpsEnabled = gpsEnabled,
                 isLandscape = isLandscape,
                 isTablet = isTablet,
-                onStart = { service?.startWorkout() },
+                onStart = guardedStart,
                 onPause = { service?.pauseWorkout() },
                 onResume = { service?.resumeWorkout() },
                 onStop = { service?.stopWorkout() },

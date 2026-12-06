@@ -79,4 +79,52 @@ class ActivityLapSetupTest {
         assertTrue(!ActivityLapChip.showsFoot(RideSportMode.BIKE) && ActivityLapChip.showsBike(RideSportMode.BIKE))
         assertTrue(ActivityLapChip.showsFoot(RideSportMode.AUTO) && ActivityLapChip.showsBike(RideSportMode.AUTO))
     }
+
+    // ------------------------------------------------------------------ zonas (spec 013, RF-3.1 a RF-3.3)
+
+    private val hrSample = GaitSample(tSec = 5, distanceM = 14f, speedKmh = 10f, spm = 160, hr = 150, bikeCadence = 90f)
+
+    @Test
+    fun zones_need_the_r3_plus_hr_and_wait_for_the_first_pulse() {
+        val zones = HrZones(176)
+        val foot = ActivityLapSetup.of(
+            RideSport.FOOT, ActivityLapMode.SOFT, BikeLapMode.OFF, GaitSensitivity.NORMAL, FootLapCriterion.ZONES, zones
+        )!!
+        assertEquals(GaitSensitivity.SOFT, foot.sensitivity)
+        assertEquals(GaitKind.R2, foot.classifier(hrSample, null))
+        assertTrue(foot.needsHr)
+        assertFalse(foot.needsGps)
+
+        val bike = ActivityLapSetup.of(
+            RideSport.BIKE, ActivityLapMode.OFF, BikeLapMode.ZONES, GaitSensitivity.TWITCHY, FootLapCriterion.GAIT, zones
+        )!!
+        assertEquals(GaitSensitivity.TWITCHY, bike.sensitivity)
+        assertEquals(GaitKind.R2, bike.classifier(hrSample, null))
+        assertTrue(bike.needsHr)
+        assertFalse(bike.needsGps)
+
+        // Sin FC de R3+: apagadas (RF-3.3)
+        assertNull(ActivityLapSetup.of(RideSport.BIKE, ActivityLapMode.OFF, BikeLapMode.ZONES, GaitSensitivity.NORMAL))
+        assertNull(ActivityLapSetup.of(
+            RideSport.FOOT, ActivityLapMode.NORMAL, BikeLapMode.OFF, GaitSensitivity.NORMAL, FootLapCriterion.ZONES, null
+        ))
+        // A pie apagado sigue apagado aunque el criterio sea Zonas
+        assertNull(ActivityLapSetup.of(
+            RideSport.FOOT, ActivityLapMode.OFF, BikeLapMode.OFF, GaitSensitivity.NORMAL, FootLapCriterion.ZONES, zones
+        ))
+        // Andar-correr no espera al pulso
+        assertFalse(ActivityLapSetup.of(RideSport.FOOT, ActivityLapMode.NORMAL, BikeLapMode.OFF, GaitSensitivity.NORMAL)!!.needsHr)
+    }
+
+    @Test
+    fun chip_says_zones_when_the_chosen_sport_uses_them() {
+        val z = FootLapCriterion.ZONES
+        assertEquals("Zonas", ActivityLapChip.value(RideSportMode.FOOT, ActivityLapMode.NORMAL, BikeLapMode.OFF, z))
+        assertEquals("Apagado", ActivityLapChip.value(RideSportMode.FOOT, ActivityLapMode.OFF, BikeLapMode.OFF, z))
+        assertEquals("Zonas", ActivityLapChip.value(RideSportMode.BIKE, ActivityLapMode.OFF, BikeLapMode.ZONES))
+        assertEquals("Zonas", ActivityLapChip.value(RideSportMode.AUTO, ActivityLapMode.NORMAL, BikeLapMode.ZONES, z))
+        assertEquals("Pie y bici", ActivityLapChip.value(RideSportMode.AUTO, ActivityLapMode.NORMAL, BikeLapMode.ZONES))
+        assertEquals(FootLapCriterion.GAIT, FootLapCriterion.fromName(null))
+        assertEquals(FootLapCriterion.ZONES, FootLapCriterion.fromName("ZONES"))
+    }
 }

@@ -3,6 +3,7 @@ package com.tuapp.tabatatrainer.util
 import android.content.Context
 import com.tuapp.tabatatrainer.util.laps.ActivityLapMode
 import com.tuapp.tabatatrainer.util.laps.BikeLapMode
+import com.tuapp.tabatatrainer.util.laps.FootLapCriterion
 import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,17 @@ class ActivityLapSettings @Inject constructor(@ApplicationContext context: Conte
     private val _bikeSensitivity = MutableStateFlow(sensitivityOf(prefs.getString(KEY_BIKE_SENSITIVITY, null)))
     val bikeSensitivity: StateFlow<GaitSensitivity> = _bikeSensitivity.asStateFlow()
 
+    // Spec 013, RF-3.1: criterio a pie (Andar-correr o Zonas), clave nueva: lo guardado antes sigue igual
+    private val _footCriterion = MutableStateFlow(FootLapCriterion.fromName(prefs.getString(KEY_FOOT_CRITERION, null)))
+    val footCriterion: StateFlow<FootLapCriterion> = _footCriterion.asStateFlow()
+
+    fun currentFootCriterion(): FootLapCriterion = _footCriterion.value
+
+    fun setFootCriterion(value: FootLapCriterion) {
+        prefs.edit().putString(KEY_FOOT_CRITERION, value.name).apply()
+        _footCriterion.value = value
+    }
+
     fun current(): ActivityLapMode = _mode.value
     fun currentBikeMode(): BikeLapMode = _bikeMode.value
     fun currentBikeSensitivity(): GaitSensitivity = _bikeSensitivity.value
@@ -56,6 +68,7 @@ class ActivityLapSettings @Inject constructor(@ApplicationContext context: Conte
         const val KEY_MODE = "mode"
         const val KEY_BIKE_MODE = "bike_mode"
         const val KEY_BIKE_SENSITIVITY = "bike_sensitivity"
+        const val KEY_FOOT_CRITERION = "foot_criterion"
 
         /** Valor guardado desconocido o ausente → Normal */
         fun sensitivityOf(raw: String?): GaitSensitivity =
