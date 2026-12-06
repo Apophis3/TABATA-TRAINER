@@ -83,5 +83,7 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   defecto). Ruta: poner A pie en 2 km antes de Iniciar o en marcha desde el engranaje. El agente lee en el Logcat
   «📏 Vuelta automática: A pie cada 2 km · …», «📏 Vuelta automática cada 2 km desde el km N: siguiente en el km M» y
   «⚡ AUTO-LAP» solo en km pares, con el aviso «KM 2».
+  Prueba corta (sin distancia): A pie → Apagada, andar 1–2 min y Detener → Logcat «📏 Vuelta automática: A pie
+  apagada …» y sin «🏁 Tramo final AUTO». Los 2 / 5 km, en la salida en bici pendiente de la T-02c / T-02d / T-04.
 - [ ] T-05 **Auto abierto** (plan §5; R7). Port con la ruta del 2026-12-06 → W y P; `RideSportDetector`. Tests.
   Usuario: salida con Auto que mezcle bici y andar.
