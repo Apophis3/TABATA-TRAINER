@@ -1,57 +1,53 @@
-# Traspaso — 2026-12-06 (noche): rama unificada en `main`, T-03 hecha
+# Traspaso — 2026-12-06 (noche, 2.º hilo): T-02d y T-04 sin compilar
 
 Para el hilo nuevo. Leer antes `AGENTS.md` (5 Claves), `docs/constitution.md`, `00_estado_proyecto_y_memoria.md`
-(entrada «2026-12-06 (noche)») y `specs/012-settings/` (`spec.md`, `plan.md`, `tasks.md`). Todo en español con el
-usuario. El usuario abre los hilos nuevos; avisar y dejar esto al día hacia los ~200 000 tokens.
+(entrada «2026-12-06 (noche, 2.º hilo)») y `specs/012-settings/` (`spec.md`, `plan.md`, `tasks.md`). Todo en español
+con el usuario. El usuario abre los hilos nuevos; avisar y dejar esto al día hacia los ~200 000 tokens.
 
-## Estado de git (unificado)
-- **`main` = `union-dia4-ajustes`** en GitHub (avance rápido el 2026-12-06 por la noche, sin force). Este PC ya
-  trabaja en **`main`**. `union-dia4-ajustes` y `rescate-dia4` se quedan como copia; no se usan más.
-- **En el otro PC, antes de nada:** `git fetch`, `git switch main`, `git pull` (su `main` estaba en `1f09424`, avanza
-  sin conflictos). Y **no instalar desde allí** hasta copiar la clave (abajo).
-- Regla: commit y push al acabar cada tarea; `git status` + `git pull` al empezar en cualquier PC.
+## Estado de git
+- Se trabaja en **`main`** (GitHub al día). Regla: `git status` + `git pull` al empezar en cualquier PC; commit y push
+  al acabar cada tarea.
+- **Otro PC:** `git fetch`, `git switch main`, `git pull`; y **no instalar desde allí** hasta copiar la clave (abajo).
 
 ## App en el S22
-- **BUILD 209** instalada (18:37). Tests del usuario **648/648** (XML 18:36). Contiene la T-03 y el arreglo de la
-  notificación al Reconectar.
-- **Sin compilar todavía:** el cambio de color de la etiqueta del sensor (abajo). La próxima BUILD será la 210.
+- **BUILD 209** instalada (T-03). Tests del usuario **648/648**.
+- **Sin compilar (irá en la BUILD 210), tests esperados 660:**
+  1. 007 R6.1: texto del hueco del sensor del color de su recuadro (azul BLE, verde ANT+).
+  2. **012 T-02d:** criterio de vueltas **«Auto»** (a pie Velocidad, en bici Pulso; sin FC máx ni fecha de nacimiento
+     en el Perfil, en bici Velocidad). Por defecto para quien no tenga nada guardado; **el usuario debe elegirlo una
+     vez** en la hoja o en Ajustes (su criterio guardado se conserva). +3 tests.
+  3. **012 T-04:** Deporte y Vueltas cambiados con la ruta en marcha se aplican en el tic siguiente (el tramo en
+     curso se cierra como vuelta si dura ≥ 5 s); deporte guardado = el de más tiempo. +9 tests.
 - Compila e instala el usuario (Clave 5): sincronizar Gradle, Ctrl+F9, Mayús+F10, sin desinstalar nunca.
+- Si falla la compilación: el agente lee el error y lo arregla (no se pudo compilar al escribirlo).
 
-## Hecho en este hilo
-- **012 · T-03 validada** (engranaje en Ruta Libre, hoja «Ajustes de la ruta», «Perfil y zonas» y volver sin cortar
-  la ruta, en marcha y en pausa, vertical y horizontal). Logcat y detalle en `tasks.md`.
-- `FreeRideService`: `onStartCommand` repone la última notificación; «Reconectar» con ruta ya no pone «Pulsa iniciar»
-  (plan §3, análisis de impacto).
-- **007 R6.1 (petición del usuario, 2026-12-06):** con señal, el texto del hueco (HR1, C1…) va del color de su
-  recuadro: azul BLE, verde ANT+. `SensorSlotBadge` (`color = signal ?: labelColor`). **Sin compilar.** Prueba:
-  mirar la barra de sensores de Ruta Libre y Tabata con sensores BLE (y ANT+ si hay pincho).
+## Prueba propuesta para la BUILD 210 (una sola salida cubre tres tareas)
+- Vueltas → **Auto**; Deporte → **Auto**. Empezar andando, luego bici (cadenciómetro C1 y pulsómetro HR1).
+- En marcha, desde el engranaje: cambiar la sensibilidad; Deporte Bici → Auto.
+- Logcat que debe leer el agente: «Vueltas por actividad: A pie · Auto: Velocidad», al pasar a bici «Bici · Auto:
+  Pulso · … (FC ref. 185)», «Cambio confirmado a R…» (T-02c), «Vueltas por actividad cambiadas en Ns», «Tramo de
+  actividad cerrado en Ns por cambio de ajustes», «Deporte: pasa a … (ajuste)», «Deporte guardado: … (a pie N s,
+  bici N s)».
 
 ## Pendiente de la 012 (por orden; Clave 4: una cada vez y con permiso del usuario)
-1. **T-02c (Pulso): falta la prueba en ruta** (tests en verde). Usuario: «Vueltas» → Pulso (zonas con FC máx 185:
-   R0 < 130 · R1 130–147 · R2 148–166 · R3 167–180 · R3+ 181–185 · R4 ≥ 186), ruta corta pasando de zona; el agente
-   lee en el Logcat «Vueltas por actividad: … (Pulso · …; FC ref. de zonas 185)» y «Cambio confirmado a R…».
-2. **T-04 (cambios en marcha, plan §4):** siguiente tarea de código. Toca el servicio (análisis de impacto ya en el
-   plan). Hasta entonces, lo cambiado en la hoja con la ruta en marcha se aplica en la ruta siguiente.
-3. T-05 (Auto abierto).
+1. Validar la BUILD 210 (arriba): cierra T-02c (prueba en ruta), T-02d y T-04.
+2. **T-04b** vuelta automática por distancia (RF-5.4): sin empezar.
+3. **T-05** Auto abierto (vuelta de Bici a A pie): port con las rutas reales para W y P.
+
+## Propuestas (borradores escritos, sin aprobar; Clave 2)
+- **Spec 017 · copia automática** (`specs/017-auto-backup/spec.md`): tras cada sesión, copia de la base en
+  Documentos/TabataTrainer/Copias (sobrevive a desinstalar); en Ajustes, «Importar copia…» que junta sin duplicar.
+  Dos preguntas al usuario al final del archivo.
+- **Spec 018 · detección de vehículo** (`specs/018-vehicle-detection/spec.md`): con Auto, coche → pausa automática
+  con «No, sigo» y reanudación sola. Va después de la T-05. Dos preguntas al usuario.
+- Clave de firma compartida en el repo (`signingConfigs`): necesita spec; de momento basta copiar el keystore.
 
 ## Claves de firma (causa de la pérdida de datos)
-- Este PC firma con `5d2f6c10…` (la que está en el S22, decisión del usuario); el otro PC con `583a55c0…`. Instalar
-  con la otra obliga a desinstalar y borra todo (pasó el 2026-12-06 a las 11:44).
-- **Falta (usuario):** copiar `C:\Users\Apo\.android\debug.keystore` de este PC al otro (`C:\Users\<usuario>\.android\`,
-  renombrando antes la de allí).
-- Antes de instalar desde un PC distinto: comprobar la clave de la APK (`apksigner verify --print-certs`) contra la
-  del móvil (`adb shell pm path` + `adb pull`).
+- Este PC firma con `5d2f6c10…` (la del S22); el otro PC con `583a55c0…`. Instalar con la otra obliga a desinstalar y
+  borra todo (pasó el 2026-12-06 a las 11:44).
+- **Falta (usuario):** copiar `C:\Users\Apo\.android\debug.keystore` de este PC al otro (renombrando antes la de allí).
 
 ## Datos
-- El S22 tiene 22 rutas del 2–4 dic, las de hoy (12:44 coche 19 km, 16:20 5 km) y pruebas de la tarde.
-  Copias (ignoradas por git) en `backup_db_*`; la buena es `backup_db_20261206_unida_27rutas/`.
-- **Ruta de la mañana del 2026-12-06 (~8:30): perdida** con la desinstalación de las 11:44; no está en ninguna copia
-  de este PC. Solo podría estar en el otro PC si allí hay un `backup_db_20261206*` anterior a las 11:44.
-- Sensores: el usuario los vuelve a emparejar (no había copia del registro).
-
-## Propuestas sin decidir (spec antes que código, Clave 2)
-1. **Detección de vehículo** («🚗 En vehículo» en Auto → pausa automática). Rutas `6d3cee03` (12:44) y `0aed3fb7`
-   (16:20): coche 40–97 km/h sin pasos ni cadencia. Cuidado con bajadas en bici. Encaja en la T-05.
-2. **Copia de seguridad automática (spec 017):** tras cada ruta, copia de la base en Documentos del móvil (sobrevive a
-   desinstalar) y botón para importarla y juntarla. Se le propuso al usuario el 2026-12-06; no contestó aún.
-3. Clave de firma compartida en el repo (`signingConfigs`): necesita spec. De momento basta copiar el keystore.
+- Copias de la base (ignoradas por git) en `backup_db_*`; la buena es `backup_db_20261206_unida_27rutas/`.
+- La ruta de la mañana del 2026-12-06 (~8:30) se perdió; solo podría estar en el otro PC (`backup_db_20261206*`
+  anterior a las 11:44).

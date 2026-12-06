@@ -6,6 +6,17 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-06 (noche, 2.º hilo) — 012 · T-02d (criterio Auto) y T-04 (cambios en marcha), sin compilar
+- **Petición del usuario:** con Auto, las vueltas a pie por Velocidad y en bici por Pulso, por defecto. Hecho como
+  criterio nuevo **«Auto»** (spec RF-5.2 bis, T-02d): primero de la lista y el de por defecto; quien tenga otro
+  guardado lo conserva (el usuario lo elige una vez). Servicio sin cambios.
+- **T-04 (el usuario pidió seguir mientras iba al otro PC):** Deporte y Vueltas cambiados en marcha se aplican en el
+  tic siguiente (cierra el tramo en curso); deporte guardado = el de más tiempo. La vuelta automática por distancia
+  pasa a una **T-04b** aparte.
+- Borradores sin aprobar: `specs/017-auto-backup/spec.md` (copia automática en Documentos e importar juntando) y
+  `specs/018-vehicle-detection/spec.md` (en vehículo → pausa automática).
+- **BUILD 210** (próxima) llevará: 007 R6.1 (color de la etiqueta), T-02d y T-04. Tests esperados **660**.
+
 ## 2026-12-06 (noche) — Rama unificada en `main`; 012 · T-03 hecha
 - **Unión cerrada:** el usuario da la app por buena; `main` avanza a `union-dia4-ajustes` (avance rápido, sin force)
   y se sube. Este PC trabaja en `main`. El otro PC: `git switch main` + `git pull`, y copiar el `debug.keystore`.
