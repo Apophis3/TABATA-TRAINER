@@ -73,9 +73,42 @@ class ActivityLapSetupTest {
 
     @Test
     fun chip_shows_the_criterion_and_is_on_unless_off() {
-        assertEquals(listOf("Apagado", "Velocidad", "Cadencia"), LapCriterion.values().map { ActivityLapChip.value(it) })
+        assertEquals(
+            listOf("Apagado", "Velocidad", "Cadencia", "Pulso"), LapCriterion.values().map { ActivityLapChip.value(it) }
+        )
         assertFalse(ActivityLapChip.isOn(LapCriterion.OFF))
         assertTrue(ActivityLapChip.isOn(LapCriterion.SPEED))
         assertTrue(ActivityLapChip.isOn(LapCriterion.CADENCE))
+        assertTrue(ActivityLapChip.isOn(LapCriterion.PULSE))
+    }
+
+    // ------------------------------------------------------------------ Pulso (spec 013 con la 012, T-02c)
+
+    private val hrSample = GaitSample(tSec = 5, distanceM = 14f, speedKmh = 10f, spm = 160, hr = 150, bikeCadence = 90f)
+
+    @Test
+    fun pulse_uses_the_profile_zones_on_foot_and_bike_and_waits_for_the_first_pulse() {
+        val zones = PulseZones(176)
+        val foot = ActivityLapSetup.of(RideSport.FOOT, LapCriterion.PULSE, GaitSensitivity.SOFT, zones)!!
+        assertEquals(GaitSensitivity.SOFT, foot.sensitivity)
+        assertEquals(GaitKind.R2, foot.classifier(hrSample, null))
+        assertTrue(foot.needsHr)
+        assertFalse(foot.needsGps)
+        assertEquals("A pie · Pulso · Suave (FC ref. 176)", foot.label)
+
+        val bike = ActivityLapSetup.of(RideSport.BIKE, LapCriterion.PULSE, GaitSensitivity.TWITCHY, zones)!!
+        assertEquals(GaitSensitivity.TWITCHY, bike.sensitivity)
+        assertEquals(GaitKind.R2, bike.classifier(hrSample, null))
+        assertTrue(bike.needsHr)
+        assertFalse(bike.needsGps)
+
+        // Velocidad y Cadencia no esperan al pulso
+        assertFalse(ActivityLapSetup.of(RideSport.FOOT, LapCriterion.CADENCE, GaitSensitivity.NORMAL, zones)!!.needsHr)
+    }
+
+    @Test
+    fun pulse_without_profile_zones_gives_no_laps() {
+        assertNull(ActivityLapSetup.of(RideSport.FOOT, LapCriterion.PULSE, GaitSensitivity.NORMAL))
+        assertNull(ActivityLapSetup.of(RideSport.BIKE, LapCriterion.PULSE, GaitSensitivity.NORMAL, null))
     }
 }

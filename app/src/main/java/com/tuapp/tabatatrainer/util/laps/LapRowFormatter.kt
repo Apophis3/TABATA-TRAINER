@@ -64,7 +64,9 @@ object LapRowFormatter {
     fun tagOf(type: LapType, kind: GaitKind? = null): String = when (type) {
         LapType.AUTO -> "A"
         LapType.MANUAL -> "M"
-        LapType.ACTIVITY -> kind?.let { GaitCardFormatter.icon(it) } ?: ACTIVITY_UNKNOWN_TAG
+        // Spec 013, RF-4.3: una vuelta por zonas lleva su zona («R2»), no el corazón, para distinguirlas
+        LapType.ACTIVITY -> kind?.let { if (PulseZones.isZone(it)) GaitCardFormatter.name(it) else GaitCardFormatter.icon(it) }
+            ?: ACTIVITY_UNKNOWN_TAG
     }
 
     /** Spec 010, RF-6.4: texto del aviso al confirmarse un cambio de actividad («🏃 Corriendo») */
@@ -83,7 +85,7 @@ object LapRowFormatter {
             ?.takeIf { it <= MAX_LAP_PACE_SEC_PER_KM }
         return LapRowModel(
             tag = tag,
-            label = "$tag$typeNumber",
+            label = if (PulseZones.isZone(kind)) "$tag·$typeNumber" else "$tag$typeNumber",   // «R2·3»
             distanceKm = String.format(locale, "%.2f", distanceMeters.coerceAtLeast(0f) / 1000f),
             time = formatTime(durationSeconds),
             pace = PaceCalculator.format(paceSec),

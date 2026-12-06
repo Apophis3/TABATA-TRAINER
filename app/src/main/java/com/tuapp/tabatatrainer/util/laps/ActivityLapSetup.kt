@@ -7,13 +7,15 @@ import com.tuapp.tabatatrainer.util.sport.RideSport
  * Kotlin puro: el servicio crea el [ActivityLapTracker] con [sensitivity] y [classifier].
  *
  * [needsGps] = por Velocidad: no se le manda nada hasta el primer punto GPS de la ruta (RF-9.4, D17).
+ * [needsHr] = por Pulso (spec 013, RF-2.2): no se le manda nada hasta el primer pulso de la ruta.
  */
 data class ActivityLapSetup(
     val sport: RideSport,
     val sensitivity: GaitSensitivity,
     val classifier: GaitClassify,
     val needsGps: Boolean,
-    val label: String
+    val label: String,
+    val needsHr: Boolean = false
 ) {
     fun newTracker(): ActivityLapTracker = ActivityLapTracker(sensitivity, classifier)
 
@@ -34,10 +36,25 @@ data class ActivityLapSetup(
          * Spec 012, RF-5.2: un solo criterio para a pie y bici. null = Apagado.
          * A pie: Velocidad → solo GPS; Cadencia → pasos (con la velocidad si no hay podómetro).
          * Bici: Velocidad → rodando / parado; Cadencia → intervalo / recuperación / parado.
+         * Pulso, a pie y en bici: zonas R0–R4 con [zones] (spec 013); sin zonas (Perfil sin FC máx ni fecha de
+         * nacimiento), null.
          */
-        fun of(sport: RideSport, criterion: LapCriterion, sensitivity: GaitSensitivity): ActivityLapSetup? {
+        fun of(
+            sport: RideSport,
+            criterion: LapCriterion,
+            sensitivity: GaitSensitivity,
+            zones: PulseZones? = null
+        ): ActivityLapSetup? {
             val classifier: GaitClassify = when (criterion) {
                 LapCriterion.OFF -> return null
+                LapCriterion.PULSE -> return zones?.let {
+                    ActivityLapSetup(
+                        sport, sensitivity, HrZoneClassifier(it), needsGps = false,
+                        label = "${sport.label} · ${criterion.label} · ${GaitCardFormatter.label(sensitivity)} " +
+                            "(FC ref. ${it.refHr})",
+                        needsHr = true
+                    )
+                }
                 LapCriterion.SPEED -> if (sport == RideSport.FOOT) GaitClassifier::bySpeedOnly else BikeClassifier::bySpeed
                 LapCriterion.CADENCE -> if (sport == RideSport.FOOT) GaitClassifier::classify else BikeClassifier::byCadence
             }
@@ -65,7 +82,11 @@ object ActivityLapChip {
         LapCriterion.OFF -> "Sin vueltas por actividad."
         LapCriterion.SPEED -> "Solo GPS. A pie: correr, andar y parado. En bici: rodando y parado."
         LapCriterion.CADENCE -> "A pie: por los pasos. En bici: intervalo, recuperación y parado (cadenciómetro)."
+        LapCriterion.PULSE -> "Por zonas de pulso R0–R4 (HR1 o HR2), a pie y en bici. Avisa con 1 a 6 vibraciones."
     }
+
+    /** Pulso sin zonas: falta la FC máx o la fecha de nacimiento en el Perfil (spec 013, RF-3.3) */
+    const val PULSE_NEEDS_PROFILE = "Para usar Pulso, pon tu FC máx o tu fecha de nacimiento en Ajustes → Perfil."
 
     const val TITLE = "Vueltas por actividad"
     const val CRITERION = "Criterio"

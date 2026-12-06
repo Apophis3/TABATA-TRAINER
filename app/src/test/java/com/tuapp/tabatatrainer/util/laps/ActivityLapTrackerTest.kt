@@ -407,4 +407,57 @@ class ActivityLapTrackerTest {
         assertEquals(listOf(RIDE, STOPPED, RIDE), bySpeed.all.map { it.kind })
         assertEquals(90 to 130, bySpeed.all[1].startSec to bySpeed.all[1].endSec)
     }
+
+    // ------------------------------------------------------------------ zonas de pulso (spec 013, RF-2.3)
+
+    /** Salida con pulso: tramos de 1–90 s en HR1 o HR2 (a veces sin pulso), de 90 a 200 lpm */
+    private fun messyHrTrack(seed: Int, tiny: Boolean = false): Track {
+        val rnd = Random(seed)
+        val track = track()
+        repeat(if (tiny) rnd.nextInt(1, 5) else 40) {
+            val s = if (tiny) rnd.nextInt(1, 9) else rnd.nextInt(1, 91)
+            val hr = if (rnd.nextInt(6) == 0) null else rnd.nextInt(90, 200)
+            if (rnd.nextBoolean()) track.add(s, 20f, null, hr1 = hr) else track.add(s, 20f, null, hr2 = hr)
+        }
+        return track
+    }
+
+    @Test
+    fun live_zone_laps_equal_phase_a_segments_on_random_rides() {
+        val classifier = HrZoneClassifier(PulseZones(176))
+        for (seed in 1..60) {
+            for (tiny in listOf(false, true)) {
+                val track = messyHrTrack(seed, tiny)
+                for (sensitivity in GaitSensitivity.values()) {
+                    assertEquals(
+                        "semilla $seed, ${if (tiny) "corta" else "larga"}, $sensitivity",
+                        expected(track, sensitivity, classifier),
+                        live(track, sensitivity, classifier).all.map { it.toSegment() }
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun the_detector_sees_the_hr_of_hr1_or_else_of_hr2() {
+        fun second(h1: Int?, h2: Int?) =
+            ActivitySecond(tSec = 0, wallMs = t0, distanceM = 0f, speedKmh = 0f, hr1 = h1, hr2 = h2)
+        assertEquals(150, second(150, 120).toGaitSample().hr)
+        assertEquals(120, second(null, 120).toGaitSample().hr)
+        assertEquals(120, second(0, 120).toGaitSample().hr)
+        assertNull(second(null, 0).toGaitSample().hr)
+    }
+
+    @Test
+    fun zone_laps_follow_the_heart_rate() {
+        val track = track()
+            .add(60, 20f, null, hr1 = 130)     // R1
+            .add(60, 20f, null, hr1 = 165)     // R3
+            .add(60, 20f, null, hr1 = 130)
+        val run = live(track, classifier = HrZoneClassifier(PulseZones(176)))
+        assertEquals(listOf(GaitKind.R1, GaitKind.R3, GaitKind.R1), run.all.map { it.kind })
+        assertEquals(listOf(74 to GaitKind.R3, 134 to GaitKind.R1), run.changes)
+        assertEquals(165, run.all[1].avgHr)
+    }
 }

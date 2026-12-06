@@ -21,6 +21,10 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   claves `criterion` / `sensitivity` con migración. Tests: `LapCriterionTest` +5, `GaitSegmenterTest` +1,
   `ActivityLapSetupTest` reescrito (6 → 6). Total esperado **628** (622 de la T-02, aún sin confirmar, + 6).
 - [ ] T-02c **Vueltas por Pulso** (plan §2 ter; núcleo de la 013 con la FC máx). Lo que más interesa al usuario.
+  **Código hecho 2026-12-06 en la unión** con el trabajo del 2026-12-04 (ver `specs/013-hr-zone-laps/tasks.md`,
+  «Unión»): `LapCriterion.PULSE`, `PulseZones` con las zonas del Perfil, migración de «Zonas». Sin compilar.
+  Total esperado de la unión: **648** (628 de esta rama + 18 del 2026-12-04 + 2 nuevos).
+  Usuario: tests, instalar sin desinstalar, «Vueltas» → Pulso (ver las seis zonas con FC máx 185) y ruta corta.
 - [ ] T-03 **Engranaje y hoja en Ruta Libre** (plan §3; R4). Usuario: con una ruta en marcha, abrir el engranaje,
   Dispositivos, «Perfil y zonas» y volver: el cronómetro sigue y la ruta no se corta (Logcat sin «Ruta iniciada»
   nuevo).

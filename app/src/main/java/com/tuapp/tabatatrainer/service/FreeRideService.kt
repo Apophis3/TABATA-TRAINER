@@ -18,6 +18,7 @@ import com.tuapp.tabatatrainer.rawlog.RawSessionLogger
 import com.tuapp.tabatatrainer.sensor.*
 import com.tuapp.tabatatrainer.sensor.StepCounter
 import com.tuapp.tabatatrainer.util.ActivityLapSettings
+import com.tuapp.tabatatrainer.util.profile.ProfileSettings
 import com.tuapp.tabatatrainer.util.RideSportSettings
 import com.tuapp.tabatatrainer.util.Sound
 import com.tuapp.tabatatrainer.util.SoundPlayer
@@ -34,6 +35,7 @@ import com.tuapp.tabatatrainer.util.laps.CadenceSource
 import com.tuapp.tabatatrainer.util.laps.CadenceSlotMode
 import com.tuapp.tabatatrainer.util.laps.DualSlotSamples
 import com.tuapp.tabatatrainer.util.laps.GaitKind
+import com.tuapp.tabatatrainer.util.laps.PulseZones
 import com.tuapp.tabatatrainer.util.laps.KmAlert
 import com.tuapp.tabatatrainer.util.laps.KmAlertGate
 import com.tuapp.tabatatrainer.util.laps.LapBlockMetrics
@@ -49,6 +51,7 @@ import com.tuapp.tabatatrainer.util.sport.RideSportDetector
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import java.util.Calendar
 import java.util.UUID
 import javax.inject.Inject
 
@@ -201,6 +204,8 @@ class FreeRideService : Service() {
         private val VIBRATION_INTERVAL = longArrayOf(0, 350, 150, 350, 150, 350)
         private val VIBRATION_RECOVERY = longArrayOf(0, 700)
         private val VIBRATION_RECOVERY_AMPLITUDES = intArrayOf(0, 70)
+        private const val ZONE_PULSE_MS = 120L      // spec 013, RF-4.2
+        private const val ZONE_PULSE_GAP_MS = 180L
     }
 
     @Inject lateinit var sensorManager: SensorManager
@@ -213,6 +218,7 @@ class FreeRideService : Service() {
     @Inject lateinit var soundPlayer: SoundPlayer
     @Inject lateinit var rawLogger: RawSessionLogger
     @Inject lateinit var activityLapSettings: ActivityLapSettings
+    @Inject lateinit var profileSettings: ProfileSettings   // spec 013: zonas del Perfil para las vueltas por Pulso
     @Inject lateinit var rideSportSettings: RideSportSettings
 
     // Spec 011, R1 (`plan.md` §4): deporte de la ruta. null fuera de ruta. Lo crea startRide (hilo principal) antes de
@@ -656,16 +662,19 @@ class FreeRideService : Service() {
         sportDetector = detector
         Log.d(TAG, "🚴 Deporte: ${sportMode.label} (empieza ${detector.sport.label})")
         // Spec 010, RF-6.1 / spec 012, RF-5.2: los ajustes de vueltas también (un criterio para a pie y bici);
-        // cambiarlos con la ruta en marcha no la afecta
+        // cambiarlos con la ruta en marcha no la afecta. Spec 013: con Pulso, las zonas del Perfil (FC máx o edad)
         val lapCriterion = activityLapSettings.currentCriterion()
         val lapSensitivity = activityLapSettings.currentSensitivity()
+        val pulseZones = Calendar.getInstance().let {
+            PulseZones.of(profileSettings.current(), it.get(Calendar.MONTH) + 1, it.get(Calendar.YEAR))
+        }
         rideGpsSeen = false
         synchronized(activityLock) {
-            bikeActivitySetup = ActivityLapSetup.of(RideSport.BIKE, lapCriterion, lapSensitivity)
-            startActivitySetup(ActivityLapSetup.of(detector.sport, lapCriterion, lapSensitivity))
+            bikeActivitySetup = ActivityLapSetup.of(RideSport.BIKE, lapCriterion, lapSensitivity, pulseZones)
+            startActivitySetup(ActivityLapSetup.of(detector.sport, lapCriterion, lapSensitivity, pulseZones))
         }
         Log.d(TAG, "🏃 Vueltas por actividad: ${activitySetup?.label ?: "Apagado"} " +
-            "(${lapCriterion.label} · ${lapSensitivity.name})")
+            "(${lapCriterion.label} · ${lapSensitivity.name}; FC ref. de zonas ${pulseZones?.refHr ?: "sin Perfil"})")
         stepsSeen = false
         manualWindowStartCounters = BlockCounters()
         autoWindowStartCounters = BlockCounters()
@@ -827,7 +836,9 @@ class FreeRideService : Service() {
             it.copy(
                 lapsCount = lapBook.laps.size,
                 manualLapsCount = lapBook.manualCount,
-                currentLapTimeSeconds = 0   // empieza la siguiente vuelta manual
+                currentLapTimeSeconds = 0,   // empieza la siguiente vuelta manual
+                // spec 016, RF-2: a 0 en el acto, no a la siguiente lectura de GPS (salía 829,8 km/h de media)
+                currentLapDistanceMeters = 0f
             )
         }
         updateCurrentLapBlock()
@@ -955,6 +966,8 @@ class FreeRideService : Service() {
             val tracker = activityTracker ?: return
             if (setup.needsGps && !rideGpsSeen) return
             val second = activitySecondOf(s)
+            // Spec 013, RF-2.2: por Pulso, nada hasta el primer pulso de la ruta
+            if (setup.needsHr && !activityStarted && second.toGaitSample().hr == null) return
             if (!activityStarted) {
                 // El primer tic es el segundo 1: se manda antes el ancla (el 0, o el final de la última vuelta de
                 // actividad, RF-9.3) para que la primera vuelta empiece ahí, como las series AUTO y MANUAL y como la
@@ -963,8 +976,11 @@ class FreeRideService : Service() {
                 val anchor = ActivityLapSetup.anchorOf(lapBook.laps, rideStartWallMs)
                 if (anchor.sec < second.tSec) {
                     tracker.onSecond(
-                        second.copy(tSec = anchor.sec, wallMs = anchor.wallMs, distanceM = anchor.meters, hr1 = null,
-                            hr2 = null, bikeCadence1 = null, bikeCadence2 = null, steps = null, elevationGainM = null)
+                        second.copy(tSec = anchor.sec, wallMs = anchor.wallMs, distanceM = anchor.meters,
+                            // Por Pulso, el ancla lleva el pulso de ahora para no empezar en R0 (spec 013)
+                            hr1 = if (setup.needsHr) second.hr1 else null,
+                            hr2 = if (setup.needsHr) second.hr2 else null,
+                            bikeCadence1 = null, bikeCadence2 = null, steps = null, elevationGainM = null)
                     )
                 }
                 Log.d(TAG, "🏃 Vueltas por actividad empiezan en ${anchor.sec}s (${setup.label})")
@@ -1024,10 +1040,17 @@ class FreeRideService : Service() {
             "${lap.startSec}–${lap.endSec}s, ${String.format("%.0f", record.distanceMeters)} m")
     }
 
-    /** Spec 010, RF-6.4 (D1): cambio confirmado → aviso en pantalla y vibración propia de la actividad */
+    /**
+     * Spec 010, RF-6.4 (D1): cambio confirmado → aviso en pantalla y vibración propia de la actividad.
+     * Spec 013, RF-4.2: en una zona de pulso, tantos pulsos cortos como su puesto (R0 = 1 … R4 = 6).
+     */
     private fun announceActivity(kind: GaitKind, atSec: Int) {
         Log.d(TAG, "🏃 Cambio confirmado a $kind en ${atSec}s")
         _activityEvents.tryEmit(kind)
+        if (PulseZones.isZone(kind)) {
+            vibrate { VibrationEffect.createWaveform(zoneVibration(PulseZones.rank(kind)), -1) }
+            return
+        }
         if (kind == GaitKind.RECOVERY) {
             // Spec 011, RF-9.2: la de Recuperación es suave (amplitud baja; sin control de amplitud, normal)
             vibrate { VibrationEffect.createWaveform(VIBRATION_RECOVERY, VIBRATION_RECOVERY_AMPLITUDES, -1) }
@@ -1040,9 +1063,15 @@ class FreeRideService : Service() {
             GaitKind.RIDE -> VIBRATION_RIDE
             GaitKind.INTERVAL -> VIBRATION_INTERVAL
             GaitKind.RECOVERY -> VIBRATION_RECOVERY
+            GaitKind.R0, GaitKind.R1, GaitKind.R2, GaitKind.R3, GaitKind.R3_PLUS, GaitKind.R4 ->
+                zoneVibration(PulseZones.rank(kind))
         }
         vibrate { VibrationEffect.createWaveform(pattern, -1) }
     }
+
+    /** Spec 013, RF-4.2: [pulses] pulsos cortos (120 ms, separados 180 ms) */
+    private fun zoneVibration(pulses: Int): LongArray =
+        LongArray(pulses * 2) { i -> if (i % 2 == 0) (if (i == 0) 0L else ZONE_PULSE_GAP_MS) else ZONE_PULSE_MS }
 
     /** Spec 011 (`plan.md` §8 bis): pone [setup] y su tracker (null = apagadas); llamar con [activityLock] */
     private fun startActivitySetup(setup: ActivityLapSetup?) {

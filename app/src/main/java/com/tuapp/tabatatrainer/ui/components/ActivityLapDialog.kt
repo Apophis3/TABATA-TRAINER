@@ -19,11 +19,14 @@ import com.tuapp.tabatatrainer.util.laps.ActivityLapChip
 import com.tuapp.tabatatrainer.util.laps.GaitCardFormatter
 import com.tuapp.tabatatrainer.util.laps.GaitSensitivity
 import com.tuapp.tabatatrainer.util.laps.LapCriterion
+import com.tuapp.tabatatrainer.util.laps.PulseZones
 import com.tuapp.tabatatrainer.util.sport.RideSportMode
 
 /**
  * Ventana «Vueltas por actividad» (spec 012, RF-5.2): un criterio y una sensibilidad para a pie y bici.
  * Cada toque se guarda al momento; «Listo» solo la cierra. Textos de [ActivityLapChip].
+ * Pulso (spec 013): solo se puede elegir con [zones] (FC máx o fecha de nacimiento en el Perfil); elegido, enseña las
+ * seis zonas en lpm ([PulseZoneLines]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -31,6 +34,7 @@ fun ActivityLapDialog(
     sportMode: RideSportMode,
     criterion: LapCriterion,
     sensitivity: GaitSensitivity,
+    zones: PulseZones?,
     onCriterion: (LapCriterion) -> Unit,
     onSensitivity: (GaitSensitivity) -> Unit,
     onDismiss: () -> Unit
@@ -44,8 +48,12 @@ fun ActivityLapDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 SectionTitle(ActivityLapChip.CRITERION)
-                Options(LapCriterion.values().toList(), criterion, { it.label }, onCriterion)
+                Options(
+                    LapCriterion.values().toList(), criterion, { it.label }, onCriterion,
+                    isEnabled = { pulseAllowed(it, criterion, zones) }
+                )
                 Caption(ActivityLapChip.help(criterion))
+                PulseZoneLines(criterion, zones)
                 SectionTitle(ActivityLapChip.SENSITIVITY)
                 Options(
                     GaitSensitivity.values().toList(), sensitivity, { GaitCardFormatter.label(it) },
@@ -68,6 +76,29 @@ private fun Caption(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/** Pulso se puede elegir con zonas; si ya está elegido sin zonas, sigue activo para poder cambiarlo */
+fun pulseAllowed(option: LapCriterion, selected: LapCriterion, zones: PulseZones?): Boolean =
+    option != LapCriterion.PULSE || zones != null || selected == LapCriterion.PULSE
+
+/**
+ * Spec 013, RF-1.3: con Pulso elegido, las seis zonas en lpm para comprobarlas; sin zonas, qué falta en el Perfil.
+ * Sin Pulso, nada. La usan esta ventana y `RideSettingsPanel`.
+ */
+@Composable
+fun PulseZoneLines(criterion: LapCriterion, zones: PulseZones?) {
+    if (zones == null) {
+        Text(
+            ActivityLapChip.PULSE_NEEDS_PROFILE,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (criterion == LapCriterion.PULSE) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        return
+    }
+    if (criterion != LapCriterion.PULSE) return
+    PulseZones.ZONES.forEach { zone -> Text(zones.rangeLabel(zone), style = MaterialTheme.typography.bodySmall) }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> Options(
@@ -75,7 +106,8 @@ private fun <T> Options(
     selected: T,
     label: (T) -> String,
     onSelect: (T) -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    isEnabled: (T) -> Boolean = { true }
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { option ->
@@ -83,7 +115,7 @@ private fun <T> Options(
                 selected = option == selected,
                 onClick = { onSelect(option) },
                 label = { Text(label(option)) },
-                enabled = enabled
+                enabled = enabled && isEnabled(option)
             )
         }
     }

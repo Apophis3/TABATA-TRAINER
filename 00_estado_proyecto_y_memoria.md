@@ -6,6 +6,19 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-06 (tarde) — Unión: trabajo del 2026-12-04 (PC de casa) + Ajustes de hoy (otro PC)
+- **Qué pasó:** lo hecho el 2026-12-04 después del commit `9071231` (aviso Sin GPS / Bluetooth / ANT+ de la 014,
+  vueltas por zonas en directo de la 013, ventana «Vueltas» de la 016, specs 012 borrador, 015 y 016; BUILD 201)
+  se quedó en el PC de casa **sin commit ni push**. El otro PC partió de `9071231`, rehízo la 012 y subió la BUILD 196,
+  que pisó en el S22 a la 201: por eso faltaban el aviso, la ventana Vueltas y las zonas.
+- **Rescate:** rama `rescate-dia4` en GitHub con todo lo del 2026-12-04 (commit `d837601`).
+- **Unión:** rama `union-dia4-ajustes` = `origin/main` (012 T-01, T-02, T-02b) + `rescate-dia4`. «Zonas» pasa a ser
+  «Pulso» dentro del criterio único de la 012 (T-02c) con las zonas del Perfil (FC máx o edad); `HeartRateSettings`
+  se quita; `util/laps/HrZones` → `PulseZones`. 014 y 016 entran tal cual. BUILD 201. **648** tests esperados.
+- **Pendiente:** el usuario ejecuta los tests e instala sin desinstalar. Si va bien, `main` avanza a la unión (sin
+  force) y el otro PC hace `git pull`. Si no, plan B: `main` = `rescate-dia4` y lo de hoy aparte (con confirmación).
+- **Regla nueva:** commit y push al acabar cada tarea; `git status` + `git pull` antes de empezar en cualquier PC.
+
 ## 2026-12-06 — Spec 011 cerrada; Spec 012 «Ajustes, Perfil y cambios en marcha» escrita
 - (Las sesiones de las specs 009 bis–011 se anotaron en los `traspaso.md` de cada spec, no aquí.)
 - **011 cerrada:** el usuario da por aceptadas sin prueba T-06, T-07, T-09, T-09 bis, T-10 y T-11 (598/598, BUILD 190).

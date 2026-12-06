@@ -19,9 +19,13 @@ data class ActivitySecond(
     val steps: Int? = null,
     val elevationGainM: Float? = null
 ) {
-    /** La muestra que ve el detector; cadencia de bici de C1 o, si no hay, de C2 (spec 011, RF-2.4) */
+    /**
+     * La muestra que ve el detector; cadencia de bici de C1 o, si no hay, de C2 (spec 011, RF-2.4); pulso de HR1 o,
+     * si no hay, de HR2 (spec 013, D5)
+     */
     fun toGaitSample() = GaitSample(
-        tSec, distanceM, speedKmh, spm, hr1,
+        tSec, distanceM, speedKmh, spm,
+        hr = hr1?.takeIf { it > 0 } ?: hr2?.takeIf { it > 0 },
         bikeCadence = bikeCadence1?.takeIf { it > 0f } ?: bikeCadence2?.takeIf { it > 0f }
     )
 

@@ -46,6 +46,7 @@ fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
     val rawOn by rawVm.enabled.collectAsState()
     val lapCriterion by lapsVm.criterion.collectAsState()
     val lapSensitivity by lapsVm.sensitivity.collectAsState()
+    val pulseZones by lapsVm.zones.collectAsState()
     val sportMode by sportVm.mode.collectAsState()
     var lapsDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -54,6 +55,7 @@ fun RideSettingsRow(modifier: Modifier = Modifier, spacing: Dp = 6.dp) {
             sportMode = sportMode,
             criterion = lapCriterion,
             sensitivity = lapSensitivity,
+            zones = pulseZones,
             onCriterion = lapsVm::setCriterion,
             onSensitivity = lapsVm::setSensitivity,
             onDismiss = { lapsDialog = false }

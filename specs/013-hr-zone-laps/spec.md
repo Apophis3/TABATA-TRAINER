@@ -1,6 +1,10 @@
 # Spec 013 — Vueltas por zonas de pulso (a pie y en bici)
 
-Estado: **borrador, pendiente de aprobación del usuario** (escrito el 2026-12-04). Idea del usuario en el chat
+Estado: **aprobada en lo que hace falta para salir (2026-12-04, ~11:30)**: el usuario pidió tener las zonas «ya
+puestas» para su salida en bici, antes de cerrar la 011 y la 012. Con eso quedan aprobados los límites de D1 y,
+por decisión del agente (el usuario le deja decidir la interfaz), la pregunta 3: **sin «Parado» en Zonas** (D4).
+Mientras no exista la pantalla Ajustes de la 012, **la FC de R3+ se escribe en la ventana «Vueltas por actividad»**
+(D9). Escrita el 2026-12-04. Idea del usuario en el chat
 (2026-12-04, durante la 011): «¿y lo de criterio en bici o andando o corriendo por HR?». Rama: `main`.
 **Empieza cuando estén cerradas la Spec 011 (modo bici) y la 012 (Ajustes)**: usa el motor de vueltas por actividad
 de la 010 / 011 y el apartado de la pantalla Ajustes de la 012, donde entra el perfil (012, D5).
@@ -63,6 +67,10 @@ que no usa nadie: esta spec no lo usa (sigue siendo Ruta Libre, `FREE_RIDE`).
 - **D7** **Histéresis** para no cortar cada vez que el pulso baila en un límite: para **subir** de zona hay que llegar
   al límite; para **bajar**, quedar **3 lpm por debajo**. El valor exacto lo fija el port (T-01), como los umbrales
   de bici en la 011.
+- **D9** (2026-12-04, agente) Hasta la pantalla Ajustes de la 012, la FC de R3+ va al final de la ventana «Vueltas
+  por actividad» (apartado «Pulso (para Zonas)»), con las seis zonas en lpm debajo (RF-1.1, RF-1.3). Cuando exista
+  Ajustes, se mueve allí con las sugerencias de RF-1.2. El aviso en vivo es «❤️ R2» (sin los lpm: el pulso ya se
+  ve en la pantalla; RF-4.2 simplificado) y en la lista de vueltas la etiqueta es la zona («R2·3»).
 - **D8** Sin migración de Room: las vueltas guardan su zona en `lap_records.label` (texto), como las de actividad.
   El detalle calcula las zonas con la **FC de R3+ actual** (si se cambia, el detalle de una sesión antigua cambia; las
   vueltas ya guardadas no).

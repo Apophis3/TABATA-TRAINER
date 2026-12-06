@@ -29,7 +29,9 @@ class ActivityLapSettings @Inject constructor(@ApplicationContext context: Conte
         val migrated = LapCriterion.migrate(
             ActivityLapMode.fromName(prefs.getString(KEY_OLD_FOOT_MODE, null)),
             BikeLapMode.fromName(prefs.getString(KEY_OLD_BIKE_MODE, null)),
-            sensitivityOf(prefs.getString(KEY_OLD_BIKE_SENSITIVITY, null)) ?: GaitSensitivity.NORMAL
+            sensitivityOf(prefs.getString(KEY_OLD_BIKE_SENSITIVITY, null)) ?: GaitSensitivity.NORMAL,
+            oldBikeZones = prefs.getString(KEY_OLD_BIKE_MODE, null) == OLD_ZONES,
+            oldFootZones = prefs.getString(KEY_OLD_FOOT_CRITERION, null) == OLD_ZONES
         )
         LapCriterion.Migrated(
             LapCriterion.fromName(prefs.getString(KEY_CRITERION, null)) ?: migrated.criterion,
@@ -63,6 +65,9 @@ class ActivityLapSettings @Inject constructor(@ApplicationContext context: Conte
         const val KEY_OLD_FOOT_MODE = "mode"
         const val KEY_OLD_BIKE_MODE = "bike_mode"
         const val KEY_OLD_BIKE_SENSITIVITY = "bike_sensitivity"
+        /** Spec 013 (2026-12-04): criterio a pie Andar-correr / Zonas; con Zonas migra a Pulso */
+        const val KEY_OLD_FOOT_CRITERION = "foot_criterion"
+        const val OLD_ZONES = "ZONES"
 
         /** Valor guardado desconocido o ausente → null */
         fun sensitivityOf(raw: String?): GaitSensitivity? = GaitSensitivity.values().firstOrNull { it.name == raw }

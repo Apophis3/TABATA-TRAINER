@@ -89,6 +89,7 @@ import com.tuapp.tabatatrainer.util.laps.HeartRateCardLayout
 import com.tuapp.tabatatrainer.util.laps.HeartRateCardPolicy
 import com.tuapp.tabatatrainer.util.laps.KmAlert
 import com.tuapp.tabatatrainer.util.laps.LastManualLap
+import com.tuapp.tabatatrainer.util.laps.LapCellKind
 import com.tuapp.tabatatrainer.util.laps.LapRowFormatter
 import com.tuapp.tabatatrainer.util.laps.LapType
 import com.tuapp.tabatatrainer.util.map.MapFollowPolicy
@@ -214,7 +215,8 @@ fun FreeRideScreen(
     // R2: el botón Vuelta aparece bajo el dedo justo donde estaba Iniciar; un toque
     // en el primer segundo tras iniciar es el rebote del mismo dedo, no una vuelta.
     val lastStartAtMs = remember { longArrayOf(0L) }
-    val onStart: () -> Unit = {
+    // Spec 014: sin GPS, un aviso (D7); sin Bluetooth ni pincho ANT+, dos avisos antes de empezar
+    val onStart: () -> Unit = com.tuapp.tabatatrainer.ui.components.rememberRadioGuardedStart(requireGps = true) {
         lastStartAtMs[0] = android.os.SystemClock.elapsedRealtime()
         service?.startRide()
     }
@@ -1164,41 +1166,49 @@ private fun LapsPage(stats: FreeRideStats, laps: List<LapData>, onLap: () -> Uni
 /** Un dato de la rejilla de la vuelta en curso */
 private data class LapStat(val value: String, val unit: String, val label: String, val color: Color = Color.White)
 
+// Spec 016, D2: parejas de color (vuelta intensa, total del mismo tono más claro)
+private val LAP_TIME_COLOR = Color(0xFFFFC107)
+private val TOTAL_TIME_COLOR = Color(0xFFFFE082)
+private val LAP_DISTANCE_COLOR = Color(0xFF66BB6A)
+private val TOTAL_DISTANCE_COLOR = Color(0xFFC8E6C9)
+
 /**
- * Datos de la vuelta manual en curso, en el orden de lectura: tiempo, distancia, ritmo, velocidad, HR1, HR2, pasos,
- * cadencia o pasos/min, desnivel+. Con cadenciómetro, "Cadencia" en rpm (C1 y, si C1 no emite, C2; spec 007,
- * T-05); sin él, "Pasos/min" de la vuelta (R7.2). Nunca las dos a la vez. En bici (spec 011, RF-3.2), velocidad media
- * y máxima de la vuelta en lugar de ritmo y pasos, y cadencia siempre en rpm: etiquetas y unidades del modelo.
- * Sin pulsómetro asignado al hueco HR2 ([showHr2] false), 8 casillas sin HR2 (spec 011, RF-3.7, D14).
+ * Casillas de la vuelta manual en curso (spec 016, D1), iguales a pie y en bici: tiempo y distancia de la vuelta y del
+ * total, velocidad, HR1, HR2, cadencia o pasos/min y desnivel+. Con cadenciómetro, "Cadencia" en rpm (C1 y, si C1 no
+ * emite, C2; spec 007, T-05); sin él, "Pasos/min" de la vuelta (R7.2); en bici siempre rpm (spec 011, RF-6.1).
+ * Tiempo en ámbar y distancia en verde: la vuelta, intenso; el total, el mismo tono más claro (D2).
+ * Sin pulsómetro asignado al hueco HR2 ([showHr2] false), sin HR2 (D4).
  */
 private fun currentLapStats(stats: FreeRideStats, showHr2: Boolean): List<LapStat> {
     val lap = CurrentLapModel.of(
         lapSeconds = stats.currentLapTimeSeconds,
-        lapMeters = stats.currentLapDistanceMeters,
         lapSteps = stats.currentLapSteps,
         lapElevationGainM = stats.currentLapElevationGainM,
         cadenceActive = stats.anyCadenceActive,
         cadenceRpm = stats.primaryCadence,
-        sport = stats.sport,
-        lapMaxSpeedKmh = stats.currentLapMaxSpeedKmh
+        sport = stats.sport
     )
-    return listOfNotNull(
-        LapStat(formatDuration(stats.currentLapTimeSeconds), "", "Tiempo"),
-        LapStat(String.format("%.2f", stats.currentLapDistanceMeters / 1000f), "km", "Distancia"),
-        LapStat(lap.pace, lap.paceUnit, lap.paceLabel),
-        LapStat(if (stats.currentSpeedKmh > 0.5f) String.format("%.1f", stats.currentSpeedKmh) else "--", "km/h", "Velocidad"),
-        LapStat(
-            if (stats.heartRate > 0) "${stats.heartRate}" else "--", "bpm", "HR1",
-            if (stats.isHrConnected) HR1_COLOR else Color.Gray
-        ),
-        if (showHr2) LapStat(
-            if (stats.heartRate2 > 0) "${stats.heartRate2}" else "--", "bpm", "HR2",
-            if (stats.isHr2Connected) HR2_COLOR else Color.Gray
-        ) else null,
-        LapStat(lap.steps, lap.stepsUnit, lap.stepsLabel),
-        LapStat(lap.cadenceValue, lap.cadenceUnit, lap.cadenceLabel),
-        LapStat(lap.elevation, "m", "Desnivel +")
-    )
+    return CurrentLapModel.cells(
+        lapSeconds = stats.currentLapTimeSeconds,
+        totalSeconds = stats.totalTimeSeconds,
+        lapMeters = stats.currentLapDistanceMeters,
+        totalMeters = stats.totalDistanceMeters,
+        speedKmh = stats.currentSpeedKmh,
+        hr1 = stats.heartRate,
+        hr2 = if (showHr2) stats.heartRate2 else null,
+        lap = lap
+    ).map { cell ->
+        val color = when (cell.kind) {
+            LapCellKind.PLAIN -> Color.White
+            LapCellKind.LAP_TIME -> LAP_TIME_COLOR
+            LapCellKind.TOTAL_TIME -> TOTAL_TIME_COLOR
+            LapCellKind.LAP_DISTANCE -> LAP_DISTANCE_COLOR
+            LapCellKind.TOTAL_DISTANCE -> TOTAL_DISTANCE_COLOR
+            LapCellKind.HR1 -> if (stats.isHrConnected) HR1_COLOR else Color.Gray
+            LapCellKind.HR2 -> if (stats.isHr2Connected) HR2_COLOR else Color.Gray
+        }
+        LapStat(cell.value, cell.unit, cell.label, color)
+    }
 }
 
 @Composable
@@ -1786,7 +1796,7 @@ private fun LandscapeLapsPage(
                 fontSize = 14.sp
             )
 
-            // Rejilla 3x3 (3 + 3 + 2 sin HR2, RF-3.7); si no cupiera (pantallas bajas) se desplaza en vertical
+            // Rejilla 3x3 (3 + 3 + 2 sin HR2, RF-3.7; casillas de la spec 016); si no cupiera (pantallas bajas) se desplaza en vertical
             Box(modifier = Modifier.weight(1f)) {
                 LapStatGrid(
                     stats = currentLapStats(stats, showHr2),

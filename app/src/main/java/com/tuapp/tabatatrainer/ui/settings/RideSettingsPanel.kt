@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.tuapp.tabatatrainer.ui.components.ActivityLapToggleViewModel
+import com.tuapp.tabatatrainer.ui.components.PulseZoneLines
+import com.tuapp.tabatatrainer.ui.components.pulseAllowed
 import com.tuapp.tabatatrainer.ui.components.RawLogToggleViewModel
 import com.tuapp.tabatatrainer.ui.components.RideSportToggleViewModel
 import com.tuapp.tabatatrainer.util.laps.ActivityLapChip
@@ -41,6 +43,7 @@ fun RideSettingsPanel(rideRunning: Boolean, modifier: Modifier = Modifier) {
     val rawOn by rawVm.enabled.collectAsState()
     val lapCriterion by lapsVm.criterion.collectAsState()
     val lapSensitivity by lapsVm.sensitivity.collectAsState()
+    val pulseZones by lapsVm.zones.collectAsState()
     val sportMode by sportVm.mode.collectAsState()
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -51,8 +54,12 @@ fun RideSettingsPanel(rideRunning: Boolean, modifier: Modifier = Modifier) {
             )
         }
         Setting("Vueltas", "Cortan una vuelta al cambiar de actividad. El mismo criterio a pie y en bici.") {
-            Options(LapCriterion.values().toList(), lapCriterion, { it.label }, lapsVm::setCriterion)
+            Options(
+                LapCriterion.values().toList(), lapCriterion, { it.label }, lapsVm::setCriterion,
+                isEnabled = { pulseAllowed(it, lapCriterion, pulseZones) }
+            )
             Caption(ActivityLapChip.help(lapCriterion))
+            PulseZoneLines(lapCriterion, pulseZones)
             Caption(ActivityLapChip.SENSITIVITY)
             Options(
                 GaitSensitivity.values().toList(), lapSensitivity, { GaitCardFormatter.label(it) },
@@ -97,7 +104,8 @@ private fun <T> Options(
     selected: T,
     label: (T) -> String,
     onSelect: (T) -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    isEnabled: (T) -> Boolean = { true }
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { option ->
@@ -105,7 +113,7 @@ private fun <T> Options(
                 selected = option == selected,
                 onClick = { onSelect(option) },
                 label = { Text(label(option)) },
-                enabled = enabled
+                enabled = enabled && isEnabled(option)
             )
         }
     }

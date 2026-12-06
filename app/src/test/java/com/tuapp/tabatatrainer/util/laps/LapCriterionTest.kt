@@ -10,7 +10,7 @@ class LapCriterionTest {
     @Test
     fun default_is_off_and_labels_are_in_spanish() {
         assertEquals(LapCriterion.OFF, LapCriterion.DEFAULT)
-        assertEquals(listOf("Apagado", "Velocidad", "Cadencia"), LapCriterion.values().map { it.label })
+        assertEquals(listOf("Apagado", "Velocidad", "Cadencia", "Pulso"), LapCriterion.values().map { it.label })
     }
 
     @Test
@@ -46,5 +46,25 @@ class LapCriterionTest {
             LapCriterion.Migrated(LapCriterion.OFF, GaitSensitivity.NORMAL),
             LapCriterion.migrate(ActivityLapMode.OFF, BikeLapMode.OFF, GaitSensitivity.TWITCHY)
         )
+    }
+
+    @Test
+    fun migrate_zones_of_2026_12_04_become_pulse() {
+        // Bici por Zonas: Pulso con la sensibilidad de bici
+        assertEquals(
+            LapCriterion.Migrated(LapCriterion.PULSE, GaitSensitivity.TWITCHY),
+            LapCriterion.migrate(ActivityLapMode.SOFT, BikeLapMode.OFF, GaitSensitivity.TWITCHY, oldBikeZones = true)
+        )
+        // A pie encendido con criterio Zonas: Pulso con la sensibilidad de a pie
+        assertEquals(
+            LapCriterion.Migrated(LapCriterion.PULSE, GaitSensitivity.SOFT),
+            LapCriterion.migrate(ActivityLapMode.SOFT, BikeLapMode.OFF, GaitSensitivity.NORMAL, oldFootZones = true)
+        )
+        // A pie apagado: Zonas no lo enciende
+        assertEquals(
+            LapCriterion.Migrated(LapCriterion.OFF, GaitSensitivity.NORMAL),
+            LapCriterion.migrate(ActivityLapMode.OFF, BikeLapMode.OFF, GaitSensitivity.SOFT, oldFootZones = true)
+        )
+        assertEquals(LapCriterion.PULSE, LapCriterion.fromName("PULSE"))
     }
 }
