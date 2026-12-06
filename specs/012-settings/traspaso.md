@@ -33,8 +33,9 @@ Hecho en el móvil: app parada; perfil, `activity_laps` y `ride_sport` restaurad
 está en `/data/local/tmp/tt_db`.
 
 **HECHO 2026-12-06 18:17:** el usuario borró `-wal` / `-shm` y el agente copió la base: en el móvil es idéntica a
-`backup_db_20261206_unida_27rutas/` (27 rutas, 127 vueltas, integridad ok). Falta solo el punto 3 (que el usuario
-lo vea en la app) y el 4 (limpiar `/data/local/tmp/tt_*`). Pasos que se siguieron:
+`backup_db_20261206_unida_27rutas/` (27 rutas, 127 vueltas, integridad ok). **Cerrado del todo:** el usuario ve
+las 27 rutas en la app, `profile.xml` del móvil con FC máx 185 y `/data/local/tmp/tt_*` ya borrados (comprobado por
+el agente). Pasos que se siguieron:
 1. El usuario borra los temporales de la base vieja (al agente se lo bloquea el control de borrados):
    `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" shell run-as com.tuapp.tabatatrainer rm databases/tabata_trainer_db-wal databases/tabata_trainer_db-shm`
 2. El agente: `adb shell am force-stop com.tuapp.tabatatrainer`, luego

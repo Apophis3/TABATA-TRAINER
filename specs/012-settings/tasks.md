@@ -24,6 +24,8 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   **Código hecho 2026-12-06 en la unión** con el trabajo del 2026-12-04 (ver `specs/013-hr-zone-laps/tasks.md`,
   «Unión»): `LapCriterion.PULSE`, `PulseZones` con las zonas del Perfil, migración de «Zonas». Sin compilar.
   Total esperado de la unión: **648** (628 de esta rama + 18 del 2026-12-04 + 2 nuevos).
+  **Tests 648/648 en verde** (XML 2026-12-06 18:07; cubre también los de la T-02 y la T-02b). BUILD 203 en el S22.
+  Falta solo la prueba en el móvil (sirve también de prueba de campo de la T-02b: el criterio único).
   Usuario: tests, instalar sin desinstalar, «Vueltas» → Pulso (ver las seis zonas con FC máx 185) y ruta corta.
 - [ ] T-03 **Engranaje y hoja en Ruta Libre** (plan §3; R4). Usuario: con una ruta en marcha, abrir el engranaje,
   Dispositivos, «Perfil y zonas» y volver: el cronómetro sigue y la ruta no se corta (Logcat sin «Ruta iniciada»
