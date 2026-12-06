@@ -1,0 +1,64 @@
+package com.tuapp.tabatatrainer.util.profile
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Spec 012, D7 y R2: zonas de Pallarés por % de la FC de R3+ (`plan.md` §1) */
+class HrZonesTest {
+
+    @Test
+    fun user_zones_with_176_match_d7() {
+        val z = HrZones.of(176)
+        assertEquals(HrZone.values().toList(), z.map { it.zone })
+        assertEquals(HrZoneRange(HrZone.R0, 0, 122), z[0])
+        assertEquals(HrZoneRange(HrZone.R1, 123, 140), z[1])
+        assertEquals(HrZoneRange(HrZone.R2, 141, 157), z[2])
+        assertEquals(HrZoneRange(HrZone.R3, 158, 171), z[3])
+        assertEquals(HrZoneRange(HrZone.R3_PLUS, 172, 176), z[4])
+        assertEquals(HrZoneRange(HrZone.R4, 177, null), z[5])
+    }
+
+    @Test
+    fun range_texts() {
+        val z = HrZones.of(176)
+        assertEquals("< 123 lpm", z[0].rangeText())
+        assertEquals("123–140 lpm", z[1].rangeText())
+        assertEquals("172–176 lpm", z[4].rangeText())
+        assertEquals("≥ 177 lpm", z[5].rangeText())
+    }
+
+    @Test
+    fun zones_are_contiguous_for_every_valid_reference() {
+        for (ref in ProfileRules.HR_R3_PLUS) {
+            val z = HrZones.of(ref)
+            for (i in 1 until z.size) assertEquals("ref $ref, zona $i", z[i - 1].toBpm!! + 1, z[i].fromBpm)
+            assertEquals(ref, z[4].toBpm)
+            assertNull(z[5].toBpm)
+        }
+    }
+
+    @Test
+    fun zone_of_bpm_at_the_edges() {
+        assertEquals(HrZone.R0, HrZones.zoneOf(0, 176))
+        assertEquals(HrZone.R0, HrZones.zoneOf(122, 176))
+        assertEquals(HrZone.R1, HrZones.zoneOf(123, 176))
+        assertEquals(HrZone.R1, HrZones.zoneOf(140, 176))
+        assertEquals(HrZone.R2, HrZones.zoneOf(141, 176))
+        assertEquals(HrZone.R3, HrZones.zoneOf(158, 176))
+        assertEquals(HrZone.R3, HrZones.zoneOf(171, 176))
+        assertEquals(HrZone.R3_PLUS, HrZones.zoneOf(172, 176))
+        assertEquals(HrZone.R3_PLUS, HrZones.zoneOf(176, 176))
+        assertEquals(HrZone.R4, HrZones.zoneOf(177, 176))
+        assertEquals(HrZone.R4, HrZones.zoneOf(220, 176))
+    }
+
+    @Test
+    fun labels_and_texts_present() {
+        assertEquals(listOf("R0", "R1", "R2", "R3", "R3+", "R4"), HrZone.values().map { it.label })
+        for (zone in HrZone.values()) {
+            assertTrue(zone.label, zone.title.isNotBlank() && zone.feel.isNotBlank() && zone.purpose.isNotBlank())
+        }
+    }
+}

@@ -42,7 +42,25 @@ interface SessionDao {
         WHERE startTime >= :startOfDay AND startTime < :endOfDay
     """)
     suspend fun getSessionsCountForDay(startOfDay: Long, endOfDay: Long): Int
+
+    /**
+     * Spec 012, RF-2.3: la sesión con el pulso máximo más alto (HR1 o HR2) hasta [upToBpm], con su fecha. Solo
+     * lectura, sin cambiar el esquema. Null si no hay sesiones con pulso.
+     */
+    @Query("""
+        SELECT bpm, startTimeMs FROM (
+            SELECT MAX(COALESCE(maxHeartRate, 0), COALESCE(maxHeartRate2, 0)) AS bpm, startTime AS startTimeMs
+            FROM workout_sessions
+        )
+        WHERE bpm > 0 AND bpm <= :upToBpm
+        ORDER BY bpm DESC, startTimeMs DESC
+        LIMIT 1
+    """)
+    suspend fun getHighestRecordedHeartRate(upToBpm: Int): HighestHeartRateRow?
 }
+
+/** Fila de [SessionDao.getHighestRecordedHeartRate] (spec 012). */
+data class HighestHeartRateRow(val bpm: Int, val startTimeMs: Long)
 
 @Dao
 interface SensorReadingDao {

@@ -4,7 +4,7 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
 (Clave 4): cada una termina con los tests del usuario en verde (el agente lee el total del XML) antes de la
 siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total antes de empezar: **598**.
 
-- [ ] T-01 **Perfil y zonas (sin pantalla)** (plan §1; R1, R2, D6, D7). `UserProfile`, `ProfileRules`,
+- [x] T-01 **Perfil y zonas (sin pantalla)** — hecha 2026-12-06, 616/616. (plan §1; R1, R2, D6, D7). `UserProfile`, `ProfileRules`,
   `ProfileSettings`, `HrZones`, `HrMaxSuggestions`, consulta en `SessionDao`. Tests: `UserProfileTest`,
   `ProfileRulesTest`, `HrZonesTest`, `HrMaxSuggestionsTest`. Usuario: solo los tests.
 - [ ] T-02 **Pantalla Ajustes** (plan §2; R3, R5, RF-1.2 a RF-1.4, R2 en pantalla). `SettingsScreen`,

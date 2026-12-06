@@ -12,8 +12,9 @@ mismo paquete. Sin dependencias nuevas de Gradle y sin migración de Room.
 - `util/profile/ProfileRules.kt`: rangos de RF-1.1, `r3PlusAboveMax` (RF-1.3).
 - `util/profile/HrZones.kt`: `enum HrZone(label, title, feel, purpose)` R0, R1, R2, R3, R3_PLUS, R4 y
   `HrZones.of(hrR3Plus)` → lista de `HrZoneRange(zone, fromBpm, toBpm?)` con los % de la 013 D1 (< 70, 70–80,
-  80–90, 90–98, 98–100, > 100). Redondeo: límite inferior = `ceil(p × ref)`, superior = siguiente − 1 (con 176 da
-  123 / 140 / 157 / 171 / 176, como la 013). `zoneOf(bpm)`.
+  80–90, 90–98, 98–100, > 100). Redondeo: límite inferior = `round(p × ref)` (al entero más cercano),
+  superior = siguiente − 1; R3+ acaba en ref y R4 empieza en ref + 1 (con 176 da 123 / 141 / 158 / 172 / 177, como
+  D7; corregido el 2026-12-06: con `ceil` R1 empezaba en 124). `zoneOf(bpm)`.
 - `util/profile/HrMaxSuggestions.kt`: `byAge(age) = round(208 − 0,7 × edad)`; `highestRecorded(max, dateMs)`.
 - `SessionDao`: consulta de solo lectura «la sesión con el pulso máx más alto» (`maxHeartRate`, `maxHeartRate2`,
   `startTime`). No cambia el esquema.

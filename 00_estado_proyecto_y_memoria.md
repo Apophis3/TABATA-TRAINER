@@ -16,6 +16,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
   `specs/012-settings/`. La 013 (vueltas por zonas) pasa su R1 (FC de R3+ y zonas) a la 012 y va justo después.
 - Stash de GitHub Desktop: solo `version.properties` BUILD 169 del 28/11 (viejo, sin valor). No se tocó.
 - El usuario hizo una ruta el 2026-12-06: se usará en la T-05 de la 012 (Auto Bici → A pie).
+- **012 · T-01 hecha:** `util/profile/` (`UserProfile`, `ProfileRules`, `ProfileSettings`, `HrZones`,
+  `HrMaxSuggestions`) y consulta de solo lectura `SessionDao.getHighestRecordedHeartRate`. Redondeo de zonas
+  corregido en el plan (`round`, no `ceil`). Tests +18 → **616/616** (XML de las 11:22). Siguiente: T-02.
 
 ## 2026-11-28 (noche, 3.ª parte) — Spec 009 · T-07, segunda versión (código hecho, sin compilar)
 - El usuario compiló (BUILD 167), suite **397/397** (XML de las 19:57), y probó en la azotea: «Ver todo», banderita,
