@@ -21,7 +21,7 @@ y `specs/013-hr-zone-laps/tasks.md` («Unión»). Todo en español con el usuari
 - Antes de cualquier instalación: comprobar la clave de la APK (`apksigner verify --print-certs`, java de Android
   Studio + `build-tools/36.0.0/lib/apksigner.jar`) contra la del móvil (`adb shell pm path` + `adb pull`).
 
-## Recuperación de rutas (A MEDIAS)
+## Recuperación de rutas (HECHA)
 Copias en la carpeta del proyecto (ignoradas por git, `/backup_db_*`):
 - `backup_db_20261204_1218/` — 22 rutas (2–4 dic), copia hecha por el agente el 4 dic.
 - `backup_db_20261206_movil/` y `backup_db_20261206_antes_reinstalar/` — 4 rutas de hoy + `shared_prefs`.
@@ -32,7 +32,9 @@ Copias en la carpeta del proyecto (ignoradas por git, `/backup_db_*`):
 Hecho en el móvil: app parada; perfil, `activity_laps` y `ride_sport` restaurados en `shared_prefs`; la base juntada
 está en `/data/local/tmp/tt_db`.
 
-**Falta, en este orden (la app NO se abre hasta el final):**
+**HECHO 2026-12-06 18:17:** el usuario borró `-wal` / `-shm` y el agente copió la base: en el móvil es idéntica a
+`backup_db_20261206_unida_27rutas/` (27 rutas, 127 vueltas, integridad ok). Falta solo el punto 3 (que el usuario
+lo vea en la app) y el 4 (limpiar `/data/local/tmp/tt_*`). Pasos que se siguieron:
 1. El usuario borra los temporales de la base vieja (al agente se lo bloquea el control de borrados):
    `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" shell run-as com.tuapp.tabatatrainer rm databases/tabata_trainer_db-wal databases/tabata_trainer_db-shm`
 2. El agente: `adb shell am force-stop com.tuapp.tabatatrainer`, luego
