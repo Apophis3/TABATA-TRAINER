@@ -39,7 +39,7 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   veces, Dispositivos desde la hoja + Reconectar, vuelta manual, Detener: 3 vueltas guardadas, sin cierres. **Falta:**
   «Perfil y zonas» y volver (no hubo otro arranque del servicio: no se hizo), lo mismo en pausa, horizontal y
   `./gradlew test` (no había XML). Arreglado tras la prueba: «Reconectar» en marcha ya no pone «Pulsa iniciar» en la
-  notificación (plan §3).
+  notificación (plan §3). **Tests 648/648** (XML 2026-12-06 18:36, con ese arreglo).
 - [ ] T-04 **Cambios en marcha** (plan §4; R6, RF-5.4). `ActivityLapReconfig`, `SportTime`, `AutoLapTracker` con
   intervalo, servicio. Tests nuevos. Usuario: ruta corta cambiando sensibilidad, criterio, deporte y vuelta
   automática; el agente lee el Logcat y la base.
