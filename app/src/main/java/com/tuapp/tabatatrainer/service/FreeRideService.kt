@@ -458,7 +458,8 @@ class FreeRideService : Service() {
             }
         }
 
-        updateNotification("Ruta Libre", "Sensores listos - Pulsa iniciar")
+        // Spec 012, plan §3: «Reconectar» con la ruta en marcha no debe dejar «Pulsa iniciar» en la notificación
+        if (!_stats.value.isRunning) updateNotification("Ruta Libre", "Sensores listos - Pulsa iniciar")
     }
 
     /**

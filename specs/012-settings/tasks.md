@@ -35,6 +35,11 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   `FreeRideScreen` y `NavGraph` (`launchSingleTop`), `FreeRideService.onStartCommand` repone la última notificación
   (análisis de impacto en plan §3). Sin tests nuevos: total esperado **648**. Lo cambiado en la hoja con la ruta en
   marcha se aplica en la siguiente ruta hasta la T-04.
+  **1.ª prueba (BUILD 207, 18:30–18:32, Logcat):** un solo «Ruta iniciada» (`2ab3b167`, 55 s), hoja abierta dos
+  veces, Dispositivos desde la hoja + Reconectar, vuelta manual, Detener: 3 vueltas guardadas, sin cierres. **Falta:**
+  «Perfil y zonas» y volver (no hubo otro arranque del servicio: no se hizo), lo mismo en pausa, horizontal y
+  `./gradlew test` (no había XML). Arreglado tras la prueba: «Reconectar» en marcha ya no pone «Pulsa iniciar» en la
+  notificación (plan §3).
 - [ ] T-04 **Cambios en marcha** (plan §4; R6, RF-5.4). `ActivityLapReconfig`, `SportTime`, `AutoLapTracker` con
   intervalo, servicio. Tests nuevos. Usuario: ruta corta cambiando sensibilidad, criterio, deporte y vuelta
   automática; el agente lee el Logcat y la base.

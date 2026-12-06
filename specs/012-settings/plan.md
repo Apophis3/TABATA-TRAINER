@@ -80,6 +80,7 @@ mismo paquete. Sin dependencias nuevas de Gradle y sin migración de Room.
   | `FreeRideScreen` → Settings | sale de composición: `onDispose` desenlaza; el servicio sigue vivo por `startForegroundService` (no se para ni se pausa, RF-4.3) | sin cambio |
   | Volver de Settings | `LaunchedEffect(Unit)` llama otra vez a `startForegroundService` + `bindService`; `onCreate` no se repite (servicio vivo), sí `onStartCommand` | sin cambio en el ciclo de vida |
   | `onStartCommand` | no es idempotente en la notificación: repone «Ruta Libre · Buscando sensores...» aunque haya ruta (hasta el refresco de cada 30 s; en pausa, hasta Reanudar). Ya pasaba al salir a Home y volver | `updateNotification` guarda título y texto en dos campos; `onStartCommand` usa los últimos (al crearse, los de hoy). Ni estado de la ruta ni `START_NOT_STICKY` cambian |
+  | «Reconectar» en marcha (visto en la 1.ª prueba, BUILD 207) | `startSensorScanning` ponía «Sensores listos - Pulsa iniciar» con la ruta grabando (y `onStartCommand` lo repondría) | ese texto solo sin ruta (`!isRunning`) |
   | Pager y hojas | `rememberPagerState` y `rememberSaveable` sobreviven en la entrada del back stack: se vuelve a la misma ventana | la hoja se cierra antes de navegar (al volver no reaparece) |
   | Doble toque en «Perfil y zonas» | dos Settings apiladas | `launchSingleTop = true` |
   | Hoja de ajustes → Dispositivos | dos hojas modales a la vez | se cierra la de ajustes y se abre `DevicesSheet` (la de siempre, `screen = "Ruta"`) |
