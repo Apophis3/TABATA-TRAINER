@@ -118,6 +118,19 @@ contrato de `SensorManager`. Cambia la lectura de ajustes: hoy solo en `startRid
   `AutoLapTracker` con intervalo. Ajustes nuevos en `ActivityLapSettings`: `footAutoLapKm`, `bikeAutoLapKm`.
 - Tests: `ActivityLapReconfigTest`, `SportTimeTest`, `AutoLapTrackerTest` (intervalos 1 / 2 / 5, apagada, cambio a
   mitad), `RideSportDetectorTest` (`setMode`). Los existentes no cambian.
+- **Hecho en la T-04 (2026-12-06, noche):**
+  - Orden pendiente en un `AtomicReference<RideLiveSettings?>` (no `@Volatile`: `getAndSet(null)` no pierde un cambio
+    que llegue mientras el tic lo lee). El collector compara con `appliedSettings` en vez de `drop(1)`: así no se
+    pierde un cambio hecho entre la lectura de `startRide()` y el arranque del collector.
+  - `ActivityLapReconfig.restarts` compara el criterio **efectivo** (Auto resuelto, Pulso sin zonas = Apagado) y la
+    sensibilidad (solo con vueltas): Auto → Pulso yendo en bici no corta nada.
+  - Las zonas del Perfil se leen al Iniciar y quedan fijas para la ruta (`rideZones`): cambiar la FC máx en marcha se
+    nota en la ruta siguiente.
+  - El paso automático de Auto a Bici sigue como en la 011 RF-9.3 (suelta el tramo a pie sin cerrarlo); solo los
+    cambios de ajuste cierran el tramo (RF-6.1). La T-05 revisará el paso automático.
+  - Deporte guardado: `SportTime` suma en el tic tras `updateSport()`; `stopRide()` hace la foto y la pasa a
+    `saveFinalStats` (como las vueltas: `resetToIdle` no puede cambiarla antes de guardar). Empate → el deporte actual.
+  - Vuelta automática por distancia (RF-5.4) → T-04b.
 
 ## §5 Auto abierto — T-05
 - Port en Python `specs/012-settings/herramientas/auto_back_port.py` (`python -I`) sobre la base copiada del S22 en

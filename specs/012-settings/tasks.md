@@ -52,8 +52,20 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   «Ruta iniciada» (`af915764`), pausa a las 18:39:52 que se mantiene hasta Detener (18:43:36, 2 vueltas guardadas),
   Reconectar en pausa (18:42:04) sin tocar la notificación, sin cierres. (Auto pasó a Bici a los 13 s por 35–39 rpm
   en C1: correcto, 011 RF-1.3.)
-- [ ] T-04 **Cambios en marcha** (plan §4; R6, RF-5.4). `ActivityLapReconfig`, `SportTime`, `AutoLapTracker` con
-  intervalo, servicio. Tests nuevos. Usuario: ruta corta cambiando sensibilidad, criterio, deporte y vuelta
-  automática; el agente lee el Logcat y la base.
+- [ ] T-04 **Cambios en marcha** (plan §4; R6). **Partida en dos (2026-12-06, noche)** para no juntar en una BUILD sin
+  compilar el servicio y la vuelta automática: T-04 = Deporte y Vueltas en marcha; **T-04b** = vuelta automática por
+  distancia (RF-5.4).
+  **Código hecho 2026-12-06 por la noche** (sin compilar; el usuario pidió seguir trabajando mientras iba al otro PC):
+  `ActivityLapReconfig` + `RideLiveSettings` (nuevos), `SportTime` (nuevo), `RideSportDetector.setMode`,
+  `FreeRideService` (`watchLiveSettings` / `stopWatchingLiveSettings` / `applyPendingSettings` /
+  `reconfigureActivityLaps`; deporte guardado = el de más tiempo). Tests nuevos: `ActivityLapReconfigTest` (4),
+  `SportTimeTest` (3), `RideSportDetectorTest` +2 → total esperado **660** (651 de la T-02d + 9).
+  Usuario: tests, instalar sin desinstalar; ruta corta con la hoja del engranaje: cambiar sensibilidad, criterio
+  (p. ej. Velocidad → Cadencia) y Deporte (Auto → Bici → Auto). El agente lee en el Logcat «Vueltas por actividad
+  cambiadas en Ns», «Tramo de actividad cerrado en Ns por cambio de ajustes», «Deporte: pasa a … en Ns (ajuste)» y
+  «Deporte guardado: … (a pie N s, bici N s)», y en la base el `sport` de la sesión.
+- [ ] T-04b **Vuelta automática por distancia** (plan §4; RF-5.4). `AutoLapTracker` con intervalo, ajustes
+  `footAutoLapKm` / `bikeAutoLapKm`, fila en `RideSettingsPanel`, aviso del km (`KmAlertGate`) con el intervalo.
+  Sin empezar.
 - [ ] T-05 **Auto abierto** (plan §5; R7). Port con la ruta del 2026-12-06 → W y P; `RideSportDetector`. Tests.
   Usuario: salida con Auto que mezcle bici y andar.

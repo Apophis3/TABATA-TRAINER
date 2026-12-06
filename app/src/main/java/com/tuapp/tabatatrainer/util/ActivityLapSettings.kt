@@ -14,9 +14,10 @@ import javax.inject.Singleton
 
 /**
  * Ajuste «Vueltas por actividad» (spec 010, RF-6.1). Preferencias propias (`activity_laps`), sin tocar Room, igual
- * que `RawLogSettings`. Solo se mira al Iniciar la ruta: cambiarlo a mitad no la afecta (hasta la T-04 de la 012).
+ * que `RawLogSettings`. Se lee al Iniciar la ruta y, con la ruta en marcha, el servicio escucha sus `StateFlow` y aplica
+ * los cambios en el tic siguiente (spec 012, R6, T-04).
  *
- * Spec 012, RF-5.2 / RF-5.3 (T-02b): un solo criterio ([LapCriterion], Apagado por defecto) y una sola sensibilidad
+ * Spec 012, RF-5.2 / RF-5.3 (T-02b): un solo criterio ([LapCriterion], Auto por defecto desde la T-02d) y una sola sensibilidad
  * (Normal por defecto) para a pie y bici, en las claves `criterion` y `sensitivity`. Si aún no existen, salen de las
  * claves viejas de las specs 010 / 011 (`mode`, `bike_mode`, `bike_sensitivity`), que se quedan sin usar.
  */

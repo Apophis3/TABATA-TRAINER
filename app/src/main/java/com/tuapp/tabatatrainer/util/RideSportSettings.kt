@@ -11,7 +11,8 @@ import javax.inject.Singleton
 
 /**
  * Ajuste «Deporte» de Ruta Libre (spec 011, RF-1.2): Auto por defecto. Preferencias propias (`ride_sport`), sin tocar
- * Room, igual que `ActivityLapSettings`. Solo se mira al Iniciar la ruta: cambiarlo a mitad no la afecta.
+ * Room, igual que `ActivityLapSettings`. Se lee al Iniciar; con la ruta en marcha el servicio escucha [mode] y aplica el
+ * cambio en el tic siguiente (spec 012, RF-6.3, T-04).
  */
 @Singleton
 class RideSportSettings @Inject constructor(@ApplicationContext context: Context) {

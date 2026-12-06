@@ -9,13 +9,35 @@ package com.tuapp.tabatatrainer.util.sport
  *   hay tic, así que no cuenta). Con cadencia de bici > 0 en al menos [MIN_ACTIVE_SEC] de los últimos [WINDOW_SEC]
  *   segundos pasa a Bici (RF-1.3) y ya no vuelve a A pie hasta Detener (RF-1.4).
  *
+ * - Spec 012, RF-6.3 ([setMode]): el ajuste cambia con la ruta en marcha. A pie / Bici → ese deporte desde ya, fijo;
+ *   Auto → sigue con el deporte actual y vuelve a detectar desde cero.
+ *
  * No es seguro entre hilos: el servicio lo usa desde su tic de 1 s.
  */
-class RideSportDetector(val mode: RideSportMode) {
+class RideSportDetector(initialMode: RideSportMode) {
+
+    /** Ajuste «Deporte» en vigor */
+    var mode: RideSportMode = initialMode
+        private set
 
     /** Deporte actual de la ruta */
-    var sport: RideSport = mode.startSport
+    var sport: RideSport = initialMode.startSport
         private set
+
+    /**
+     * Spec 012, RF-6.3: cambio del ajuste en marcha. A pie / Bici fijan el deporte; Auto lo deja como está y empieza
+     * una ventana nueva. No marca [switchedThisSecond] (ese es solo el paso automático de Auto a Bici).
+     * @return true si cambia el deporte de la ruta
+     */
+    fun setMode(newMode: RideSportMode): Boolean {
+        val before = sport
+        mode = newMode
+        switchedThisSecond = false
+        window.clear()
+        activeInWindow = 0
+        if (newMode != RideSportMode.AUTO) sport = newMode.startSport
+        return sport != before
+    }
 
     /** true solo tras el [onSecond] en el que Auto pasa a Bici (para RF-9.3 en la fase B) */
     var switchedThisSecond: Boolean = false

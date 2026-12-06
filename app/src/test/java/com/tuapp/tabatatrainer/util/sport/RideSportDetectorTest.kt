@@ -165,4 +165,36 @@ class RideSportDetectorTest {
         assertNull(RideSport.ofLegacy("TABATA", null, null))
         assertNull(RideSport.ofLegacy("TABATA", "BIKE", 80f))
     }
+
+    // --- Spec 012, RF-6.3: cambio del ajuste con la ruta en marcha (T-04) ---
+
+    @Test
+    fun set_mode_forced_changes_the_sport_now_and_stays_fixed() {
+        val d = RideSportDetector(RideSportMode.AUTO)
+        assertTrue(d.setMode(RideSportMode.BIKE))
+        assertEquals(RideSport.BIKE, d.sport)
+        assertEquals(RideSportMode.BIKE, d.mode)
+        assertFalse(d.switchedThisSecond)   // no es el paso automático de Auto
+
+        assertTrue(d.setMode(RideSportMode.FOOT))
+        d.feed(70f, 70f, 70f, 70f, 70f)     // forzado: la cadencia no lo cambia
+        assertEquals(RideSport.FOOT, d.sport)
+        assertFalse(d.setMode(RideSportMode.FOOT))   // mismo deporte: no cambia
+    }
+
+    @Test
+    fun set_mode_auto_keeps_the_sport_and_detects_again_from_zero() {
+        // Bici forzada → Auto: sigue en Bici (volver a A pie es la T-05)
+        val bike = RideSportDetector(RideSportMode.BIKE)
+        assertFalse(bike.setMode(RideSportMode.AUTO))
+        assertEquals(RideSport.BIKE, bike.sport)
+
+        // A pie en Auto con 2 s de cadencia: A pie forzado y vuelta a Auto empieza la ventana de cero
+        val foot = RideSportDetector(RideSportMode.AUTO)
+        foot.feed(70f, 70f)
+        foot.setMode(RideSportMode.FOOT)
+        assertFalse(foot.setMode(RideSportMode.AUTO))
+        assertEquals(listOf(RideSport.FOOT, RideSport.FOOT, RideSport.BIKE), foot.feed(70f, 70f, 70f))
+        assertTrue(foot.switchedThisSecond)
+    }
 }
