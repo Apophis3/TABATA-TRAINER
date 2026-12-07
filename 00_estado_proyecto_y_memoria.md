@@ -6,6 +6,19 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-07 (11.º hilo) — Pasos del día con la bici · ruta de hoy completada con el Garmin
+- Instalada la **227**, tests **747/747**. Logcat: `HC=OK` (permiso dado) pero **móvil=0**: Samsung Health no pasa sus
+  pasos a Health Connect (lo activa el usuario en Samsung Health → Health Connect → Pasos). Los 2.706 eran solo bici.
+- Script nuevo `specs/020-daily-steps-bike/herramientas/fit_fill_session.py` (usa el lector de la spec 015): solo
+  rellena huecos de pulso (HR1) y cadencia con el .fit, alinea por pulso (±30 s), filas nuevas `GARMIN` y rellenas
+  `GARMIN_FILL`, recalcula medias de la sesión y de las vueltas tocadas, nota en la sesión. Dos pasadas = nada nuevo.
+- **Escrito en la base del S22** (permiso del usuario: «completa la ruta… con los datos de Garmin»), con la app
+  parada. Copia previa en `backup_db_20261207_garmin/` (sin subir a git; deshacer = volver a ponerla).
+  - `af005438` (12:13–13:31): desfase +5 s (0,80 lpm), 1.136 filas rellenas y 2.018 nuevas; FC media 124, máx 182.
+  - `2471e302` (12:07–12:11, primer trozo de la misma salida): desfase 0 (sin pulso en común), 60 rellenas, 79 nuevas.
+  - Vueltas de pedal del día 1.353 → **2.605** (Garmin 2.600); bici **5.211** pasos. Logcat al abrir: `bici=5211`.
+  - Base íntegra (`integrity_check` ok, misma huella md5 en el móvil); WAL y SHM viejos borrados.
+
 ## 2026-12-07 (10.º hilo) — Pasos del día con la bici · T-01 programada (sin compilar)
 - Spec 020 **aprobada** (D1–D6, P1–P7). Meta por defecto 6.000 (se cambia en Ajustes). P3 (vueltas del contador del
   sensor) aplazada a T-02. Nuevos `plan.md` y `tasks.md`.
