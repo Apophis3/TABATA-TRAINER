@@ -11,7 +11,9 @@ object BackupStatusText {
     const val FOLDER = "Carpeta: Documentos/TabataTrainer/Copias (en el PC se ve como «Documents»)"
     const val HOME_WARNING = "La última copia falló · Ver en Ajustes"
     const val UNSUPPORTED = "Copias automáticas: necesitan Android 10 o superior"
-    const val IMPORT_SOON = "Importar copia: próximamente"
+    const val IMPORT_HELP =
+        "Elige un archivo tabata_….db: se añaden las sesiones que no estén en el móvil. No se borra ni se cambia nada."
+    const val IMPORT_BLOCKED = "Detén la ruta para importar"
 
     private val TIME = DateTimeFormatter.ofPattern("HH:mm")
     private val DATE = DateTimeFormatter.ofPattern("dd/MM")
@@ -37,6 +39,21 @@ object BackupStatusText {
         is BackupResult.Done -> "Copia hecha: ${result.fileName} (${sessions(result.sessions)})"
         is BackupResult.Failed -> "No se pudo hacer la copia: ${result.reason}"
         BackupResult.Unsupported -> UNSUPPORTED
+    }
+
+    /** Lo que sale tras «Importar copia…» (D5) */
+    fun importResult(result: ImportResult): String = when (result) {
+        is ImportResult.Done -> {
+            val verb = if (result.newSessions == 1) "Importada" else "Importadas"
+            val devices = when (result.newDevices) {
+                0 -> ""
+                1 -> ", 1 sensor"
+                else -> ", ${result.newDevices} sensores"
+            }
+            "$verb ${sessions(result.newSessions)} (${result.alreadyOnPhone} ya estaban$devices)"
+        }
+        is ImportResult.Refused -> result.check.message ?: "No se pudo importar la copia"
+        is ImportResult.Failed -> "No se pudo importar la copia: ${result.reason}"
     }
 
     private fun sessions(n: Int) = if (n == 1) "1 sesión" else "$n sesiones"

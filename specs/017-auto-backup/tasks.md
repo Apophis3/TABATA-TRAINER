@@ -38,3 +38,11 @@ total del XML). Spec aprobada por el usuario el 2026-12-07. Último total antes 
   aceptado). Sin cierres.
 - [ ] T-04 **Importar copia** (plan §4): selector de archivos, comprobación de versión, migración en la caché y
   unión sin duplicar. Usuario: tests, instalar, importar una copia de la T-02 (0 nuevas) y una antigua.
+  **Cambio de diseño al empezarla (plan §4):** la unión por `ATTACH` de la T-01 apagaría el WAL de la base de Room
+  (Android trata aparte `ATTACH` en `execSQL`). Se sustituye por copia fila a fila en una transacción de Room:
+  `BackupImport` (nuevo, puro) en lugar de `BackupMergeSql` (borrado con su test, −8). Lógica probada con Python
+  sobre bases reales (sin duplicados, hijos completos, `integrity_check` ok).
+  **Código hecho 2026-12-07** (sin compilar): `BackupManager.importFrom` (caché → comprobación de versión →
+  migración con Room si hace falta → copia fila a fila; pide una copia nueva si entra algo), `ImportResult`, textos,
+  botón «Importar copia…» en Ajustes (selector del sistema; en gris con ruta en marcha). Tests: `BackupImportTest`
+  (9), `BackupStatusTextTest` +1 → total esperado **711** (709 − 8 + 9 + 1).

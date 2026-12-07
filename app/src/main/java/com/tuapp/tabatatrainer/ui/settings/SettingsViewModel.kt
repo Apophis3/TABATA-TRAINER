@@ -1,5 +1,6 @@
 package com.tuapp.tabatatrainer.ui.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tuapp.tabatatrainer.data.backup.BackupManager
@@ -21,7 +22,7 @@ import javax.inject.Inject
 /**
  * Pantalla Ajustes (spec 012, R1–R3): perfil y sugerencias de FC máx. Solo preferencias y una lectura de Room; no
  * toca servicios. Los ajustes de Ruta Libre los lleva `RideSettingsPanel` con sus propios ViewModels.
- * Spec 017 (T-03): estado de las copias y «Hacer copia ahora».
+ * Spec 017 (T-03 y T-04): estado de las copias, «Hacer copia ahora» e «Importar copia…».
  */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -75,6 +76,27 @@ class SettingsViewModel @Inject constructor(
                 _backupMessage.value = BackupStatusText.result(backupManager.backupNow("botón de Ajustes"))
             } finally {
                 _backupRunning.value = false
+            }
+        }
+    }
+
+    private val _importRunning = MutableStateFlow(false)
+    val importRunning: StateFlow<Boolean> = _importRunning.asStateFlow()
+
+    private val _importMessage = MutableStateFlow<String?>(null)
+    /** Resultado del último «Importar copia…» en esta pantalla */
+    val importMessage: StateFlow<String?> = _importMessage.asStateFlow()
+
+    /** Spec 017, D5 / RF-4: [uri] = el archivo elegido en el selector del sistema */
+    fun importFrom(uri: Uri) {
+        if (_importRunning.value) return
+        _importRunning.value = true
+        _importMessage.value = null
+        viewModelScope.launch {
+            try {
+                _importMessage.value = BackupStatusText.importResult(backupManager.importFrom(uri))
+            } finally {
+                _importRunning.value = false
             }
         }
     }

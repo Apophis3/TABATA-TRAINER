@@ -12,7 +12,8 @@
   2026-12-07): ver `specs/017-auto-backup/` (`plan.md`, `tasks.md`). **T-01 hecha: 705/705 en verde** (XML
   11:37). **T-02 hecha en código** (copia automática; tests 705/705, XML 11:41): falta instalar y un Tabata
   corto en casa (Logcat «💾 Copia hecha: …»). → Probada en la BUILD 218: funciona. **T-03 hecha en código**
-  (Ajustes → «Copias de seguridad» y aviso en Home; 709 tests esperados).
+  (Ajustes → «Copias de seguridad» y aviso en Home; 709 tests esperados). → Probada (BUILD 220). **T-04 hecha en
+  código** (importar copia; 711 tests esperados).
 
 ---
 

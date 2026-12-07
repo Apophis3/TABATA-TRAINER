@@ -3,13 +3,19 @@ package com.tuapp.tabatatrainer.data.backup
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.tuapp.tabatatrainer.data.local.AppDatabase
+import com.tuapp.tabatatrainer.data.local.DatabaseMigrations
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +41,8 @@ import javax.inject.Singleton
  * - [requestBackup] espera [SETTLE_MS] (que acaben los últimos `insert` de GPS, lecturas y vueltas) y junta las
  *   peticiones seguidas en una sola copia. [backupNow] la hace ya (botón de Ajustes, T-03).
  * - Una copia cada vez ([mutex]). Todo en `Dispatchers.IO`.
+ * - [importFrom] (T-04, `plan.md` §4): junta una copia con la base del móvil, sin duplicar ni borrar. Comparte [mutex]
+ *   con las copias (no se copia a mitad de una importación).
  */
 @Singleton
 class BackupManager @Inject constructor(
@@ -87,6 +95,155 @@ class BackupManager @Inject constructor(
             }
             result
         }
+    }
+
+    /** Spec 017, D5 / RF-4: junta la copia de [uri] con la base del móvil (`plan.md` §4) */
+    suspend fun importFrom(uri: Uri): ImportResult = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val name = displayName(uri)
+            val tmp = File(File(context.cacheDir, CACHE_DIR).apply { mkdirs() }, "importar.db")
+            val result = try {
+                doImport(uri, tmp)
+            } catch (e: Exception) {
+                ImportResult.Failed(e.message ?: e.javaClass.simpleName)
+            } finally {
+                deleteDbFiles(tmp)
+            }
+            when (result) {
+                is ImportResult.Done -> Log.d(TAG, "💾 Importada copia $name: ${result.newSessions} nuevas, " +
+                    "${result.alreadyOnPhone} ya estaban, ${result.newDevices} sensores")
+                is ImportResult.Refused -> Log.d(TAG, "💾 Copia no importada ($name): ${result.check.message}")
+                is ImportResult.Failed -> Log.e(TAG, "💾 Importación fallida ($name): ${result.reason}")
+            }
+            // Que la última copia ya lleve lo importado
+            if (result is ImportResult.Done && result.newSessions > 0) requestBackup("importación")
+            result
+        }
+    }
+
+    private fun doImport(uri: Uri, tmp: File): ImportResult {
+        deleteDbFiles(tmp)
+        val input = context.contentResolver.openInputStream(uri) ?: error("No se pudo abrir el archivo")
+        input.use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        // No abre o no es SQLite → no es una copia de la app
+        val (version, hasSessions) = try {
+            probe(tmp)
+        } catch (e: SQLiteException) {
+            null to false
+        }
+        val appVersion = database.openHelper.readableDatabase.version
+        val migrations = DatabaseMigrations.ALL_MIGRATIONS.map { it.startVersion to it.endVersion }.toSet()
+        when (val check = BackupCompat.check(version, hasSessions, appVersion, migrations)) {
+            BackupCheck.SAME -> Unit
+            BackupCheck.MIGRATE -> migrate(tmp)
+            else -> return ImportResult.Refused(check)
+        }
+        return merge(tmp)
+    }
+
+    /** Versión de Room (`user_version`) y si tiene la tabla de sesiones */
+    private fun probe(file: File): Pair<Int?, Boolean> =
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            val hasSessions = db.rawQuery(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", arrayOf(BackupImport.SESSIONS)
+            ).use { it.moveToFirst() }
+            db.version to hasSessions
+        }
+
+    /** Copia más antigua: se abre en la caché con las migraciones de la app (las mismas que la base del móvil) */
+    private fun migrate(file: File) {
+        val copy = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
+            .addMigrations(*DatabaseMigrations.ALL_MIGRATIONS)
+            .build()
+        try {
+            copy.openHelper.writableDatabase   // abrir = migrar
+        } finally {
+            copy.close()
+        }
+    }
+
+    /**
+     * Lee la copia con su propia conexión y escribe fila a fila en una transacción de Room (todo o nada). Sin
+     * `ATTACH` sobre la base de Room: en Android le apagaría el WAL (`plan.md` §4).
+     */
+    private fun merge(file: File): ImportResult.Done =
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { copy ->
+            val app = database.openHelper.writableDatabase
+            val tables = listOf(BackupImport.SESSIONS, BackupImport.DEVICES) + BackupImport.CHILD_TABLES
+            val copyColumns = tables.associateWith { copy.columnsOf(it) }.filterValues { it.isNotEmpty() }
+            val phoneColumns = tables.associateWith { app.columnsOf(it) }.filterValues { it.isNotEmpty() }
+            val hasDevices = BackupImport.DEVICES in copyColumns && BackupImport.DEVICES in phoneColumns
+            val plan = BackupImport.plan(
+                copySessionIds = copy.strings("SELECT id FROM ${BackupImport.SESSIONS}"),
+                phoneSessionIds = app.strings("SELECT id FROM ${BackupImport.SESSIONS}"),
+                copyDeviceIds = if (hasDevices) copy.strings("SELECT deviceId FROM ${BackupImport.DEVICES}") else emptyList(),
+                phoneDeviceIds = if (hasDevices) app.strings("SELECT deviceId FROM ${BackupImport.DEVICES}") else emptyList(),
+                phoneColumns = phoneColumns,
+                copyColumns = copyColumns
+            )
+            database.runInTransaction(Runnable {
+                val abort = SQLiteDatabase.CONFLICT_ABORT
+                copyRows(copy, app, BackupImport.SESSIONS, plan.columns.getValue(BackupImport.SESSIONS), "id",
+                    plan.newSessionIds, abort)
+                BackupImport.CHILD_TABLES.forEach { table ->
+                    plan.columns[table]?.let { copyRows(copy, app, table, it, "sessionId", plan.newSessionIds, abort) }
+                }
+                plan.columns[BackupImport.DEVICES]?.let {
+                    copyRows(copy, app, BackupImport.DEVICES, it, "deviceId", plan.newDeviceIds,
+                        SQLiteDatabase.CONFLICT_IGNORE)
+                }
+            })
+            ImportResult.Done(plan.newSessionIds.size, plan.alreadyOnPhone, plan.newDeviceIds.size)
+        }
+
+    private fun copyRows(
+        copy: SQLiteDatabase,
+        app: SupportSQLiteDatabase,
+        table: String,
+        columns: List<String>,
+        key: String,
+        ids: List<String>,
+        conflict: Int
+    ) {
+        ids.chunked(BackupImport.CHUNK).forEach { chunk ->
+            copy.rawQuery(BackupImport.select(table, columns, key, chunk.size), chunk.toTypedArray()).use { c ->
+                while (c.moveToNext()) {
+                    val values = ContentValues(columns.size)
+                    columns.forEachIndexed { i, col ->
+                        when (c.getType(i)) {
+                            Cursor.FIELD_TYPE_NULL -> values.putNull(col)
+                            Cursor.FIELD_TYPE_INTEGER -> values.put(col, c.getLong(i))
+                            Cursor.FIELD_TYPE_FLOAT -> values.put(col, c.getDouble(i))
+                            Cursor.FIELD_TYPE_BLOB -> values.put(col, c.getBlob(i))
+                            else -> values.put(col, c.getString(i))
+                        }
+                    }
+                    app.insert(table, conflict, values)
+                }
+            }
+        }
+    }
+
+    private fun SQLiteDatabase.columnsOf(table: String): List<String> =
+        rawQuery("PRAGMA table_info($table)", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(1)) } }
+
+    private fun SupportSQLiteDatabase.columnsOf(table: String): List<String> =
+        query("PRAGMA table_info($table)").use { c -> buildList { while (c.moveToNext()) add(c.getString(1)) } }
+
+    private fun SQLiteDatabase.strings(sql: String): List<String> =
+        rawQuery(sql, null).use { c -> buildList { while (c.moveToNext()) c.getString(0)?.let { add(it) } } }
+
+    private fun SupportSQLiteDatabase.strings(sql: String): List<String> =
+        query(sql).use { c -> buildList { while (c.moveToNext()) c.getString(0)?.let { add(it) } } }
+
+    private fun displayName(uri: Uri): String =
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment ?: "copia"
+
+    private fun deleteDbFiles(file: File) {
+        listOf("", "-journal", "-wal", "-shm").forEach { File(file.path + it).delete() }
     }
 
     private fun doBackup(): BackupResult {

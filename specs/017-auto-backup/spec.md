@@ -30,8 +30,8 @@ agente). Plan en `plan.md`, tareas en `tasks.md`.
   - Al acabar: «Importadas N sesiones (M ya estaban)».
   - Copia de otra versión del esquema: si es **más antigua**, se abre en la caché con las migraciones de Room y luego
     se junta; si es **más nueva** que la app, no se importa («Actualiza la app para importar esta copia»).
-- **D6 Sin Room nuevo:** no cambian entidades ni versión; solo consultas nuevas en los DAO (`INSERT OR IGNORE`) y un
-  `BackupManager` en `data/backup/`.
+- **D6 Sin Room nuevo:** no cambian entidades ni versión; ni DAO nuevos: la importación copia fila a fila en una
+  transacción de Room (`plan.md` §4) desde un `BackupManager` en `data/backup/`.
 
 ## Requisitos (borrador)
 - **RF-1** Tras guardar una sesión, se hace una copia (D2, D3). No retrasa ni bloquea el guardado de la ruta.

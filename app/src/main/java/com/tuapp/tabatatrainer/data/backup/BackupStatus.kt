@@ -29,3 +29,11 @@ sealed interface BackupResult {
     /** Android 9 o menos */
     data object Unsupported : BackupResult
 }
+
+/** Resultado de «Importar copia…» (spec 017, D5 y RF-4; T-04) */
+sealed interface ImportResult {
+    data class Done(val newSessions: Int, val alreadyOnPhone: Int, val newDevices: Int) : ImportResult
+    /** La copia no se puede importar (versión, no es de la app): [BackupCheck.message] */
+    data class Refused(val check: BackupCheck) : ImportResult
+    data class Failed(val reason: String) : ImportResult
+}

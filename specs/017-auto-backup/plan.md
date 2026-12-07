@@ -66,19 +66,34 @@ cambios en Room** (entidades y versión 13 igual; D6).
 - Tests: `BackupStatusTextTest`.
 
 ## §4 Importar copia — T-04
-- `ActivityResultContracts.OpenDocument` (`*/*`) desde Ajustes → la `Uri` va al `BackupManager.import(uri)`.
-- Pasos: copiar a la caché → leer `PRAGMA user_version` y tablas (SQLite de Android, solo lectura) →
-  `BackupCompat.check`:
-  - `MIGRATE`: abrir la copia de la caché con `Room.databaseBuilder(…, archivo de caché)` y las mismas migraciones,
-    hacer una consulta (migra) y cerrarla.
+- **Cambio al empezar la T-04 (2026-12-07):** la unión con `ATTACH DATABASE` de §1 no se usa. En Android,
+  `SQLiteDatabase.execSQL` trata aparte las sentencias `ATTACH`: **apaga el WAL** de esa base para el resto de la vida
+  de la app (`disableWriteAheadLogging`, y ya no deja volver a encenderlo) y falla si hay una transacción abierta. Con
+  la base de Room eso cambia cómo trabaja toda la app. Tampoco vale abrir otra conexión a la base de Room (cambiaría el
+  modo de diario del archivo con Room abierto). **En su lugar, copia fila a fila** dentro de una transacción de Room:
+  - `data/backup/BackupImport.kt` (puro, sustituye a `BackupMergeSql`, que se borra con su test): `plan(...)` con los
+    `id` de sesión y de sensor de la copia y del móvil y las columnas de cada tabla en los dos → `BackupImportPlan`
+    (sesiones nuevas en el orden de la copia, cuántas ya estaban, sensores nuevos, columnas a copiar por tabla: las
+    comunes; las hijas sin `id`). `select(tabla, columnas, clave, n)` → `SELECT … WHERE clave IN (?, …)`. Mismas
+    reglas que §1: nombres validados, sin `workout_sessions` o sin `id` / `sessionId` / `deviceId` no se importa.
+  - Lectura de la copia con `SQLiteDatabase` propio (archivo de la caché); escritura con
+    `database.runInTransaction { openHelper.writableDatabase.insert(...) }` (todo o nada), de 500 en 500 `id`. Room
+    avisa solo al Historial al cerrar la transacción (sus disparadores ven los `insert`).
+- `ActivityResultContracts.OpenDocument` (`*/*`) desde Ajustes → la `Uri` va al `BackupManager.importFrom(uri)`.
+- Pasos: copiar a la caché → abrir con `SQLiteDatabase` (si no abre o no es SQLite: `NOT_OURS`) → `PRAGMA
+  user_version` y tabla `workout_sessions` → `BackupCompat.check` con la versión de la base del móvil y
+  `DatabaseMigrations.ALL_MIGRATIONS`:
+  - `MIGRATE`: abrir la copia de la caché con `Room.databaseBuilder(…, ruta absoluta)` y las mismas migraciones,
+    abrir la base (migra) y cerrarla.
   - `TOO_NEW` / `TOO_OLD` / `NOT_OURS`: mensaje de la spec y fuera.
-- Juntar: en la conexión de escritura de Room, `ATTACH DATABASE <caché> AS backup`, transacción con las sentencias
-  de `BackupMergeSql`, `DETACH`. Después, `invalidationTracker.refreshVersionsAsync()` para que el Historial se
-  actualice. Resultado: «Importadas N sesiones (M ya estaban)» y en el Logcat «💾 Importada copia …: N nuevas, M ya
-  estaban, K sensores».
-- Con sesión en marcha (`live`) el botón sale en gris (spec, casos límite).
-- Prueba del usuario: importar una copia de la T-02 → «Importadas 0 sesiones (N ya estaban)»; importar la copia de
-  `backup_db_20261204_1105` (pasada al móvil) → entran las sesiones que falten.
+- Resultado: «Importadas N sesiones (M ya estaban)» (y «, K sensores» si hay) y en el Logcat «💾 Importada copia
+  <archivo>: N nuevas, M ya estaban, K sensores». Si entra alguna sesión, se pide una copia nueva (`requestBackup`),
+  para que la última copia ya las lleve.
+- Con una ruta en marcha o en pausa (`rideRunning`) el botón sale en gris con «Detén la ruta para importar» (spec,
+  casos límite). Un Tabata en marcha no deja llegar a Ajustes.
+- Prueba del usuario: importar una copia de la T-02 → «Importadas 0 sesiones (33 ya estaban)»; importar
+  `backup_db_20261206_unida_27rutas` (pasada al móvil) → «Importadas 1 sesión (26 ya estaban)» (la `ae471e2f`, de 0 s).
+- Tests: `BackupImportTest` (sustituye a `BackupMergeSqlTest`), textos nuevos en `BackupStatusTextTest`.
 
 ## §5 Riesgos aceptados
 - Si Android mata el proceso en los 5 s de espera, esa sesión se copia con la siguiente (o con «Hacer copia ahora»).

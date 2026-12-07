@@ -1,5 +1,7 @@
 package com.tuapp.tabatatrainer.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -126,7 +129,7 @@ fun SettingsScreen(
                         Text("Dispositivos")
                     }
                 }
-                Section("Copias de seguridad") { BackupSection(viewModel) }
+                Section("Copias de seguridad") { BackupSection(viewModel, rideRunning) }
             }
         }
     }
@@ -141,12 +144,18 @@ fun SettingsScreen(
     }
 }
 
-/** Spec 017, RF-3: última copia, carpeta, «Hacer copia ahora» e «Importar copia…» (llega con la T-04) */
+/** Spec 017, RF-3: última copia, carpeta, «Hacer copia ahora» e «Importar copia…» (D5, T-04) */
 @Composable
-private fun BackupSection(vm: SettingsViewModel) {
+private fun BackupSection(vm: SettingsViewModel, rideRunning: Boolean) {
     val status by vm.backupStatus.collectAsState()
     val running by vm.backupRunning.collectAsState()
     val message by vm.backupMessage.collectAsState()
+    val importing by vm.importRunning.collectAsState()
+    val importMessage by vm.importMessage.collectAsState()
+    // Selector de archivos del sistema: tras reinstalar con otra firma, la app solo puede leer sus copias viejas así
+    val pickCopy = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { vm.importFrom(it) }
+    }
     val now = System.currentTimeMillis()
     Text(
         "Tras cada sesión se guarda una copia de todo el historial en el móvil. No se borra al desinstalar la app.",
@@ -162,18 +171,26 @@ private fun BackupSection(vm: SettingsViewModel) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    OutlinedButton(onClick = { vm.backupNow() }, enabled = status.supported && !running) {
+    OutlinedButton(onClick = { vm.backupNow() }, enabled = status.supported && !running && !importing) {
         Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(if (running) "Copiando…" else "Hacer copia ahora")
     }
     message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-    OutlinedButton(onClick = {}, enabled = false) { Text("Importar copia…") }
     Text(
-        BackupStatusText.IMPORT_SOON,
+        if (rideRunning) BackupStatusText.IMPORT_BLOCKED else BackupStatusText.IMPORT_HELP,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+    OutlinedButton(
+        onClick = { pickCopy.launch(arrayOf("*/*")) },
+        enabled = !rideRunning && !importing && !running
+    ) {
+        Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(if (importing) "Importando…" else "Importar copia…")
+    }
+    importMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
 
 /** Apartado plegable: empieza plegado; tocar la cabecera lo abre o lo cierra. */

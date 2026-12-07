@@ -55,4 +55,18 @@ class BackupStatusTextTest {
         assertEquals("No se pudo hacer la copia: sin espacio", BackupStatusText.result(BackupResult.Failed("sin espacio")))
         assertEquals(BackupStatusText.UNSUPPORTED, BackupStatusText.result(BackupResult.Unsupported))
     }
+
+    @Test
+    fun result_of_import() {
+        assertEquals("Importadas 0 sesiones (33 ya estaban)",
+            BackupStatusText.importResult(ImportResult.Done(0, 33, 0)))
+        assertEquals("Importada 1 sesión (26 ya estaban)",
+            BackupStatusText.importResult(ImportResult.Done(1, 26, 0)))
+        assertEquals("Importadas 5 sesiones (0 ya estaban, 2 sensores)",
+            BackupStatusText.importResult(ImportResult.Done(5, 0, 2)))
+        assertEquals("Actualiza la app para importar esta copia",
+            BackupStatusText.importResult(ImportResult.Refused(BackupCheck.TOO_NEW)))
+        assertEquals("No se pudo importar la copia: sin permiso",
+            BackupStatusText.importResult(ImportResult.Failed("sin permiso")))
+    }
 }
