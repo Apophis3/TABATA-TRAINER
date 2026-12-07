@@ -24,6 +24,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
   automática) y `onSaved`; `SessionTrash` inyectado en los dos servicios; `WorkoutService` toma el id al terminar.
   Descartar: Ruta → vuelve atrás; Tabata → sin resumen. Si el Tabata acaba solo con la hoja abierta, sale el
   resumen. Contratos escritos en plan §3 / §6. `FinishSheetMode` y su test borrados → tests esperados **737**.
+- **Tests T-03: 737/737 en verde** (XML 21:06 hora local, 78 archivos, sin `FinishSheetModeTest`). Falta la prueba
+  en el S22.
 - Versión: `adb devices` no vio el S22 (sin depuración inalámbrica); según el hilo anterior tiene la 224.
   `version.properties` = 224 y `build.gradle.kts` sube BUILD **antes** de compilar → la APK será la **225**.
 
