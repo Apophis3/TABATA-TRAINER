@@ -12,8 +12,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **Port** (`specs/012-settings/herramientas/auto_back_port.py`, 13 rutas con cadencia del 02 al 06/12): **W = 30,
   P = 20** sin pasos falsos a A pie en paradas de bici; 20 / 10 da un cambio falso de 3 s. Detalle en `plan.md` §5.
 - **Código:** `RideSportDetector` vuelve de Bici a A pie (RF-7.2); `FreeRideService.updateSport()` pasa los pasos/min
-  y cierra el tramo de bici como vuelta al volver (RF-7.3). Tests +7 → **680** esperados.
-- Pendiente: tests e instalación del usuario (desde este PC); prueba en una salida con Auto bajándose a andar ≥ 30 s.
+  y cierra el tramo de bici como vuelta al volver (RF-7.3). Tests +7 → **680/680 en verde** (XML 10:47).
+- Pendiente: instalación del usuario (desde este PC); prueba en una salida con Auto bajándose a andar ≥ 30 s.
 
 ## 2026-12-07 (5.º hilo, corto) — Salida en bici pospuesta; T-05 autorizada; relevo
 - El usuario pospone la salida en bici y **autoriza empezar la T-05**. Este hilo solo deja el relevo

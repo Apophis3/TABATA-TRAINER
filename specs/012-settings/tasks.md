@@ -94,7 +94,8 @@ siguiente. Aprobadas spec y plan por el usuario el 2026-12-06. Último total ant
   **Port hecho 2026-12-07** (`herramientas/auto_back_port.py`, 13 rutas): **W = 30, P = 20**, sin pasos falsos a A pie
   en paradas de bici y vuelta a A pie en el rato andando de `ac910cf9` (plan §5).
   **Código hecho 2026-12-07** (sin compilar): `RideSportDetector` (vuelta a A pie), `FreeRideService.updateSport()`
-  (pasos/min y cierre del tramo de bici). Tests: `RideSportDetectorTest` +7 → total esperado **680**.
+  (pasos/min y cierre del tramo de bici). Tests: `RideSportDetectorTest` +7 → **680/680 en verde** (XML 2026-12-07
+  10:47).
   Usuario: tests, instalar desde este PC sin desinstalar; en una salida con Deporte Auto, bajarse y andar ≥ 30 s. El
   agente lee en el Logcat «🚶 Deporte: pasa a A pie en Ns (pasos sin pedalear, RF-7.2)» y «Tramo de actividad cerrado
   en Ns por paso a A pie»; y que en paradas de semáforo no salga.

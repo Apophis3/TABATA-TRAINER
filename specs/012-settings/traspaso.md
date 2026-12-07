@@ -1,7 +1,7 @@
 # ⚠️ LEER PRIMERO — 2026-12-07 (6.º hilo): T-05 HECHA EN CÓDIGO, FALTAN TESTS E INSTALAR
 
 - Port hecho: **W = 30, P = 20** (plan §5). Código en `RideSportDetector` y `FreeRideService.updateSport()`.
-  Tests `RideSportDetectorTest` +7 → **680 esperados**. Sin compilar.
+  Tests `RideSportDetectorTest` +7 → **680/680 en verde** (XML 2026-12-07 10:47).
 - Base del S22 copiada en `backup_db_20261207/` (en este PC las `backup_db_*` anteriores **no** están vacías).
 - Siguiente: el usuario pasa `./gradlew test` (el agente lee el total del XML) e instala **desde este PC** (clave
   `5d2f6c10`, comprobada el 2026-12-07) sin desinstalar. Prueba: salida con Deporte Auto, bajarse y andar ≥ 30 s →
