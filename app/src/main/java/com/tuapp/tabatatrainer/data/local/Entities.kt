@@ -260,3 +260,17 @@ data class DeviceProfileEntity(
     val connectionCount: Int = 0,
     val isFavorite: Boolean = false
 )
+
+// ============================================================================
+// ENTIDAD: Pasos del móvil por minuto (spec 021, plan §2)
+// ============================================================================
+
+/**
+ * Pasos del podómetro propio en un minuto. Solo se guardan los minutos con pasos. Sin enlace a sesiones: es el
+ * conteo de todo el día. La copia de seguridad la incluye (copia la base entera); importar una copia no la trae.
+ */
+@Entity(tableName = "step_minutes")
+data class StepMinuteEntity(
+    @PrimaryKey val minuteStartMs: Long,  // inicio del minuto (ms)
+    val steps: Long
+)

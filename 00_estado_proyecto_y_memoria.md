@@ -12,6 +12,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **T-01 «Cálculos»** escrita: `StepMinuteAccumulator` (contador → pasos por minuto), `DailyActivitySummary`
   (caminando sin los minutos de pedaleo, tiempo de actividad, distancia, kcal de actividad y totales, barras por hora,
   datos que faltan), `Sex`, `DailySteps.revolutionsByMinute`. 22 tests nuevos. Tests del usuario **769/769** → T-01 completada.
+- **T-02 «Tabla de pasos por minuto»** escrita: tabla `step_minutes`, `StepMinuteDao`, migración 14 → 15. SQL probado
+  en Python sobre una copia de la base del S22 (sin cambios en ningún dato). Copia previa en
+  `backup_db_20261207_pasos/` (22:25). Test nuevo `StepMinuteMigrationTest`. **Falta: tests e instalar.**
 
 ## 2026-12-07 (11.º hilo) — Pasos del día con la bici · ruta de hoy completada con el Garmin
 - Instalada la **228**, tests **747/747**. Logcat: `HC=OK` (permiso dado) pero **móvil=0**: Samsung Health no pasa sus

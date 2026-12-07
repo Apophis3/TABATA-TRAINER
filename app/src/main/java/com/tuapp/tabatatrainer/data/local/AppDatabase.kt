@@ -12,9 +12,10 @@ import androidx.room.RoomDatabase
         GpsPointEntity::class,
         PoiEntity::class,           // ← NUEVO: Puntos de Interés
         LapEntity::class,           // ← NUEVO: Vueltas/Laps
-        DeviceProfileEntity::class  // ← NUEVO: Perfiles de dispositivos
+        DeviceProfileEntity::class, // ← NUEVO: Perfiles de dispositivos
+        StepMinuteEntity::class     // Pasos del podómetro propio por minuto (spec 021)
     ],
-    version = 14,                    // 14: papelera y tramos (spec 019) · 13: workout_sessions.sport (spec 011) · 12:sensor_readings.stepCadence y lap_records.label (spec 010) · 11: workout_sessions.strideBySpeed (spec 009) · 10: lap_records con type/typeNumber/steps/cadenceSource (9: pasos y zancada)
+    version = 15,                    // 15: step_minutes (spec 021) · 14: papelera y tramos (spec 019) · 13: workout_sessions.sport (spec 011) · 12:sensor_readings.stepCadence y lap_records.label (spec 010) · 11: workout_sessions.strideBySpeed (spec 009) · 10: lap_records con type/typeNumber/steps/cadenceSource (9: pasos y zancada)
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -23,6 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun sensorReadingDao(): SensorReadingDao
     abstract fun gpsDao(): GpsDao
     abstract fun deviceProfileDao(): DeviceProfileDao
+    abstract fun stepMinuteDao(): StepMinuteDao
 
     companion object {
         @Volatile

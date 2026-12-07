@@ -261,6 +261,25 @@ object DatabaseMigrations {
     }
 
     /**
+     * Sentencias de la migración 14 → 15 (spec 021, plan §2): tabla de pasos del podómetro propio por minuto. Igual
+     * que la crea Room para `StepMinuteEntity`. No toca ninguna tabla que ya hubiera. Probada con
+     * `specs/021-own-pedometer/herramientas/migration_sql_test.py` sobre una copia de la base del S22.
+     */
+    val MIGRATION_14_15_STATEMENTS = listOf(
+        "CREATE TABLE IF NOT EXISTS `step_minutes` (`minuteStartMs` INTEGER NOT NULL, `steps` INTEGER NOT NULL, " +
+            "PRIMARY KEY(`minuteStartMs`))"
+    )
+
+    /**
+     * Migración de versión 14 a 15: podómetro propio (pasos por minuto)
+     */
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            MIGRATION_14_15_STATEMENTS.forEach { database.execSQL(it) }
+        }
+    }
+
+    /**
      * Lista de todas las migraciones disponibles
      */
     val ALL_MIGRATIONS = arrayOf(
@@ -272,6 +291,7 @@ object DatabaseMigrations {
         MIGRATION_10_11,
         MIGRATION_11_12,
         MIGRATION_12_13,
-        MIGRATION_13_14
+        MIGRATION_13_14,
+        MIGRATION_14_15
     )
 }

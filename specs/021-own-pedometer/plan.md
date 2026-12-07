@@ -37,7 +37,9 @@ Estado: **APROBADO (2026-12-07)**, va con `spec.md`. Rutas relativas a `app/src/
 ## §2 Base (T-02) — migración 14 → 15
 - Tabla `step_minutes` (`minuteStartMs` INTEGER PK, `steps` INTEGER NOT NULL). Solo se escriben minutos con pasos;
   si llega otro lote del mismo minuto se suma (`INSERT … ON CONFLICT DO UPDATE SET steps = steps + excluded.steps`).
-- `StepMinuteDao`: `addSteps`, `getBetween(from, to)`. Migración `MIGRATION_14_15` (CREATE TABLE).
+- `StepMinuteDao`: `addSteps` (sin UPSERT, que no tienen Android 8–10: `INSERT OR IGNORE` del minuto a 0 y luego
+  `UPDATE steps = steps + …`, en una transacción), `getBetween(from, to)`. La copia de seguridad la incluye (copia la
+  base entera); importar una copia no trae los pasos (solo junta sesiones). Migración `MIGRATION_14_15` (CREATE TABLE).
 - SQL de la migración probado antes en Python sobre una copia de la base del S22. **Copia de la base antes** de
   instalar. Coordinación: la «Cadencia media sin ceros» (011, T-12) también pedía 14 → 15; la que vaya segunda pasa
   a 15 → 16.
