@@ -12,6 +12,7 @@ import android.os.VibratorManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.tuapp.tabatatrainer.MainActivity
+import com.tuapp.tabatatrainer.data.backup.BackupManager
 import com.tuapp.tabatatrainer.data.local.*
 import com.tuapp.tabatatrainer.rawlog.RawSessionCore
 import com.tuapp.tabatatrainer.rawlog.RawSessionLogger
@@ -43,6 +44,7 @@ class WorkoutService : Service() {
     @Inject lateinit var gpsDao: GpsDao                      // ← GPS DAO INYECTADO
     @Inject lateinit var soundPlayer: SoundPlayer
     @Inject lateinit var rawLogger: RawSessionLogger
+    @Inject lateinit var backupManager: BackupManager   // spec 017: copia tras guardar la sesión
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val binder = LocalBinder()
@@ -1137,6 +1139,7 @@ class WorkoutService : Service() {
                     )
                 )
             }
+            backupManager.requestBackup("Tabata")   // spec 017, RF-1: tras guardar (no bloquea)
         }
     }
 

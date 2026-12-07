@@ -12,6 +12,7 @@ import android.os.VibratorManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.tuapp.tabatatrainer.MainActivity
+import com.tuapp.tabatatrainer.data.backup.BackupManager
 import com.tuapp.tabatatrainer.data.local.*
 import com.tuapp.tabatatrainer.rawlog.RawSessionCore
 import com.tuapp.tabatatrainer.rawlog.RawSessionLogger
@@ -225,6 +226,7 @@ class FreeRideService : Service() {
     @Inject lateinit var activityLapSettings: ActivityLapSettings
     @Inject lateinit var profileSettings: ProfileSettings   // spec 013: zonas del Perfil para las vueltas por Pulso
     @Inject lateinit var rideSportSettings: RideSportSettings
+    @Inject lateinit var backupManager: BackupManager   // spec 017: copia tras guardar la sesión
 
     // Spec 011, R1 (`plan.md` §4): deporte de la ruta. null fuera de ruta. Lo crea startRide (hilo principal) antes de
     // arrancar el tic y lo usa solo el tic de 1 s; resetToIdle lo suelta.
@@ -1656,6 +1658,7 @@ class FreeRideService : Service() {
             }
 
             saveLaps(sessionId, lapsToSave)
+            backupManager.requestBackup("Ruta Libre")   // spec 017, RF-1: tras guardar (no bloquea)
         }
     }
 

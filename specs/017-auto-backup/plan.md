@@ -49,6 +49,10 @@ cambios en Room** (entidades y versión 13 igual; D6).
   | Proceso muerto a mitad | archivo a medias en Documentos | `IS_PENDING = 1` hasta terminar; si falla, se borra la entrada |
 - Sin tests nuevos con Android (la lógica está en §1). Prueba del usuario: un Tabata corto en casa → archivo en
   `Documentos/TabataTrainer/Copias` visible desde el PC y la línea del Logcat.
+- **Hecho (2026-12-07):** `BackupManager` + `BackupStatus` / `BackupResult` (`data/backup/`). Peticiones por un
+  `Channel` CONFLATED: espera 5 s y junta las que lleguen. Tipo MIME `application/octet-stream` (MediaStore no cambia
+  la extensión `.db`). Tag del Logcat `BackupManager`. En los servicios, solo `@Inject backupManager` y
+  `requestBackup("Ruta Libre" / "Tabata")` al final de `saveFinalStats` (tras `saveLaps` en Ruta Libre).
 
 ## §3 Ajustes «Copias de seguridad» y aviso en Home — T-03
 - `SettingsScreen`: apartado plegable nuevo **«Copias de seguridad»** tras «Dispositivos» (RF-3.1 de la 012 pasa a

@@ -15,6 +15,8 @@ total del XML). Spec aprobada por el usuario el 2026-12-07. Último total antes 
   Documentos/TabataTrainer/Copias, limpieza, estado), llamada al final del guardado en `FreeRideService` y
   `WorkoutService`. Usuario: tests, instalar sin desinstalar, un Tabata corto en casa; ver el archivo desde el PC.
   El agente lee «💾 Copia hecha: …» en el Logcat.
+  **Código hecho 2026-12-07** (sin compilar): `BackupManager`, `BackupStatus`; llamada en `FreeRideService` y
+  `WorkoutService`. Sin tests nuevos (la lógica pura es de la T-01): total esperado **705**.
 - [ ] T-03 **Ajustes y aviso** (plan §3): apartado «Copias de seguridad» con «Hacer copia ahora»; aviso en Home si la
   última falló. Test: `BackupStatusTextTest`. Usuario: tests, instalar, pulsar «Hacer copia ahora» (captura).
 - [ ] T-04 **Importar copia** (plan §4): selector de archivos, comprobación de versión, migración en la caché y
