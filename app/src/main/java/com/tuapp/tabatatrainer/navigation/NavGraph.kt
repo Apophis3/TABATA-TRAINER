@@ -12,6 +12,7 @@ import com.tuapp.tabatatrainer.ui.workout.WorkoutScreen
 import com.tuapp.tabatatrainer.ui.freeride.FreeRideScreen
 import com.tuapp.tabatatrainer.ui.session.SessionDetailScreen
 import com.tuapp.tabatatrainer.ui.history.HistoryScreen
+import com.tuapp.tabatatrainer.ui.history.TrashScreen
 import com.tuapp.tabatatrainer.ui.settings.SettingsScreen
 
 sealed class Screen(val route: String) {
@@ -32,6 +33,9 @@ sealed class Screen(val route: String) {
     
     // Historial
     object History : Screen("history")
+
+    // Papelera (spec 019, RF-4): se abre desde el Historial; atrás vuelve al Historial
+    object Trash : Screen("trash")
     
     // Detalle de sesión
     object SessionDetail : Screen("session/{sessionId}") {
@@ -137,8 +141,18 @@ fun NavGraph() {
                 onBack = { navController.popBackStack() },
                 onSessionClick = { sessionId ->
                     navController.navigate(Screen.SessionDetail.createRoute(sessionId))
+                },
+                onOpenTrash = {
+                    navController.navigate(Screen.Trash.route) { launchSingleTop = true }
                 }
             )
+        }
+
+        // ============================================================
+        // PAPELERA (spec 019)
+        // ============================================================
+        composable(Screen.Trash.route) {
+            TrashScreen(onBack = { navController.popBackStack() })
         }
         
         // ============================================================

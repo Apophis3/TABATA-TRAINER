@@ -2,17 +2,12 @@ package com.tuapp.tabatatrainer.ui.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.tuapp.tabatatrainer.data.local.GpsDao
-import com.tuapp.tabatatrainer.data.local.SensorReadingDao
 import com.tuapp.tabatatrainer.data.local.SessionDao
-import com.tuapp.tabatatrainer.util.laps.SessionDeletion
+import com.tuapp.tabatatrainer.data.local.SessionTrash
 import com.tuapp.tabatatrainer.data.local.WorkoutSessionEntity
-import com.tuapp.tabatatrainer.rawlog.RawLogExporter
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class HistoryStats(
@@ -24,9 +19,7 @@ data class HistoryStats(
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
     private val sessionDao: SessionDao,
-    private val gpsDao: GpsDao,
-    private val sensorReadingDao: SensorReadingDao,
-    private val rawLogExporter: RawLogExporter
+    private val sessionTrash: SessionTrash
 ) : ViewModel() {
 
     val sessions: StateFlow<List<WorkoutSessionEntity>> = sessionDao
@@ -58,15 +51,10 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
+    /** Spec 019, P5: borrar = a la papelera */
     fun deleteSession(session: WorkoutSessionEntity) {
         viewModelScope.launch {
-            SessionDeletion.deleteWithChildren(
-                deleteLaps = { gpsDao.deleteLapsForSession(session.id) },
-                deleteGpsPoints = { gpsDao.deletePointsForSession(session.id) },
-                deleteSensorReadings = { sensorReadingDao.deleteReadingsForSession(session.id) },
-                deleteRawLog = { withContext(Dispatchers.IO) { rawLogExporter.delete(session.id) } },
-                deleteSession = { sessionDao.deleteSession(session) }
-            )
+            sessionTrash.moveToTrash(session.id)
             loadStats()
         }
     }

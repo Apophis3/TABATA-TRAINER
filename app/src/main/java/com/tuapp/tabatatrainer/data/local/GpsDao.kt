@@ -18,7 +18,10 @@ data class GpsPointEntity(
     val speed: Float?,
     val accuracy: Float?,
     val phase: String,
-    val round: Int
+    val round: Int,
+    // Spec 019, plan §2 (v14): tramo de la salida (0 = el primero; «Seguir esta salida» añade 1, 2…). En el mapa y el
+    // GPX no se unen puntos de tramos distintos
+    val segment: Int = 0
 )
 
 // ============================================================================

@@ -43,7 +43,7 @@ import com.tuapp.tabatatrainer.util.laps.GaitSeriesBuilder
 import com.tuapp.tabatatrainer.util.laps.GaitSummary
 import com.tuapp.tabatatrainer.util.laps.HeartRateCardPolicy
 import com.tuapp.tabatatrainer.util.laps.ManualLapSummary
-import com.tuapp.tabatatrainer.util.laps.SessionDeletion
+import com.tuapp.tabatatrainer.util.finish.TrashPolicy
 import com.tuapp.tabatatrainer.util.laps.SessionLapSummaryModel
 import com.tuapp.tabatatrainer.util.laps.StrideBin
 import com.tuapp.tabatatrainer.util.laps.StrideSpeedBins
@@ -68,6 +68,7 @@ class SessionDetailViewModel @Inject constructor(
     private val sensorReadingDao: SensorReadingDao,
     private val gpsDao: GpsDao,
     private val rawLogExporter: RawLogExporter,
+    private val sessionTrash: SessionTrash,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
@@ -176,16 +177,11 @@ class SessionDetailViewModel @Inject constructor(
         return withContext(Dispatchers.IO) { rawLogExporter.exportZip(id, appContext.cacheDir) }
     }
 
+    /** Spec 019, P5: borrar = a la papelera (se recupera durante 30 días desde Historial › Papelera) */
     fun deleteSession(onDeleted: () -> Unit) {
         viewModelScope.launch {
             _session.value?.let { session ->
-                SessionDeletion.deleteWithChildren(
-                    deleteLaps = { gpsDao.deleteLapsForSession(session.id) },
-                    deleteGpsPoints = { gpsDao.deletePointsForSession(session.id) },
-                    deleteSensorReadings = { sensorReadingDao.deleteReadingsForSession(session.id) },
-                    deleteRawLog = { withContext(Dispatchers.IO) { rawLogExporter.delete(session.id) } },
-                    deleteSession = { sessionDao.deleteSession(session) }
-                )
+                sessionTrash.moveToTrash(session.id)
                 onDeleted()
             }
         }
@@ -454,8 +450,8 @@ fun SessionDetailScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("¿Eliminar sesión?") },
-            text = { Text("Esta acción no se puede deshacer. Se eliminarán todos los datos incluyendo GPS.") },
+            title = { Text("¿Mover a la papelera?") },
+            text = { Text("Podrás recuperarla durante ${TrashPolicy.KEEP_DAYS} días desde Historial › Papelera.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -463,7 +459,7 @@ fun SessionDetailScreen(
                         showDeleteDialog = false
                     }
                 ) {
-                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                    Text("A la papelera", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {

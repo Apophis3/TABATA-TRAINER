@@ -27,6 +27,7 @@ import java.util.*
 fun HistoryScreen(
     onBack: () -> Unit,
     onSessionClick: (String) -> Unit,
+    onOpenTrash: () -> Unit,
     viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val sessions by viewModel.sessions.collectAsState()
@@ -38,6 +39,12 @@ fun HistoryScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
+                    }
+                },
+                actions = {
+                    // Spec 019, RF-4: Papelera
+                    IconButton(onClick = onOpenTrash) {
+                        Icon(Icons.Default.DeleteOutline, "Papelera")
                     }
                 }
             )

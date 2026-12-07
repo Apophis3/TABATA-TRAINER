@@ -156,7 +156,12 @@ data class WorkoutSessionEntity(
     var activityType: String = "TABATA",
     // Spec 011, RF-2.1: deporte de la ruta, "FOOT" | "BIKE" (RideSport.name). null en Tabata y en rutas antiguas:
     // para esas, RideSport.ofLegacy (RF-2.2)
-    var sport: String? = null
+    var sport: String? = null,
+    // Spec 019, plan §2 (v14): fecha en que se mandó a la papelera; null = no está en la papelera
+    var deletedAt: Long? = null,
+    // Spec 019, plan §2 y §5 (v14): id de la salida que continúa este tramo de «Seguir esta salida» mientras no se
+    // ha unido a ella; null = sesión normal. Visible solo si deletedAt y continuesSessionId son null (SessionDao)
+    var continuesSessionId: String? = null
 )
 
 @Entity(tableName = "sensor_readings")

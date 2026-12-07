@@ -240,6 +240,27 @@ object DatabaseMigrations {
     }
 
     /**
+     * Sentencias de la migración 13 → 14 (spec 019, plan §2): papelera (`deletedAt`), tramo de cada punto GPS
+     * (`segment`) y enlace del tramo nuevo de «Seguir esta salida» con su salida (`continuesSessionId`). Las sesiones
+     * y los puntos existentes quedan con null / 0: visibles y en el primer tramo. Probadas con
+     * `specs/019-stop-confirmation/herramientas/migration_sql_test.py` sobre una copia de la base del S22.
+     */
+    val MIGRATION_13_14_STATEMENTS = listOf(
+        "ALTER TABLE workout_sessions ADD COLUMN deletedAt INTEGER",
+        "ALTER TABLE gps_points ADD COLUMN segment INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE workout_sessions ADD COLUMN continuesSessionId TEXT"
+    )
+
+    /**
+     * Migración de versión 13 a 14: papelera y tramos (Terminar con confirmación)
+     */
+    val MIGRATION_13_14 = object : Migration(13, 14) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            MIGRATION_13_14_STATEMENTS.forEach { database.execSQL(it) }
+        }
+    }
+
+    /**
      * Lista de todas las migraciones disponibles
      */
     val ALL_MIGRATIONS = arrayOf(
@@ -250,6 +271,7 @@ object DatabaseMigrations {
         MIGRATION_9_10,
         MIGRATION_10_11,
         MIGRATION_11_12,
-        MIGRATION_12_13
+        MIGRATION_12_13,
+        MIGRATION_13_14
     )
 }

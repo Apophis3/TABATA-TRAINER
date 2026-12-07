@@ -25,7 +25,17 @@ va la última por ser la más delicada.
   S22 (versión 13; 35 sesiones, 14 813 puntos GPS, 16 463 lecturas, 190 vueltas): 13 → 14 sin cambiar ningún dato
   (recuento y huella por tabla), columnas con su tipo y valor por defecto, `integrity_check` ok, las 8 consultas con el
   filtro doble dan lo mismo que antes, papelera / recuperar y tramo oculto como en el plan. Al escribir el código,
-  repetir pasándole `DatabaseMigrations.kt` (lee `MIGRATION_13_14_STATEMENTS`). Falta: el código.
+  repetir pasándole `DatabaseMigrations.kt` (lee `MIGRATION_13_14_STATEMENTS`).
+  **Código hecho 2026-12-07** (sin compilar): migración 13 → 14 (`DatabaseMigrations`, `AppDatabase` v14, campos en
+  `WorkoutSessionEntity` y `GpsPointEntity`); `SessionDao` con `VISIBLE_SESSION` en las 8 consultas y `getTrash`,
+  `moveToTrash`, `restore`, `getExpiredTrash`; `data/local/SessionTrash.kt` (único sitio para papelera, recuperar,
+  borrar de verdad y purga); Historial y Detalle → papelera (diálogo «¿Mover a la papelera?»); purga en
+  `TabataApp.onCreate` (fondo); `ui/history/TrashScreen.kt` (Recuperar / Borrar ya con confirmación, «Se borra en N
+  días»); ruta `trash` en `NavGraph` desde el icono del Historial. Copia automática: sin cambios (la importación ya
+  migra con `ALL_MIGRATIONS`). Prueba Python repetida con las sentencias del código: todo OK.
+  Tests: `TrashMigrationTest` (6) → esperado **742**.
+  Usuario: **copiar la base del S22 antes de instalar**, tests, instalar sin desinstalar, borrar una ruta de prueba y
+  recuperarla.
 - [ ] T-03 **Botón de mantener y hoja de fin** (plan §3) en Ruta libre y Tabata (los 6 botones).
   Usuario: en casa, un toque (no termina), mantener 2 s (sale la hoja), Seguir grabando, Guardar; una ruta de
   < 1 min → «¿Descartar?»; girar el móvil con la hoja abierta.

@@ -22,7 +22,14 @@ memoria privada de Claude. **Lo más reciente arriba.**
   lectura (fichero del 07/12 13:31, versión 13, 35 sesiones) al scratchpad, y la prueba sobre otra copia. Script
   `specs/019-stop-confirmation/herramientas/migration_sql_test.py`: **todo OK** (ningún dato cambiado, columnas
   correctas, las 8 consultas iguales con el filtro, papelera y tramo oculto bien). Un primer fallo era del script
-  (`SELECT *` trae las columnas nuevas), no de la migración. Siguiente: el código de T-02, con permiso del usuario.
+  (`SELECT *` trae las columnas nuevas), no de la migración.
+- **T-02 código hecho, sin compilar** (permiso del usuario, «Claro, sigue»): migración 13 → 14, filtro de visibles en
+  las 8 consultas, `SessionTrash` (papelera / recuperar / borrar de verdad / purga a 30 días al abrir la app),
+  Historial y Detalle mandan a la papelera, pantalla Papelera desde el icono del Historial (ruta nueva `trash` en
+  `NavGraph`: solo se apila sobre el Historial y atrás vuelve a él). +6 tests → esperado **742**. Pendiente del
+  usuario: copiar la base del S22, tests, instalar sin desinstalar, borrar y recuperar una ruta de prueba.
+- Visto de paso (sin tocar, fuera de la tarea): el borrado de verdad (`SessionDeletion`) no borra los puntos de
+  interés (`poi_points`) de la sesión; quedan sueltos. Ya pasaba antes.
 - Aviso: `adb devices` dice «server version (40) doesn't match client (41)» (hay otro adb más viejo en el PC); los
   comandos `adb shell` funcionan igual.
 - **Claude Code:** `CLAUDE_CODE_AUTO_COMPACT_WINDOW` = 260000 activo en este hilo (y `autoCompactWindow` 260000).
