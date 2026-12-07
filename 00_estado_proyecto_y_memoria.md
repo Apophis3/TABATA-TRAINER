@@ -51,7 +51,10 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **Spec 019 nueva (BORRADOR):** Terminar con pulsación de 2 s, hoja Guardar / Seguir grabando / Descartar,
   «¿Descartar?» si < 1 min o < 100 m, papelera de 30 días, «Seguir esta salida» durante 6 h. Notificación solo con
   Pausa y Seguir. **Aprobada** con las propuestas P1–P7: sigue grabando con la hoja abierta, borrar desde el
-  historial también va a la papelera, «Seguir esta salida» solo en Ruta libre. Falta plan.md y tasks.md.
+  historial también va a la papelera, «Seguir esta salida» solo en Ruta libre. **Plan y tareas escritos** (5 tareas:
+  núcleo, papelera, botón y hoja, notificación, seguir salida). Diseño de «Seguir»: el tramo nuevo se graba aparte y
+  se une a la salida original al Guardar, en una transacción. Sin código.
+- Preferencia del usuario: nombrar las specs y tareas por su tema, no solo por el número.
 - **Claude Code:** compactación subida (`CLAUDE_CODE_AUTO_COMPACT_WINDOW` 190000 → 260000, para compactar entre
   200k y 250k) y hook `Stop` que avisa una vez al pasar de 200.000 tokens. Efecto desde el siguiente hilo.
 - Mejoras propuestas sin elegir: preferir ANT+ con aviso si se apaga el BT, aviso si un sensor pasa 10–15 s sin

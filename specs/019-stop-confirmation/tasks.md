@@ -1,0 +1,26 @@
+# Tasks 019 — Terminar con confirmación, papelera y «Seguir esta salida»
+
+Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja en `main`. Una tarea cada vez
+(Clave 4), con permiso del usuario para empezar cada una; termina con los tests del usuario en verde (el agente lee el
+total del XML). Spec aprobada por el usuario el 2026-12-07. Último total conocido (bitácora): **705**; el agente lo
+relee del XML antes de empezar.
+
+**Orden:** la papelera (T-02) va antes que la hoja (T-03) porque Descartar la necesita. «Seguir esta salida» (T-05)
+va la última por ser la más delicada.
+
+- [ ] T-01 **Núcleo puro** (plan §1): `HoldToFinish`, `FinishSheetMode`, `TrashPolicy`, `ContinuationMerge`,
+  `ContinuationMergeSql`, con sus tests. Usuario: solo los tests.
+- [ ] T-02 **Papelera en la base** (plan §2): migración (`deletedAt`, `segment`), filtro en las 8 consultas, mover a
+  la papelera desde Historial y Detalle, purga a los 30 días, pantalla Papelera (Recuperar / Borrar ya), copia
+  automática compatible. Antes: SQL de la migración probado con Python sobre una copia de la base.
+  Usuario: **copiar la base del S22 antes de instalar**, tests, instalar sin desinstalar, borrar una ruta de prueba y
+  recuperarla.
+- [ ] T-03 **Botón de mantener y hoja de fin** (plan §3) en Ruta libre y Tabata (los 6 botones).
+  Usuario: en casa, un toque (no termina), mantener 2 s (sale la hoja), Seguir grabando, Guardar; una ruta de
+  < 1 min → «¿Descartar?»; girar el móvil con la hoja abierta.
+- [ ] T-04 **Notificación con Pausa y Seguir** (plan §4) en los dos servicios.
+  Usuario: con la pantalla apagada, pausar y seguir desde la notificación; ver que no hay botón de parar.
+- [ ] T-05 **«Seguir esta salida»** (plan §5 y §6): unión en transacción, totales sumados en pantalla, mapa y GPX por
+  tramos, botón en Detalle e Inicio durante 6 h, cambio en `NavGraph`. Antes: unión probada con Python sobre una
+  copia de la base (las dos rutas del 07/12). Usuario: ruta corta, Guardar, «Seguir esta salida», otra vuelta corta,
+  Guardar; ver una sola salida con la suma y el mapa en dos trozos.
