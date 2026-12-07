@@ -72,6 +72,19 @@ del S22 antes de instalar**.
   «¿Descartar?» ni cambia el orden. Estado abierto/cerrado en `rememberSaveable` (giro de pantalla). Atrás = Seguir
   grabando.
 - Borrar `util/finish/FinishSheetMode.kt` y `FinishSheetModeTest.kt` (−5 tests).
+- **Contratos de los servicios (añadido al programar T-03, 9.º hilo):**
+  - `FreeRideService.stopRide(discard: Boolean = false, onSaved)`. `WorkoutService.stopWorkout(discard: Boolean =
+    false, onSaved: (() -> Unit)? = null)` (gana el aviso de «ya guardada», en el hilo principal, como la ruta).
+  - Los dos servicios reciben `SessionTrash` (inyectado). Con `discard`, tras guardar todo (vueltas incluidas) y
+    **antes** de pedir la copia automática, `moveToTrash(id)`: la copia ya la lleva en la papelera.
+  - `WorkoutService` toma el id de la sesión **al terminar** y se lo pasa al guardado (antes lo leía de
+    `currentSessionId` dentro de la corrutina, y `resetToIdle` lo pone a null).
+- **Pantallas:** Ruta libre: Guardar → Detalle (como hoy); Descartar → vuelve atrás (`onFinish`) cuando ya está
+  guardada. Tabata: Guardar → el resumen de siempre; Descartar → sin resumen, `resetToIdle` y atrás tras guardar.
+  Si el Tabata acaba solo con la hoja abierta, la hoja se cierra y sale el resumen. El botón sin uso
+  `ControlButtonsBar` (`SharedComponents`) también pasa a mantener, para que no quede ningún camino de un toque.
+- Si se mantienen los 2 s y luego el dedo se desliza fuera del botón, al soltar se abre la hoja igual (el tiempo ya
+  contó). Si se desliza antes de los 2 s, no pasa nada (ni aviso: era un deslizamiento de ventana).
 - La grabación sigue con la hoja abierta (P2). Guardar → `stopRide`/`stopWorkout` (hora de fin = ese toque).
   Descartar → se guarda igual y se mueve a la papelera (se puede recuperar entera).
 - Logcat: «🛑 Hoja de fin», «🛑 Guardar», «🗑️ Descartada → papelera».
@@ -139,7 +152,8 @@ del S22 antes de instalar**.
 - **`FreeRideService`:** `startRide` gana un parámetro opcional con los totales de la salida original (para mostrar
   sumado y sembrar km y vuelta automática). `stopRide` no cambia por dentro; tras `saveFinalStats`, si hay enlace,
   se hace la unión de §5. `onStartCommand` sigue igual (el receptor de §4 va aparte).
-- **`WorkoutService`:** solo §3 y §4. Su ciclo de vida no cambia.
+- **`WorkoutService`:** solo §3 y §4. Su ciclo de vida no cambia (§3: `stopWorkout` gana `discard` y `onSaved`; el
+  guardado recibe el id tomado al terminar).
 - **`SensorManager`:** sin cambios.
 - **Copia automática:** se pide tras la unión, no antes (que la copia lleve la salida ya junta).
 

@@ -6,7 +6,7 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
-## 2026-12-07 (9.º hilo) — Terminar con confirmación · «¿Descartar?» eliminado (D3 anulada); sin código
+## 2026-12-07 (9.º hilo) — Terminar con confirmación · «¿Descartar?» eliminado (D3 anulada) y T-03 programada
 - `git pull`: main al día (`70cc286`).
 - **Decisión del usuario:** fuera la pregunta «¿Descartar?» al terminar (D3 y las propuestas P3 / P4). «Yo descarto
   aquellas sesiones que yo quiera. Tú no me tienes nunca que proponer nada.» Una sesión de interior (rodillo,
@@ -16,7 +16,16 @@ memoria privada de Claude. **Lo más reciente arriba.**
   solo si el usuario lo toca; va a la papelera).
 - Actualizados spec, plan §1 / §3 y tasks. En T-03 se borra `util/finish/FinishSheetMode.kt` y su test (−5 tests;
   nadie más lo usa).
-- Siguiente: T-03 (botón de mantener y hoja de fin), pendiente del permiso del usuario para empezar.
+- **T-03 (botón de mantener y hoja de fin): código hecho, sin compilar** (permiso del usuario, «Sí, empieza»).
+  `ui/components/FinishControls.kt` nuevo: `HoldToFinishButton` (anillo blanco 2 s, vibración, aviso «Mantén pulsado
+  para terminar» si se suelta antes) y `FinishSheet` (Guardar / Seguir grabando / Descartar pequeño; atrás = Seguir
+  grabando; cada opción una sola vez). Sustituye a los 6 botones de parar (2 Tabata, 4 Ruta libre) y al
+  `ControlButtonsBar` sin uso. `stopRide` / `stopWorkout` ganan `discard` (guardar entera + papelera antes de la copia
+  automática) y `onSaved`; `SessionTrash` inyectado en los dos servicios; `WorkoutService` toma el id al terminar.
+  Descartar: Ruta → vuelve atrás; Tabata → sin resumen. Si el Tabata acaba solo con la hoja abierta, sale el
+  resumen. Contratos escritos en plan §3 / §6. `FinishSheetMode` y su test borrados → tests esperados **737**.
+- Versión: `adb devices` no vio el S22 (sin depuración inalámbrica); según el hilo anterior tiene la 224.
+  `version.properties` = 224 y `build.gradle.kts` sube BUILD **antes** de compilar → la APK será la **225**.
 
 ## 2026-12-07 (8.º hilo) — Terminar con confirmación · T-01 (núcleo puro) completada
 - `git pull`: main al día (`aab9d72`).

@@ -114,6 +114,12 @@ fun WorkoutScreen(
     var showDevices by rememberSaveable { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { pageCount })
 
+    // Spec 019, D1 / D2: Terminar (mantener 2 s) solo abre la hoja de fin; el Tabata sigue mientras (P2)
+    var showFinishSheet by rememberSaveable { mutableStateOf(false) }
+    // Descartar: se guarda, va a la papelera y se vuelve atrás sin el resumen
+    var discarding by rememberSaveable { mutableStateOf(false) }
+    val onStop: () -> Unit = { showFinishSheet = true }
+
     val connection = remember {
         object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -174,7 +180,7 @@ fun WorkoutScreen(
                         onStart = guardedStart,
                         onPause = { service?.pauseWorkout() },
                         onResume = { service?.resumeWorkout() },
-                        onStop = { service?.stopWorkout() },
+                        onStop = onStop,
                         onRefreshSensors = onRefreshSensors,
                         onOpenDevices = { showDevices = true }
                     )
@@ -217,7 +223,7 @@ fun WorkoutScreen(
                 onStart = guardedStart,
                 onPause = { service?.pauseWorkout() },
                 onResume = { service?.resumeWorkout() },
-                onStop = { service?.stopWorkout() },
+                onStop = onStop,
                 onRefreshSensors = onRefreshSensors,
                 onOpenDevices = { showDevices = true }
             )
@@ -250,7 +256,7 @@ fun WorkoutScreen(
             }
         }
 
-        val showFinishedDialog = workoutState.phase == WorkoutPhase.FINISHED
+        val showFinishedDialog = workoutState.phase == WorkoutPhase.FINISHED && !discarding
 
         BackHandler(enabled = showFinishedDialog) {
             service?.resetToIdle()
@@ -267,6 +273,30 @@ fun WorkoutScreen(
                 }
             )
         }
+    }
+
+    // Si el Tabata acaba solo (última ronda) con la hoja abierta, la hoja se cierra y sale el resumen
+    LaunchedEffect(service, workoutState.phase) {
+        if (service != null && !workoutState.phase.isActive) showFinishSheet = false
+    }
+    if (showFinishSheet && workoutState.phase.isActive) {
+        com.tuapp.tabatatrainer.ui.components.FinishSheet(
+            onSave = {
+                showFinishSheet = false
+                service?.stopWorkout()
+            },
+            onKeepRecording = { showFinishSheet = false },
+            onDiscard = {
+                showFinishSheet = false
+                service?.let { svc ->
+                    discarding = true
+                    svc.stopWorkout(discard = true, onSaved = {
+                        svc.resetToIdle()
+                        onFinish()
+                    })
+                }
+            }
+        )
     }
 
     if (showDevices) {
@@ -1019,13 +1049,7 @@ private fun WorkoutControls(
                 }
             }
             workoutState.isPaused -> {
-                FloatingActionButton(
-                    onClick = onStop,
-                    containerColor = TabataColors.RestRed,
-                    modifier = Modifier.size(secondarySize)
-                ) {
-                    Icon(Icons.Default.Stop, "Detener", tint = Color.White, modifier = Modifier.size(secondaryIconSize))
-                }
+                com.tuapp.tabatatrainer.ui.components.HoldToFinishButton(onHoldComplete = onStop, size = secondarySize, iconSize = secondaryIconSize)
                 Spacer(modifier = Modifier.width(24.dp))
                 FloatingActionButton(
                     onClick = onResume,
@@ -1036,13 +1060,7 @@ private fun WorkoutControls(
                 }
             }
             workoutState.isRunning -> {
-                FloatingActionButton(
-                    onClick = onStop,
-                    containerColor = TabataColors.RestRed,
-                    modifier = Modifier.size(secondarySize)
-                ) {
-                    Icon(Icons.Default.Stop, "Detener", tint = Color.White, modifier = Modifier.size(secondaryIconSize))
-                }
+                com.tuapp.tabatatrainer.ui.components.HoldToFinishButton(onHoldComplete = onStop, size = secondarySize, iconSize = secondaryIconSize)
                 Spacer(modifier = Modifier.width(24.dp))
                 FloatingActionButton(
                     onClick = onPause,

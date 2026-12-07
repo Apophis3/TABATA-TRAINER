@@ -818,19 +818,8 @@ fun ControlButtonsBar(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Botón Stop
-        FloatingActionButton(
-            onClick = onStop,
-            containerColor = TabataColors.RestRed,
-            contentColor = Color.White,
-            modifier = Modifier.size(64.dp)
-        ) {
-            Icon(
-                Icons.Default.Stop,
-                contentDescription = "Detener",
-                modifier = Modifier.size(32.dp)
-            )
-        }
+        // Botón Stop (spec 019, D1: mantener 2 s; [onStop] debe abrir la hoja de fin, no parar)
+        HoldToFinishButton(onHoldComplete = onStop, size = 64.dp, iconSize = 32.dp)
 
         Spacer(modifier = Modifier.width(32.dp))
 

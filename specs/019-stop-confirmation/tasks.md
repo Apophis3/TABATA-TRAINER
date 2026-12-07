@@ -41,6 +41,11 @@ va la última por ser la más delicada.
 - [ ] T-03 **Botón de mantener y hoja de fin** (plan §3) en Ruta libre y Tabata (los 6 botones).
   Sin «¿Descartar?» (D3 anulada, 9.º hilo): la hoja es siempre la misma. Se borran `FinishSheetMode` y su test
   (−5 tests).
+  **Código hecho 2026-12-07, 9.º hilo** (sin compilar): `ui/components/FinishControls.kt` nuevo
+  (`HoldToFinishButton`, `FinishSheet`); los 6 botones de parar (2 en `WorkoutScreen`, 4 en `FreeRideScreen`) y el
+  `ControlButtonsBar` sin uso pasan a mantener; `stopRide` / `stopWorkout` con `discard` (guardar + papelera) y
+  `onSaved`; `FinishSheetMode` borrado. Tests esperados: **737** (742 − 5; sin tests nuevos, `HoldToFinish` ya los
+  tiene).
   Usuario: en casa, un toque (no termina), mantener 2 s (sale la hoja), Seguir grabando, Guardar; una ruta corta sin
   GPS (pocos segundos, 0 m) → la hoja normal, Guardar, y sale en el Historial; girar el móvil con la hoja abierta.
 - [ ] T-04 **Notificación con Pausa y Seguir** (plan §4) en los dos servicios.

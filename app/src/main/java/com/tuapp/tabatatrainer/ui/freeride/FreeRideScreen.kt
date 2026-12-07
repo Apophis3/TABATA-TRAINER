@@ -223,9 +223,17 @@ fun FreeRideScreen(
     }
     val onPause: () -> Unit = { service?.pauseRide() }
     val onResume: () -> Unit = { service?.resumeRide() }
-    val onStop: () -> Unit = {
+    // Spec 019, D1 / D2: el botón Terminar (mantener 2 s) solo abre la hoja de fin; la ruta sigue grabando (P2)
+    var showFinishSheet by rememberSaveable { mutableStateOf(false) }
+    val onStop: () -> Unit = { showFinishSheet = true }
+    val onSaveRide: () -> Unit = {
+        showFinishSheet = false
         val id = stats.sessionId
         service?.stopRide(onSaved = { id?.let { onViewSession(it) } })
+    }
+    val onDiscardRide: () -> Unit = {
+        showFinishSheet = false
+        service?.stopRide(discard = true, onSaved = { onFinish() })
     }
     val onLap: () -> Unit = onLap@{
         if (android.os.SystemClock.elapsedRealtime() - lastStartAtMs[0] < LAP_TAP_GUARD_AFTER_START_MS) return@onLap
@@ -396,6 +404,17 @@ fun FreeRideScreen(
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White)
         }
+    }
+
+    // Spec 019: si la ruta ya no está en marcha, no hay nada que terminar (la hoja no se queda colgada)
+    // (solo con el servicio enlazado: antes, stats es el valor vacío por defecto)
+    LaunchedEffect(service, stats.isRunning) { if (service != null && !stats.isRunning) showFinishSheet = false }
+    if (showFinishSheet && stats.isRunning) {
+        com.tuapp.tabatatrainer.ui.components.FinishSheet(
+            onSave = onSaveRide,
+            onKeepRecording = { showFinishSheet = false },
+            onDiscard = onDiscardRide
+        )
     }
 
     if (showDevices) {
@@ -1931,17 +1950,13 @@ private fun FreeRideControls(
                 }
             }
             stats.isPaused -> {
-                FloatingActionButton(onClick = onStop, containerColor = TabataColors.RestRed, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Default.Stop, "Terminar", tint = Color.White, modifier = Modifier.size(28.dp))
-                }
+                com.tuapp.tabatatrainer.ui.components.HoldToFinishButton(onHoldComplete = onStop, size = 56.dp, iconSize = 28.dp)
                 FloatingActionButton(onClick = onResume, containerColor = Color.White, modifier = Modifier.size(72.dp)) {
                     Icon(Icons.Default.PlayArrow, "Reanudar", tint = TabataColors.WorkGreen, modifier = Modifier.size(40.dp))
                 }
             }
             else -> {
-                FloatingActionButton(onClick = onStop, containerColor = TabataColors.RestRed, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.Default.Stop, "Terminar", tint = Color.White, modifier = Modifier.size(24.dp))
-                }
+                com.tuapp.tabatatrainer.ui.components.HoldToFinishButton(onHoldComplete = onStop, size = 52.dp, iconSize = 24.dp)
                 FloatingActionButton(onClick = onLap, containerColor = Color(0xFFFFD700), modifier = Modifier.size(60.dp)) {
                     Icon(Icons.Default.Flag, "Vuelta", tint = Color.Black, modifier = Modifier.size(28.dp))
                 }
@@ -1970,17 +1985,13 @@ private fun FreeRideControlsCompact(
                 }
             }
             stats.isPaused -> {
-                FloatingActionButton(onClick = onStop, containerColor = TabataColors.RestRed, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Default.Stop, null, tint = Color.White, modifier = Modifier.size(24.dp))
-                }
+                com.tuapp.tabatatrainer.ui.components.HoldToFinishButton(onHoldComplete = onStop, size = 44.dp, iconSize = 24.dp)
                 FloatingActionButton(onClick = onResume, containerColor = Color.White, modifier = Modifier.size(56.dp)) {
                     Icon(Icons.Default.PlayArrow, null, tint = TabataColors.WorkGreen, modifier = Modifier.size(32.dp))
                 }
             }
             else -> {
-                FloatingActionButton(onClick = onStop, containerColor = TabataColors.RestRed, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Default.Stop, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                }
+                com.tuapp.tabatatrainer.ui.components.HoldToFinishButton(onHoldComplete = onStop, size = 40.dp, iconSize = 20.dp)
                 FloatingActionButton(onClick = onLap, containerColor = Color(0xFFFFD700), modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.Flag, null, tint = Color.Black, modifier = Modifier.size(24.dp))
                 }

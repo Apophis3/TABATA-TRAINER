@@ -227,6 +227,7 @@ class FreeRideService : Service() {
     @Inject lateinit var profileSettings: ProfileSettings   // spec 013: zonas del Perfil para las vueltas por Pulso
     @Inject lateinit var rideSportSettings: RideSportSettings
     @Inject lateinit var backupManager: BackupManager   // spec 017: copia tras guardar la sesión
+    @Inject lateinit var sessionTrash: SessionTrash     // spec 019, D2: Descartar = guardar y a la papelera
 
     // Spec 011, R1 (`plan.md` §4): deporte de la ruta. null fuera de ruta. Lo crea startRide (hilo principal) antes de
     // arrancar el tic y lo usa solo el tic de 1 s; resetToIdle lo suelta.
@@ -817,8 +818,11 @@ class FreeRideService : Service() {
         rawLogger.resume(RawSessionLogger.SERVICE_FREE_RIDE)
     }
 
-    /** Finaliza la ruta; [onSaved] se llama cuando las estadísticas ya están en la DB */
-    fun stopRide(onSaved: (() -> Unit)? = null) {
+    /**
+     * Finaliza la ruta; [onSaved] se llama cuando las estadísticas ya están en la DB.
+     * Spec 019, D2: con [discard] se guarda igual (entera, recuperable) y se manda a la papelera.
+     */
+    fun stopRide(discard: Boolean = false, onSaved: (() -> Unit)? = null) {
         Log.d(TAG, "🛑 Finalizando ruta...")
 
         timerJob?.cancel()
@@ -836,7 +840,7 @@ class FreeRideService : Service() {
         Log.d(TAG, "🚴 Deporte guardado: ${sportToSave.label} (a pie ${sportTime.secondsOf(RideSport.FOOT)} s, " +
             "bici ${sportTime.secondsOf(RideSport.BIKE)} s)")
         serviceScope.launch {
-            saveFinalStats(lapsToSave, strideToSave, sportToSave)
+            saveFinalStats(lapsToSave, strideToSave, sportToSave, discard)
             onSaved?.let { withContext(Dispatchers.Main) { it() } }
         }
 
@@ -1621,7 +1625,12 @@ class FreeRideService : Service() {
         }
     }
 
-    private suspend fun saveFinalStats(lapsToSave: List<LapData>, strideBySpeed: String?, sport: RideSport) {
+    private suspend fun saveFinalStats(
+        lapsToSave: List<LapData>,
+        strideBySpeed: String?,
+        sport: RideSport,
+        discard: Boolean = false
+    ) {
         currentSessionId?.let { sessionId ->
             val stats = _stats.value
             val gpsStats = gpsManager.getCurrentStats()
@@ -1658,6 +1667,10 @@ class FreeRideService : Service() {
             }
 
             saveLaps(sessionId, lapsToSave)
+            if (discard) {   // spec 019, D2: antes de la copia, para que la copia ya la lleve en la papelera
+                sessionTrash.moveToTrash(sessionId)
+                Log.d(TAG, "🗑️ Descartada → papelera $sessionId")
+            }
             backupManager.requestBackup("Ruta Libre")   // spec 017, RF-1: tras guardar (no bloquea)
         }
     }

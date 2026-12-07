@@ -45,6 +45,7 @@ class WorkoutService : Service() {
     @Inject lateinit var soundPlayer: SoundPlayer
     @Inject lateinit var rawLogger: RawSessionLogger
     @Inject lateinit var backupManager: BackupManager   // spec 017: copia tras guardar la sesión
+    @Inject lateinit var sessionTrash: SessionTrash     // spec 019, D2: Descartar = guardar y a la papelera
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val binder = LocalBinder()
@@ -304,8 +305,12 @@ class WorkoutService : Service() {
         rawLogger.resume(RawSessionLogger.SERVICE_WORKOUT)
     }
 
-    fun stopWorkout() {
-        finishWorkout(isCompleted = false)
+    /**
+     * Spec 019, D2: termina desde la hoja de fin. Con [discard] se guarda igual (entera, recuperable) y se manda a la
+     * papelera. [onSaved] se llama (en el hilo principal) cuando la sesión ya está en la DB.
+     */
+    fun stopWorkout(discard: Boolean = false, onSaved: (() -> Unit)? = null) {
+        finishWorkout(isCompleted = false, discard = discard, onSaved = onSaved)
     }
 
     fun resetToIdle() {
@@ -526,7 +531,7 @@ class WorkoutService : Service() {
     // FINALIZACIÓN DEL ENTRENAMIENTO
     // ============================================================================
 
-    private fun finishWorkout(isCompleted: Boolean) {
+    private fun finishWorkout(isCompleted: Boolean, discard: Boolean = false, onSaved: (() -> Unit)? = null) {
         timerJob?.cancel()
         stopSensors()
         
@@ -547,8 +552,11 @@ class WorkoutService : Service() {
         // Guardar puntos GPS restantes en buffer
         flushGpsBuffer()
 
+        // El id se toma ahora: resetToIdle (al cerrar el resumen o tras Descartar) lo pone a null
+        val sessionIdToSave = currentSessionId
         serviceScope.launch {
-            saveFinalStats(isCompleted, completedRounds)
+            saveFinalStats(sessionIdToSave, isCompleted, completedRounds, discard)
+            onSaved?.let { withContext(Dispatchers.Main) { it() } }
         }
 
         // Obtener stats GPS finales
@@ -1098,8 +1106,13 @@ class WorkoutService : Service() {
     // PERSISTENCIA DE DATOS
     // ============================================================================
 
-    private suspend fun saveFinalStats(isCompleted: Boolean, completedRounds: Int) {
-        currentSessionId?.let { sessionId ->
+    private suspend fun saveFinalStats(
+        sessionIdToSave: String?,
+        isCompleted: Boolean,
+        completedRounds: Int,
+        discard: Boolean = false
+    ) {
+        sessionIdToSave?.let { sessionId ->
             val hr1 = synchronized(hrReadingsLock) { hrReadings.filter { it > 0 } }
             val hr2 = synchronized(hr2ReadingsLock) { hr2Readings.filter { it > 0 } }
             val avgHr = if (hr1.isNotEmpty()) hr1.average().toInt() else null
@@ -1138,6 +1151,10 @@ class WorkoutService : Service() {
                         maxSpeedKmh = gpsStats?.maxSpeedKmh
                     )
                 )
+            }
+            if (discard) {   // spec 019, D2: antes de la copia, para que la copia ya la lleve en la papelera
+                sessionTrash.moveToTrash(sessionId)
+                Log.d(TAG, "🗑️ Descartada → papelera $sessionId")
             }
             backupManager.requestBackup("Tabata")   // spec 017, RF-1: tras guardar (no bloquea)
         }
