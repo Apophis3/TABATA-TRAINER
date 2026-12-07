@@ -1,0 +1,68 @@
+# Plan 021 — Podómetro propio todo el día
+
+Estado: **BORRADOR (2026-12-07)**, va con `spec.md`. Rutas relativas a `app/src/main/java/com/tuapp/tabatatrainer/`.
+
+## §0 Base de hoy
+- `sensor/StepCounter.kt`: `TYPE_STEP_COUNTER`, singleton que usa solo `FreeRideService`; su `stop()` quita el
+  listener y pone el valor a null. **No se reutiliza** (si la Ruta libre lo para, cortaría el conteo del día): el
+  podómetro del día lleva su propio listener.
+- Spec 020: `DailySteps`, `DailyStepsRepository` (móvil por Health Connect + bici por `sensor_readings`),
+  `DailyStepsWidget`, `DailyStepsStrip`, sección «Pasos del día» en Ajustes.
+- Permiso `ACTIVITY_RECOGNITION` ya está en el manifiesto. Base en la versión 14. Perfil en SharedPreferences
+  (`ProfileSettings`): peso, altura, nacimiento; **sin sexo**.
+
+## §1 Núcleo puro (T-01) — `util/steps/`
+- `StepMinuteAccumulator`: recibe lecturas del contador (valor acumulado y hora) y devuelve pasos por minuto.
+  Diferencia con la lectura anterior; si el valor baja (reinicio del móvil), la lectura nueva cuenta desde 0. La
+  primera lectura solo fija la base (no suma).
+- `DailyActivitySummary.compute(...)`: entra pasos por minuto, minutos con pedaleo (de `sensor_readings`), salidas
+  en bici de hoy (km, pulso por segundo, duración), perfil y la hora actual; sale caminando, bici, total, tiempo de
+  actividad (P6), distancia (P7), kcal de actividad (P8), kcal totales (P9), barras por hora (caminando y bici) y la
+  lista de datos que faltan en el perfil (P10).
+- Fórmulas (constantes con nombre, ajustables):
+  - caminar: `0.5 × kg × km`;
+  - bici con pulso, Keytel por minuto: hombre `(-55.0969 + 0.6309·FC + 0.1988·kg + 0.2017·edad) / 4.184`, mujer
+    `(-20.4022 + 0.4472·FC - 0.1263·kg + 0.074·edad) / 4.184`; sin pulso `6 MET × kg × h`;
+  - reposo, Mifflin-St Jeor: `10·kg + 6.25·cm - 5·edad + 5` (hombre) / `- 161` (mujer), por la parte del día pasada.
+- Tests: `StepMinuteAccumulatorTest`, `DailyActivitySummaryTest`.
+
+## §2 Base (T-02) — migración 14 → 15
+- Tabla `step_minutes` (`minuteStartMs` INTEGER PK, `steps` INTEGER NOT NULL). Solo se escriben minutos con pasos;
+  si llega otro lote del mismo minuto se suma (`INSERT … ON CONFLICT DO UPDATE SET steps = steps + excluded.steps`).
+- `StepMinuteDao`: `addSteps`, `getBetween(from, to)`. Migración `MIGRATION_14_15` (CREATE TABLE).
+- SQL de la migración probado antes en Python sobre una copia de la base del S22. **Copia de la base antes** de
+  instalar. Coordinación: la «Cadencia media sin ceros» (011, T-12) también pedía 14 → 15; la que vaya segunda pasa
+  a 15 → 16.
+
+## §3 Servicio (T-03) — `service/PedometerService.kt`
+- Foreground service tipo `health` (permiso `FOREGROUND_SERVICE_HEALTH`), aviso fijo de prioridad mínima
+  «Contando pasos · 5.750 hoy» (canal propio, sin sonido). Toque = abre la app.
+- Listener propio de `TYPE_STEP_COUNTER` con lotes de 60 s (`maxReportLatencyUs`). Cada lote → `StepMinuteAccumulator`
+  → `StepMinuteDao.addSteps`. El último valor del contador y su hora se guardan en `PedometerSettings`
+  (SharedPreferences) para seguir tras un cierre del proceso.
+- Refresca el widget como mucho cada 5 min si hubo pasos.
+- `BootReceiver` (`RECEIVE_BOOT_COMPLETED`) lo arranca al encender el móvil si el interruptor está encendido. También
+  arranca al abrir la app (`TabataApp`).
+- Ajustes → «Pasos del día»: interruptor «Contar pasos todo el día» (P3), con el permiso de actividad física si
+  falta. Ciclo de vida de `WorkoutService` / `FreeRideService` **sin cambios**.
+
+## §4 Total, franja y widget (T-03)
+- `DailyStepsRepository`: caminando = `step_minutes` de hoy quitando los minutos con pedaleo (P5); Health Connect
+  fuera del total (P1). Franja «Pasos hoy» y widget: caminando + bici como ahora.
+
+## §5 Perfil (T-04)
+- `UserProfile.sex` (`MALE` / `FEMALE` / null) en `ProfileSettings` y una fila «Sexo» en Ajustes → Perfil.
+
+## §6 Pantalla «Pasos de hoy» (T-05) — `ui/steps/DailyStepsScreen.kt`
+- Ruta nueva `Screen.DailySteps` en `NavGraph.kt`: se abre desde la franja de Inicio y vuelve a Inicio con atrás.
+  Análisis de impacto: destino hoja, sin argumentos ni servicios; no cambia el resto del grafo.
+- Arriba tres cifras como Samsung (pasos, tiempo de actividad, kcal de actividad); debajo total de kcal y distancia;
+  barras por hora con caminando (verde) y bici (azul) apiladas. Si falta un dato del perfil, aviso con botón a
+  Ajustes.
+
+## §7 Riesgos
+- Fabricantes que cierran servicios: el aviso fijo lo evita casi siempre; si Samsung lo cierra, hay que quitar la app
+  de «aplicaciones en suspensión» (se dirá en la prueba).
+- Pasos con el proceso muerto: el contador los guarda y se apuntan al minuto en que vuelve el servicio (el total
+  cuadra, la barra de esa hora no).
+- Calorías: fórmulas generales; se comparan con Samsung el primer día y se ajustan las constantes si hace falta.

@@ -1,0 +1,15 @@
+# Tasks 021 — Podómetro propio todo el día
+
+Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Rama `main`. Una tarea cada vez. Empieza cuando
+el usuario apruebe la spec.
+
+- [ ] T-01 **Cálculos** (plan §1): pasos por minuto desde el contador y resumen del día (actividad, distancia,
+  calorías, barras por hora). Tests nuevos.
+- [ ] T-02 **Tabla de pasos por minuto** (plan §2): migración 14 → 15 probada en Python sobre una copia; copia de la
+  base del S22 antes de instalar.
+- [ ] T-03 **Servicio «Contando pasos»** (plan §3–§4): aviso fijo, arranque al encender, interruptor en Ajustes;
+  franja y widget con el podómetro propio.
+- [ ] T-04 **Sexo en el perfil** (plan §5).
+- [ ] T-05 **Pantalla «Pasos de hoy»** (plan §6).
+- [ ] T-06 **Prueba del usuario:** un día entero con el servicio encendido; comparar con Samsung Health (pasos,
+  tiempo, kcal, distancia, barras) con una captura de cada una.

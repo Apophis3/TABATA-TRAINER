@@ -22,6 +22,12 @@ memoria privada de Claude. **Lo más reciente arriba.**
   de escribir pasos (comprobado por adb). Falta activar el envío dentro de Samsung Health (Ajustes → Health Connect).
 - Franja «Pasos hoy» de Inicio: **caminando y bici en dos niveles, uno sobre otro, sin la meta** (pedido del usuario).
   Sin compilar.
+- Instalada la **230**: la franja se ve bien; cifras descuadradas → arregladas (dos columnas), sin compilar.
+- Samsung Health: el usuario no encuentra la opción de compartir (solo «grupo familiar», que no sirve). Pide contar
+  los pasos nosotros. **Elegida la opción A** (servicio con aviso fijo «Contando pasos»).
+- **Spec 021 «Podómetro propio todo el día» (borrador):** `spec.md`, `plan.md`, `tasks.md` (T-01 a T-06). Pasos por
+  minuto en tabla nueva (migración 14 → 15), servicio de pasos, pantalla «Pasos de hoy» como la de Samsung (pasos por
+  hora, tiempo de actividad, kcal de actividad y totales, distancia), sexo en el perfil. Pendiente de aprobación.
 
 ## 2026-12-07 (10.º hilo) — Pasos del día con la bici · T-01 programada (sin compilar)
 - Spec 020 **aprobada** (D1–D6, P1–P7). Meta por defecto 6.000 (se cambia en Ajustes). P3 (vueltas del contador del
