@@ -3,11 +3,11 @@
 Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Rama `main`. Una tarea cada vez. Spec aprobada por
 el usuario el 07/12 (12.º hilo).
 
-- [ ] T-01 **Cálculos** (plan §1): pasos por minuto desde el contador y resumen del día (actividad, distancia,
+- [x] T-01 **Cálculos** (plan §1): pasos por minuto desde el contador y resumen del día (actividad, distancia,
   calorías, barras por hora). Tests nuevos.
   - Código hecho (12.º hilo): `util/steps/StepMinuteAccumulator.kt`, `util/steps/DailyActivitySummary.kt`,
     `util/profile/Sex.kt`, `DailySteps.revolutionsByMinute`. Tests `StepMinuteAccumulatorTest` (6),
-    `DailyActivitySummaryTest` (14) y 2 más en `DailyStepsTest`. **Falta que el usuario pase los tests.**
+    `DailyActivitySummaryTest` (14) y 2 más en `DailyStepsTest`. Tests del usuario **769/769** (07/12, 22:24).
 - [ ] T-02 **Tabla de pasos por minuto** (plan §2): migración 14 → 15 probada en Python sobre una copia; copia de la
   base del S22 antes de instalar.
 - [ ] T-03 **Servicio «Contando pasos»** (plan §3–§4): aviso fijo, arranque al encender, interruptor en Ajustes;
