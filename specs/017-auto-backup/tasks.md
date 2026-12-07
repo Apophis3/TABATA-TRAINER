@@ -21,14 +21,16 @@ total del XML). Spec aprobada por el usuario el 2026-12-07. Último total antes 
   hecha: tabata_20261207_1145_v13.db (33 sesiones, 2184 KB; Tabata)»; archivo en
   `/sdcard/Documents/TabataTrainer/Copias/` (2,2 MB). Copia leída en el PC: v13, `integrity_check` ok, 33 sesiones
   (la última, el Tabata), sin cierres. Desde el Explorador de Windows la carpeta es **Documents** (no «Documentos»)
-  y puede no salir hasta desconectar y volver a conectar el USB (caché de MTP).
+  y puede no salir hasta desconectar y volver a conectar el USB (caché de MTP). **Ojo:** el S22 estaba con el USB en
+  «solo carga» (`sys.usb.config = sec_charging,adb`): así Windows no ve los archivos del móvil; hay que elegir
+  «Transferir archivos» en la notificación USB del móvil.
   Nota para la T-04: `device_profiles` está vacía en el móvil (0 filas): los sensores emparejados no se guardan
   ahí, así que importar «sensores» no traerá nada hasta revisarlo.
 - [ ] T-03 **Ajustes y aviso** (plan §3): apartado «Copias de seguridad» con «Hacer copia ahora»; aviso en Home si la
   última falló. Test: `BackupStatusTextTest`. Usuario: tests, instalar, pulsar «Hacer copia ahora» (captura).
   **Código hecho 2026-12-07** (sin compilar): `BackupStatusText` (nuevo), apartado «Copias de seguridad» en
   `SettingsScreen` (+ `SettingsViewModel.backupNow`), `BackupWarning` en `HomeScreen` (+ `HomeViewModel.backupFailed`).
-  «Importar copia…» sale en gris con «Importar copia: próximamente». Tests: `BackupStatusTextTest` (4) → total
-  esperado **709**.
+  «Importar copia…» sale en gris con «Importar copia: próximamente». Tests: `BackupStatusTextTest` (4) → **709/709 en
+  verde** (XML 2026-12-07 11:50).
 - [ ] T-04 **Importar copia** (plan §4): selector de archivos, comprobación de versión, migración en la caché y
   unión sin duplicar. Usuario: tests, instalar, importar una copia de la T-02 (0 nuevas) y una antigua.

@@ -25,7 +25,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
   servicios. Tests **705/705 en verde** (XML 11:41). **BUILD 218** instalada (11:44): el Tabata de prueba dejó
   `Documents/TabataTrainer/Copias/tabata_20261207_1145_v13.db` (33 sesiones, íntegra). T-02 funciona.
 - **017 · T-03 código hecho** (sin compilar; autorizada): Ajustes → «Copias de seguridad» (última copia, carpeta,
-  «Hacer copia ahora», importar en gris) y aviso «La última copia falló» en Home. Tests +4 → **709** esperados.
+  «Hacer copia ahora», importar en gris) y aviso «La última copia falló» en Home. Tests **709/709 en verde** (XML 11:50).
+- El usuario no veía la copia en el PC: el S22 tenía el USB en «solo carga» (sin MTP).
 
 ## 2026-12-07 (5.º hilo, corto) — Salida en bici pospuesta; T-05 autorizada; relevo
 - El usuario pospone la salida en bici y **autoriza empezar la T-05**. Este hilo solo deja el relevo
