@@ -28,6 +28,12 @@ memoria privada de Claude. **Lo más reciente arriba.**
   Historial y Detalle mandan a la papelera, pantalla Papelera desde el icono del Historial (ruta nueva `trash` en
   `NavGraph`: solo se apila sobre el Historial y atrás vuelve a él). +6 tests → esperado **742**. Pendiente del
   usuario: copiar la base del S22, tests, instalar sin desinstalar, borrar y recuperar una ruta de prueba.
+- **Instalación:** primero falló («newer version… uninstall?»): el S22 tenía BUILD 222 del portátil y este PC iba por
+  215 (`version.properties` sin subir). El usuario canceló (no se borró nada); subido BUILD a 222 → instalada la
+  **224** (17:57). Logcat: «🧹 Purga de la papelera: 0 borradas», sin errores. Copia de la base en solo lectura:
+  **versión 14**, `integrity_check` ok, 35 sesiones (35 visibles), 14 813 puntos GPS (todos tramo 0), 16 463
+  lecturas, 190 vueltas: igual que antes de instalar; las tres columnas nuevas con su tipo. Faltan: tests (no había
+  XML) y la prueba de borrar y recuperar.
 - **Ojo, versión de la base:** la papelera ha usado la migración 13 → 14; la cadencia media sin ceros (011, T-12) pasa
   a **14 → 15** (corregido en su spec, plan y tasks). Tras instalar esta versión, **instalar una APK anterior borra
   todas las sesiones** (`fallbackToDestructiveMigrationOnDowngrade`): en el portátil, `git pull` antes de compilar.
