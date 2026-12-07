@@ -20,7 +20,13 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **T-03 «Servicio Contando pasos»** escrita (plan §3–§4 precisados antes: arranque desde `MainActivity` y no desde
   `TabataApp`, también al instalar versión nueva, apagar borra la base, Health Connect sale de Ajustes). Servicio
   `PedometerService` (tipo health), `PedometerBootReceiver`, `PedometerSettings`, `PedometerTime` (5 tests),
-  repositorio con `step_minutes`. **Falta: tests (778), instalar y prueba corta.**
+  repositorio con `step_minutes`. Tests **778/778**. Instalada la **234**.
+- Prueba de T-03: de 20:55 a 23:05 el sensor de pasos del móvil no dio ningún paso a nadie (ni a Samsung Health ni a
+  la app, tampoco durante una actividad con GPS). El usuario forzó Samsung Health, borró su caché y reinició (23:05):
+  desde ahí la app cuenta en directo y guarda por minutos (383 pasos caminando + 5.211 bici = 5.594 en «Pasos hoy»).
+  El servicio arrancó solo tras el reinicio (contaba a las 23:08, app abierta a las 23:09). Causa del atasco sin
+  saber; con nuestro contador encendido el sensor va bien. Samsung Health ahora sube a saltos (cosa suya).
+  **Falta:** prueba de 5 min con pantalla bloqueada (ver si los pasos se reparten por minutos o caen en uno).
 
 ## 2026-12-07 (11.º hilo) — Pasos del día con la bici · ruta de hoy completada con el Garmin
 - Instalada la **228**, tests **747/747**. Logcat: `HC=OK` (permiso dado) pero **móvil=0**: Samsung Health no pasa sus

@@ -23,8 +23,9 @@ el usuario el 07/12 (12.º hilo).
     (encendido e instalación nueva), `PedometerSettings`, `util/steps/PedometerTime.kt`, arranque desde
     `MainActivity`, `DailyStepsRepository` con `step_minutes` vía `DailyActivitySummary` (Health Connect fuera),
     interruptor en Ajustes (bloque de Health Connect quitado), icono `ic_steps`. Manifiesto:
-    `FOREGROUND_SERVICE_HEALTH`, `RECEIVE_BOOT_COMPLETED`. Test nuevo `PedometerTimeTest` (5). **Falta: tests (778),
-    instalar y prueba corta.**
+    `FOREGROUND_SERVICE_HEALTH`, `RECEIVE_BOOT_COMPLETED`. Test nuevo `PedometerTimeTest` (5). Tests **778/778**,
+    instalada la **234**: cuenta en directo, guarda por minutos, arranca sola al reiniciar. **Falta: 5 min con la
+    pantalla bloqueada.**
 - [ ] T-04 **Sexo en el perfil** (plan §5).
 - [ ] T-05 **Pantalla «Pasos de hoy»** (plan §6).
 - [ ] T-06 **Prueba del usuario:** un día entero con el servicio encendido; comparar con Samsung Health (pasos,
