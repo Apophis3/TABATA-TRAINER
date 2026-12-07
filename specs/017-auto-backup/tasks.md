@@ -1,0 +1,16 @@
+# Tasks 017 — Copia de seguridad automática de las rutas
+
+Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja en `main`. Una tarea cada vez
+(Clave 4), con permiso del usuario para empezar cada una; termina con los tests del usuario en verde (el agente lee el
+total del XML). Spec aprobada por el usuario el 2026-12-07. Último total antes de empezar: **680**.
+
+- [ ] T-01 **Núcleo puro** (plan §1): `BackupName`, `BackupRetention`, `BackupCompat`, `BackupMergeSql`. Tests de los
+  cuatro. Usuario: solo los tests.
+- [ ] T-02 **Copia automática** (plan §2): `BackupManager` (VACUUM INTO, MediaStore en
+  Documentos/TabataTrainer/Copias, limpieza, estado), llamada al final del guardado en `FreeRideService` y
+  `WorkoutService`. Usuario: tests, instalar sin desinstalar, un Tabata corto en casa; ver el archivo desde el PC.
+  El agente lee «💾 Copia hecha: …» en el Logcat.
+- [ ] T-03 **Ajustes y aviso** (plan §3): apartado «Copias de seguridad» con «Hacer copia ahora»; aviso en Home si la
+  última falló. Test: `BackupStatusTextTest`. Usuario: tests, instalar, pulsar «Hacer copia ahora» (captura).
+- [ ] T-04 **Importar copia** (plan §4): selector de archivos, comprobación de versión, migración en la caché y
+  unión sin duplicar. Usuario: tests, instalar, importar una copia de la T-02 (0 nuevas) y una antigua.

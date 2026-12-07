@@ -14,6 +14,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **Código:** `RideSportDetector` vuelve de Bici a A pie (RF-7.2); `FreeRideService.updateSport()` pasa los pasos/min
   y cierra el tramo de bici como vuelta al volver (RF-7.3). Tests +7 → **680/680 en verde** (XML 10:47).
 - Pendiente: instalación del usuario (desde este PC); prueba en una salida con Auto bajándose a andar ≥ 30 s.
+- El usuario deja **todas las pruebas en exterior para más adelante** y sigue con lo pendiente: **aprueba la spec 017**
+  (copia automática en Documentos/TabataTrainer/Copias tras cada sesión). Escritos `plan.md` y `tasks.md` de la 017
+  (T-01 núcleo puro, T-02 copia automática, T-03 Ajustes, T-04 importar). Sin código aún.
 
 ## 2026-12-07 (5.º hilo, corto) — Salida en bici pospuesta; T-05 autorizada; relevo
 - El usuario pospone la salida en bici y **autoriza empezar la T-05**. Este hilo solo deja el relevo

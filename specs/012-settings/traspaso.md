@@ -8,6 +8,8 @@
   Logcat «🚶 Deporte: pasa a A pie en Ns (pasos sin pedalear, RF-7.2)» y «Tramo de actividad cerrado en Ns por paso
   a A pie»; en semáforos no debe salir. Se puede juntar con la salida en bici pendiente (guion de abajo; al acabar,
   andar 1 min antes de Detener). La T-06 no existe: tras la T-05, nada nuevo sin permiso.
+- **Las pruebas en exterior, más adelante** (lo dice el usuario). Mientras, se trabaja en la **spec 017** (aprobada el
+  2026-12-07): ver `specs/017-auto-backup/` (`plan.md`, `tasks.md`).
 
 ---
 

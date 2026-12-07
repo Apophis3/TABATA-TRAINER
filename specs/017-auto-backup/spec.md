@@ -1,8 +1,8 @@
 # Spec 017 — Copia de seguridad automática de las rutas
 
-Estado: **BORRADOR, sin aprobar** (propuesta del agente, 2026-12-06 por la noche). No se programa nada hasta que el
-usuario la apruebe (Clave 2). El diseño lo propone el agente (el usuario pidió que las decisiones de interfaz las tome
-el agente).
+Estado: **aprobada por el usuario el 2026-12-07** (respuestas: Documentos/TabataTrainer/Copias y copia tras cada
+sesión, lo propuesto). El diseño lo propone el agente (el usuario pidió que las decisiones de interfaz las tome el
+agente). Plan en `plan.md`, tareas en `tasks.md`.
 
 ## Problema
 - El 2026-12-06 a las 11:44 se instaló la app desde el otro PC, con otra clave de firma: hubo que desinstalar y se
@@ -46,6 +46,19 @@ el agente).
 - Clave de firma compartida (`signingConfigs` en el repo): es otra propuesta; con esta spec, perder la base deja de
   ser grave aunque vuelva a pasar.
 
-## Preguntas para el usuario
-1. ¿Te vale Documentos/TabataTrainer/Copias (visible desde el PC) o la prefieres en Descargas?
-2. ¿Copia tras cada sesión (propuesto) o solo tras las rutas?
+## Casos límite (añadidos al aprobarla, 2026-12-07)
+- **Android 9 o anterior** (minSdk 26): escribir en Documentos pide permiso de almacenamiento → no hay copia
+  automática; en Ajustes, «Copias automáticas: necesitan Android 10 o superior». (S22 y Tab S9 van con Android 14+.)
+- **Limpieza (D4) solo de las copias propias:** tras reinstalar con otra firma, la app no ve ni borra las copias de la
+  instalación anterior (Android lo impide); se quedan en la carpeta hasta que el usuario las borre.
+- **Nombre repetido** (dos copias en el mismo minuto): Android añade « (1)»; se acepta.
+- **Copia que no es de la app** (otro archivo, base dañada): «Este archivo no es una copia de Tabata Trainer»; no se
+  toca nada.
+- **Copia demasiado antigua** (esquema sin migración hasta hoy, p. ej. anterior a la v4): «Copia demasiado antigua
+  para importarla».
+- **Sesión a medias en la copia** (`isCompleted = 0` de una ruta que se estaba grabando): entra igual; es lo que había.
+- Importar con una ruta o un Tabata en marcha: el botón sale en gris («Detén la sesión para importar»).
+
+## Preguntas para el usuario (respondidas el 2026-12-07)
+1. ¿Documentos/TabataTrainer/Copias o Descargas? → **Documentos/TabataTrainer/Copias.**
+2. ¿Copia tras cada sesión o solo tras las rutas? → **Tras cada sesión** (Ruta Libre y Tabata).
