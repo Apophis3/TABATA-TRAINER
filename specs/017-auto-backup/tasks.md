@@ -32,5 +32,9 @@ total del XML). Spec aprobada por el usuario el 2026-12-07. Último total antes 
   `SettingsScreen` (+ `SettingsViewModel.backupNow`), `BackupWarning` en `HomeScreen` (+ `HomeViewModel.backupFailed`).
   «Importar copia…» sale en gris con «Importar copia: próximamente». Tests: `BackupStatusTextTest` (4) → **709/709 en
   verde** (XML 2026-12-07 11:50).
+  **Prueba 2026-12-07 (BUILD 220, instalada 11:53 sin desinstalar):** «Hacer copia ahora» dos veces → Logcat
+  11:53:45 y 11:53:52 «💾 Copia hecha: tabata_20261207_1153_v13.db (33 sesiones, 2184 KB; botón de Ajustes)»; en
+  la carpeta, `tabata_20261207_1153_v13.db` y `tabata_20261207_1153_v13 (1).db` (nombre repetido, caso límite
+  aceptado). Sin cierres.
 - [ ] T-04 **Importar copia** (plan §4): selector de archivos, comprobación de versión, migración en la caché y
   unión sin duplicar. Usuario: tests, instalar, importar una copia de la T-02 (0 nuevas) y una antigua.

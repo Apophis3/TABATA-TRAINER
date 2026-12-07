@@ -27,6 +27,7 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **017 · T-03 código hecho** (sin compilar; autorizada): Ajustes → «Copias de seguridad» (última copia, carpeta,
   «Hacer copia ahora», importar en gris) y aviso «La última copia falló» en Home. Tests **709/709 en verde** (XML 11:50).
 - El usuario no veía la copia en el PC: el S22 tenía el USB en «solo carga» (sin MTP).
+- **BUILD 220** instalada (11:53): «Hacer copia ahora» funciona (dos copias, la segunda con « (1)»). T-03 probada.
 
 ## 2026-12-07 (5.º hilo, corto) — Salida en bici pospuesta; T-05 autorizada; relevo
 - El usuario pospone la salida en bici y **autoriza empezar la T-05**. Este hilo solo deja el relevo
