@@ -153,3 +153,10 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
 - [x] T-10 **Prueba del usuario (fase B).** Salida en bici con Velocidad · Normal y otra con Cadencia · Normal
   (anotar paradas e intervalos reales), y una sesión corta de spinning con Cadencia. Evidencia: lista de vueltas en
   vivo, Logcat de los cortes y el detalle. Cubre R7 a R10; con lo anotado se revisan los umbrales (RF-7.4).
+
+- [ ] T-12 **Cadencia media sin ceros y columna «con paradas»** (plan §8 quater; D21, RF-2.5 cambiado, RF-2.6,
+  RF-2.7; RF-2.8 pendiente de decidir). Aprobada por el usuario el 2026-12-07 tras la salida en bici del 07/12.
+  - Agente: núcleo puro con tests, cálculo por segundo en Ruta libre, Tabata y vueltas, campo y migración en Room
+    (13 → 14), columna en el Excel.
+  - Usuario: `./gradlew test`, instalar y una ruta corta en bici con paradas: la media del detalle y la del Excel
+    coinciden y no cuentan las paradas; la columna «con paradas» sale más baja.

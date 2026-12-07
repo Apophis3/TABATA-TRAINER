@@ -79,6 +79,15 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   Bici) Sin ruta en marcha («PREPARADO», al abrir la pantalla o tras Detener), la página 1 sale **como empezará la
   siguiente ruta**, según la pastilla «Deporte»: Auto o A pie → a pie; Bici → bici. Las páginas 3 y 4 siguen con el
   deporte de la ruta terminada (RF-3.8). Diseño del agente (el usuario le deja decidir la interfaz).
+- **D21** (2026-12-07, aprobada por el usuario tras la salida en bici del 07/12 contrastada con el FIT del Garmin:
+  la app guardó 11,7 rpm de cadencia media, el detalle enseñaba 48 y Garmin 52) **Cierra lo «sin decidir» de D18.**
+  La cadencia media de bici (rpm) **no cuenta los ceros**: mide cómo pedaleas, no el rato parado. En **Ruta libre y en
+  Tabata**, en la **sesión y en las vueltas** (RF-2.6). Los **segundos sin dato** (el cadenciómetro no emite: corte
+  del ANT+ o del BLE, como el 07/12 de 13:06 a 13:21) **nunca cuentan**, ni como cero ni como nada; un **0 rpm real**
+  (el sensor emite y dice 0) sí es dato. La media **con ceros** no se tira: va en el Excel como columna aparte
+  **«Cadencia media con paradas»** (RF-2.7). Hoy el Excel y las vueltas **leen la cifra guardada** al Detener (no
+  recalculan); solo el detalle de la sesión recalcula desde las lecturas por segundo. Recalcular al abrir para que
+  las rutas ya grabadas salgan bien queda **pendiente de decidir** (RF-2.8).
 
 ## Requisitos
 
@@ -115,7 +124,20 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
 - **RF-2.5** (D18) Cuando la sesión o una vuelta (manual, AUTO o por actividad) guarda **una sola** cadencia media y
   máxima, sale de **C1 si C1 dio alguna lectura > 0**; si no, de **C2 si dio alguna > 0**; si ninguno dio más de 0,
   como antes (C1 si tiene lecturas, si no C2). Igual con el pulso (HR1 / HR2) y el pulso mínimo de la sesión. La media
-  del hueco elegido sigue contando sus ceros, como hoy. Las sesiones ya grabadas no cambian.
+  del hueco elegido ya **no cuenta sus ceros** (D21, RF-2.6). Las sesiones ya grabadas no cambian.
+- **RF-2.6** (D21) La cadencia media en rpm de la sesión (Ruta libre y Tabata) y de cada vuelta (manual, AUTO, por
+  actividad) es la media **por segundo** de los segundos en que el cadenciómetro del hueco elegido (RF-2.5) emite y
+  da **más de 0**. Ni los ceros ni los segundos sin dato cuentan (sin dato = nada del cadenciómetro en los últimos
+  5 s, la regla de «emite» de RF-2.4). Sin ningún segundo pedaleando, «--». Vale para la pantalla, el detalle, las
+  vueltas y el Excel. La cadencia máxima y la de carrera (pasos/min) no cambian.
+- **RF-2.7** (D21) Columna **«Cadencia media con paradas»** en el Excel, en el resumen y en la tabla de vueltas: media
+  por segundo de los segundos en que el cadenciómetro emite, **ceros incluidos**; los segundos sin dato no cuentan.
+  Se calcula al Detener y se guarda (nuevo campo en Room para la sesión y la vuelta, migración 13 → 14). Rutas y
+  sesiones grabadas antes: «--» (las lecturas por segundo no guardan los ceros y no se distingue un 0 de un hueco).
+- **RF-2.8** (D21, **pendiente de decidir por el usuario**) Recalcular la media sin ceros **al abrir** el detalle y
+  **al exportar** el Excel, desde las lecturas por segundo y las horas de inicio y fin de cada vuelta, para que las
+  rutas ya grabadas la enseñen bien sin reescribir la base. Si no se aprueba, las ya grabadas siguen con la cifra
+  guardada (en la ruta del 07/12, 11,7).
 
 #### R3 — Pantalla en vivo en Bici
 - **RF-3.1** (D19) El hueco «Cadencia / Ritmo» enseña la cadencia en rpm mientras haya algún cadenciómetro conectado,

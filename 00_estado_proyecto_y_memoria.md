@@ -40,6 +40,11 @@ memoria privada de Claude. **Lo más reciente arriba.**
   con pantalla apagada** (Bluetooth apagado). La base solo guarda rutas desde el 02/12 (35 sesiones); 02, 03 y 04/12
   sin huecos; 04/12 11:29 ya tuvo solo 27 % de pulso. Sin datos de meses atrás para comparar.
 - **Decidido por el usuario:** confirmación al pulsar Terminar (requiere spec antes del código).
+- **Spec 011 · D21 aprobada** (cadencia media sin ceros en Ruta y Tabata, sesión y vueltas; los segundos sin dato no
+  cuentan; columna «Cadencia media con paradas» en el Excel). Escritos RF-2.6, RF-2.7, plan §8 quater y **T-12**
+  (sin código). Hallado: el Excel y las vueltas leen la cifra guardada al Detener; solo el detalle recalcula. La media
+  de hoy suma cada mensaje del sensor, con ceros (11,7), no cada segundo. **RF-2.8** (recalcular al abrir para las
+  rutas viejas) pendiente de decidir.
 
 ## 2026-12-07 (6.º hilo) — 012 · T-05 (Auto abierto): port y código, sin compilar
 - Base del S22 copiada por `run-as` en solo lectura a `backup_db_20261207/` (BUILD 213, clave `5d2f6c10` = la de

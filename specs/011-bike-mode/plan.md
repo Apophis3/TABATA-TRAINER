@@ -227,6 +227,21 @@ decisiones D5–D9 de la spec.
 - Tests en `DualSlotSamplesTest`: C1 solo con ceros y C2 con datos → C2; los dos con datos → C1; los dos solo con
   ceros → C1 (media 0, como antes). Los actuales siguen valiendo.
 
+## 8 quater. Cadencia media sin ceros y «con paradas» (RF-2.6 a RF-2.8, D21) — T-12
+- **Por qué cambia el cálculo:** hoy `DualSlotSamples` suma **cada mensaje** del sensor (no cada segundo), con
+  ceros. En la ruta del 07/12 eso dio 11,7 rpm; el Garmin, por segundo y con ceros, 33,9; sin ceros, 52,4.
+- **Núcleo puro (nuevo, con tests):** media de una lista de valores por segundo (`Float?`, null = sin dato) → media
+  pedaleando (> 0) y media con paradas (no null). Sin Android.
+- **Servicios:** cada segundo, por hueco, si el cadenciómetro emite se anota su rpm (también 0) para la sesión y las
+  vueltas; si no emite, nada. Ruta libre (`FreeRideService`, tictac de 1 s) y Tabata (`WorkoutService`). Las vueltas
+  por actividad (`ActivityLapTracker`) igual. Cambio del cálculo, no del ciclo de vida de los servicios.
+- **Room:** campo nuevo `avgCadenceWithStops` (Float?, null en lo ya grabado) en `workout_sessions` y `lap_records`;
+  migración 13 → 14 con test de migración. Contratos de `SensorManager` sin cambios.
+- **Excel:** columna «Cadencia media con paradas» en el resumen (Ruta y Tabata) y en la tabla de vueltas.
+- **RF-2.8** solo si el usuario lo aprueba: recalcular al abrir y al exportar desde `sensor_readings` (ya guardan
+  solo cadencias > 0, así que su media es justo la sin ceros) y las horas de cada vuelta.
+- **Comprobación:** la ruta del 07/12 (base copiada) y el FIT del Garmin: sin ceros ≈ 48–52 rpm.
+
 ## 9. Riesgos
 - **Umbrales:** 5 / 3 km/h y 75 / 70 rpm son valores de partida (D6). Se fijan con un port en Python
   (`herramientas/bike_port.py`, `python -I`) sobre la salida del 03/12 y las siguientes, antes de la T-08.
