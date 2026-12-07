@@ -18,6 +18,8 @@ Estado: **BORRADOR (2026-12-07, 9.º hilo).** Pendiente de aprobación del usuar
 - **D4 En Ajustes de la app, una opción para que el widget salga en la pantalla de inicio** (no es un permiso: es
   ponerlo).
 - **D5 (elegida antes en este hilo) Tarjeta en Inicio** de la app con la misma cifra.
+- **D6 Unidades como Samsung Health** (captura de «Unidades de medida» del S22): cm, kg, °C, km, mg/dl, mmHg, %, ml.
+  Apuntadas en `AGENTS.md` (Estilo y Convenciones) para toda la app.
 
 ## Propuestas del agente (pendientes de aceptar)
 - **P1 Pasos del móvil desde Health Connect** — **ACEPTADA por el usuario (2026-12-07: «Sí, Health Connect»).** Hoy la app **no** lee los pasos de Samsung: usa el contador de pasos

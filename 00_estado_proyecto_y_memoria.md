@@ -35,6 +35,10 @@ memoria privada de Claude. **Lo más reciente arriba.**
   `total_cycles`) × 2 = **≈ 10.200**; con los datos de la app solo 1.353 vueltas (huecos) → ≈ 7.700. Visto: la app
   **no** lee los pasos de Samsung (solo el contador del teléfono durante la Ruta libre) → propuesta Health Connect.
   Los cadenciómetros (BLE y ANT+) mandan vueltas acumuladas → propuesta de contarlas en vez de sumar rpm.
+- **Health Connect aceptado** para leer los pasos del móvil (spec 020, P1).
+- **Unidades de medida = las de Samsung Health** (captura del usuario): altura cm, peso kg, temperatura °C,
+  distancia km, glucosa mg/dl, tensión mmHg, HbA1c %, agua ml. Apuntadas en `AGENTS.md` y spec 020 (D6). La app ya
+  no usa ninguna otra (revisado: ni millas, ni libras, ni °F).
 - T-03 sigue sin validar en el S22 por Logcat (`adb` no ve el móvil); el usuario dice que el botón le encanta.
 
 ## 2026-12-07 (8.º hilo) — Terminar con confirmación · T-01 (núcleo puro) completada
