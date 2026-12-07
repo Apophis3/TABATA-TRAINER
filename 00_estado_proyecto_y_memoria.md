@@ -32,8 +32,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
   215 (`version.properties` sin subir). El usuario canceló (no se borró nada); subido BUILD a 222 → instalada la
   **224** (17:57). Logcat: «🧹 Purga de la papelera: 0 borradas», sin errores. Copia de la base en solo lectura:
   **versión 14**, `integrity_check` ok, 35 sesiones (35 visibles), 14 813 puntos GPS (todos tramo 0), 16 463
-  lecturas, 190 vueltas: igual que antes de instalar; las tres columnas nuevas con su tipo. Faltan: tests (no había
-  XML) y la prueba de borrar y recuperar.
+  lecturas, 190 vueltas: igual que antes de instalar; las tres columnas nuevas con su tipo.
+- **Tests T-02: 742/742 en verde** (XML 17:58 UTC; `TrashMigrationTest` 6/6). Falta la prueba de borrar y recuperar.
 - **Ojo, versión de la base:** la papelera ha usado la migración 13 → 14; la cadencia media sin ceros (011, T-12) pasa
   a **14 → 15** (corregido en su spec, plan y tasks). Tras instalar esta versión, **instalar una APK anterior borra
   todas las sesiones** (`fallbackToDestructiveMigrationOnDowngrade`): en el portátil, `git pull` antes de compilar.
