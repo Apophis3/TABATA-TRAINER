@@ -1,7 +1,7 @@
 # Spec 019 — Terminar con confirmación, papelera y «Seguir esta salida»
 
-Estado: **BORRADOR, sin aprobar.** Los puntos 1–5 los ha decidido el usuario (2026-12-07); el resto es una propuesta
-del agente. Toca el ciclo de vida de `FreeRideService` / `WorkoutService`, Room y `NavGraph.kt`: necesita análisis de
+Estado: **APROBADA (2026-12-07).** El usuario decidió D1–D5 y aceptó las propuestas P1–P7 («Acepto las
+propuestas»). Falta `plan.md` y `tasks.md`. Toca el ciclo de vida de `FreeRideService` / `WorkoutService`, Room y `NavGraph.kt`: necesita análisis de
 impacto (Clave 3) y `plan.md` antes de programar.
 
 ## Problema
@@ -20,7 +20,7 @@ impacto (Clave 3) y `plan.md` antes de programar.
 - **D5** Durante **6 horas** después de terminar, ofrece **«Seguir esta salida»**. Continúa en un **tramo nuevo**, y
   el tiempo entre medias **cuenta como pausa**.
 
-## Propuestas del agente (a confirmar)
+## Propuestas del agente (aceptadas por el usuario el 2026-12-07)
 - **P1 Pulsación de 2 s:** el botón Parar muestra un anillo que se llena en 2 s. Si se suelta antes, no pasa nada y
   sale un aviso corto «Mantén pulsado para terminar». Vibración corta al completar los 2 s.
 - **P2 Mientras la hoja está abierta, la grabación sigue** (no se pierde nada si se tarda en elegir). La hora de fin
@@ -73,7 +73,7 @@ impacto (Clave 3) y `plan.md` antes de programar.
 - Sesiones en la papelera que siguen ocupando sitio y entrando en la copia automática durante 30 días (aceptable).
 - «Seguir esta salida» con el GPS lejos del punto final: no se suma ese salto (P7).
 
-## Preguntas para el usuario
-1. ¿La grabación sigue mientras la hoja está abierta (P2) o se pausa al soltar el botón?
-2. ¿Borrar desde el historial también va a la papelera (P5)?
-3. ¿«Seguir esta salida» solo en Ruta libre (P7) o también en Tabata?
+## Preguntas resueltas (2026-12-07)
+1. La grabación **sigue** mientras la hoja está abierta (P2).
+2. Borrar desde el historial **también va a la papelera** (P5).
+3. «Seguir esta salida» **solo en Ruta libre** (P7).
