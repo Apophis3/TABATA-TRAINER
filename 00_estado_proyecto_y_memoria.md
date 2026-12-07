@@ -6,6 +6,21 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-07 (7.º hilo) — Diagnóstico de la salida en bici (BUILD 222); sin código
+- Base del S22 copiada en solo lectura; Logcat de la ruta perdido (buffer desde 14:18); `raw_log` apagado. Evidencia:
+  BD, `logcat -b events`, `dumpsys bluetooth_manager`.
+- **Sesión corta (12:07–12:11):** sin pulso (ni BLE), cadencia sí. Nada la cierra salvo el botón Terminar (un toque,
+  sin confirmar): lo más probable, un toque sin querer. El pincho ANT+ se enchufó a las 12:12:12.
+- **Sesión larga (12:13–13:31):** el usuario **apagó el Bluetooth 12:29:37 → 13:26:20** para «forzar ANT+»: sin
+  respaldo BLE. Pantalla apagada 12:30–13:20. Desde ~12:32 faltan ~40 % de segundos (pulso y cadencia a la vez,
+  ciclo ~15 s). **13:05:49–13:22:17 sin pulso ni cadencia**: el servicio USB de ANT+ dispara su CPU (pincho atascado).
+- **FC máx 167 falsa:** pico a las 12:19:24 parado (76 → 167 → 62 en segundos), al tocar el Bluetooth. La real
+  (~178–180 según el usuario) cae probablemente en el hueco de 13:05–13:22.
+- Registro: la banda Geonaute está como **dos aparatos sin unir** (BLE y `ANT:33951`); el cadenciómetro sí está unido.
+- **Spec 007 R13 sin hacer** (`tasks.md`): `AntRadio` busca 15 s / pausa 15 s siempre (`wantsAntSearch` = menos de 2
+  canales), nunca cada 120 s. Pista para los cortes, sin confirmar.
+- Propuesto al usuario: unir la banda en «Dispositivos», no apagar el Bluetooth, prueba en casa con pantalla apagada.
+
 ## 2026-12-07 (6.º hilo) — 012 · T-05 (Auto abierto): port y código, sin compilar
 - Base del S22 copiada por `run-as` en solo lectura a `backup_db_20261207/` (BUILD 213, clave `5d2f6c10` = la de
   este PC).
