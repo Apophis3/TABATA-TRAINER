@@ -14,7 +14,7 @@ el usuario el 07/12 (12.º hilo).
     8–10 no tienen UPSERT), `MIGRATION_14_15`, base en la versión 15, `provideStepMinuteDao`. SQL probado con
     `herramientas/migration_sql_test.py` sobre la copia: ningún dato cambia, columnas como la entidad, suma por minuto
     bien. Copia de la base del S22 (22:25, md5 9bf2551f…) en `backup_db_20261207_pasos/` (sin subir a git). Test
-    nuevo `StepMinuteMigrationTest` (4). **Falta que el usuario pase los tests e instale.**
+    nuevo `StepMinuteMigrationTest` (4). Tests del usuario **773/773** (22:29); copia sigue igual a la del móvil. **Falta instalar y comprobar la base.**
 - [ ] T-03 **Servicio «Contando pasos»** (plan §3–§4): aviso fijo, arranque al encender, interruptor en Ajustes;
   franja y widget con el podómetro propio.
 - [ ] T-04 **Sexo en el perfil** (plan §5).
