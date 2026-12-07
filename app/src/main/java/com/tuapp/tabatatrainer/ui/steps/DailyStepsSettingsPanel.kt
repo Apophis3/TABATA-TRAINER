@@ -1,11 +1,10 @@
 package com.tuapp.tabatatrainer.ui.steps
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import android.Manifest
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,8 +20,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,15 +39,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.tuapp.tabatatrainer.data.steps.HealthConnectSteps
+import com.tuapp.tabatatrainer.service.PedometerService
 import com.tuapp.tabatatrainer.util.steps.DailySteps
 
 /**
- * Spec 020, plan §5: sección «Pasos del día» de Ajustes. Permiso de Health Connect, meta del día y el botón para
- * poner el widget en la pantalla de inicio.
+ * Spec 020, plan §5 (spec 021, plan §3): sección «Pasos del día» de Ajustes. Interruptor del podómetro propio,
+ * meta del día y el botón para poner el widget en la pantalla de inicio.
  */
 @Composable
 fun DailyStepsSettingsPanel() {
@@ -56,16 +54,25 @@ fun DailyStepsSettingsPanel() {
     val context = LocalContext.current
     val snapshot by vm.snapshot.collectAsState()
     val goal by vm.goal.collectAsState()
-    val background by vm.backgroundAllowed.collectAsState()
+    val pedometerOn by vm.pedometerEnabled.collectAsState()
     val widgets by vm.widgetsPlaced.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.reload() }
 
-    val askPermission = rememberLauncherForActivityResult(
-        PermissionController.createRequestPermissionResultContract()
-    ) { vm.reload() }
+    // Spec 021, P3: el podómetro necesita el permiso de actividad física (desde Android 10)
+    val askActivityPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            vm.setPedometerEnabled(true)
+        } else {
+            Toast.makeText(
+                context, "Sin el permiso de actividad física no se pueden contar los pasos", Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Caption("Pasos del móvil (Samsung Health, por Health Connect) + bici: 1 vuelta de pedal = 2 pasos.")
+        Caption("Pasos caminando (los cuenta la app con el sensor del móvil) + bici: 1 vuelta de pedal = 2 pasos.")
 
         snapshot?.let { s ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -78,34 +85,28 @@ fun DailyStepsSettingsPanel() {
             }
         }
 
-        // Health Connect
-        when (snapshot?.status) {
-            HealthConnectSteps.Status.OK -> {
+        // Spec 021, P3: podómetro propio todo el día
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Contar pasos todo el día", fontWeight = FontWeight.Medium)
                 Caption(
-                    if (background) "Health Connect: permiso dado (también en segundo plano)."
-                    else "Health Connect: permiso dado. Sin el de segundo plano, el widget solo trae los pasos " +
-                        "del móvil al abrir la app."
+                    if (pedometerOn) "Aviso fijo «Contando pasos» en la barra. Vuelve a arrancar solo al encender el móvil."
+                    else "Apagado: no se cuentan los pasos caminando."
                 )
-                if (!background) {
-                    OutlinedButton(onClick = { askPermission.launch(HealthConnectSteps.PERMISSIONS) }) {
-                        Text("Permitir leer en segundo plano")
+            }
+            Spacer(Modifier.width(8.dp))
+            Switch(
+                checked = pedometerOn,
+                onCheckedChange = { on ->
+                    if (on && !PedometerService.hasPermission(context) &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    ) {
+                        askActivityPermission.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+                    } else {
+                        vm.setPedometerEnabled(on)
                     }
-                }
-            }
-            HealthConnectSteps.Status.NO_PERMISSION -> {
-                Caption("Falta el permiso para leer los pasos del móvil.")
-                OutlinedButton(onClick = { askPermission.launch(HealthConnectSteps.PERMISSIONS) }) {
-                    Text("Dar permiso en Health Connect")
-                }
-                TextButton(onClick = { openHealthConnect(context) }) { Text("Abrir Health Connect") }
-            }
-            HealthConnectSteps.Status.NEEDS_UPDATE -> {
-                Caption("Hay que actualizar Health Connect.")
-                OutlinedButton(onClick = { openStore(context) }) { Text("Actualizar Health Connect") }
-            }
-            HealthConnectSteps.Status.NOT_AVAILABLE ->
-                Caption("Health Connect no está en este móvil: solo se cuentan los pasos de la bici.")
-            null -> Unit
+                },
+            )
         }
 
         GoalField(goal, vm::setGoal)
@@ -158,23 +159,4 @@ private fun GoalField(goal: Int, onSave: (Int) -> Boolean) {
 @Composable
 private fun Caption(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-private fun openHealthConnect(context: Context) {
-    val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        "android.health.connect.action.HEALTH_HOME_SETTINGS"
-    } else {
-        "androidx.health.ACTION_HEALTH_CONNECT_SETTINGS"
-    }
-    runCatching { context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        .onFailure { Toast.makeText(context, "No se pudo abrir Health Connect", Toast.LENGTH_SHORT).show() }
-}
-
-private fun openStore(context: Context) {
-    val uri = Uri.parse("market://details?id=${HealthConnectSteps.PROVIDER_PACKAGE}&url=healthconnect%3A%2F%2Fonboarding")
-    runCatching {
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.vending").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-    }.onFailure { Toast.makeText(context, "No se pudo abrir la tienda", Toast.LENGTH_SHORT).show() }
 }

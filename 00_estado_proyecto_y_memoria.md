@@ -17,6 +17,10 @@ memoria privada de Claude. **Lo más reciente arriba.**
   `backup_db_20261207_pasos/` (22:25). Test nuevo `StepMinuteMigrationTest`. Tests **773/773**; la base del móvil sigue igual a la copia. Instalada la **232**: base en la 15, íntegra, sin perder nada (37 sesiones, 20.660 lecturas,
   17.370 puntos, 214 vueltas), Logcat sin errores → T-02 completada. Desde ahora, instalar una APK anterior borra
   las sesiones: `git pull` antes de compilar.
+- **T-03 «Servicio Contando pasos»** escrita (plan §3–§4 precisados antes: arranque desde `MainActivity` y no desde
+  `TabataApp`, también al instalar versión nueva, apagar borra la base, Health Connect sale de Ajustes). Servicio
+  `PedometerService` (tipo health), `PedometerBootReceiver`, `PedometerSettings`, `PedometerTime` (5 tests),
+  repositorio con `step_minutes`. **Falta: tests (778), instalar y prueba corta.**
 
 ## 2026-12-07 (11.º hilo) — Pasos del día con la bici · ruta de hoy completada con el Garmin
 - Instalada la **228**, tests **747/747**. Logcat: `HC=OK` (permiso dado) pero **móvil=0**: Samsung Health no pasa sus

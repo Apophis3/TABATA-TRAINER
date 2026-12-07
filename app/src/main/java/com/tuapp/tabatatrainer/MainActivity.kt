@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.tuapp.tabatatrainer.navigation.NavGraph
+import com.tuapp.tabatatrainer.service.PedometerService
 import com.tuapp.tabatatrainer.ui.devices.NewDevicePrompt
 import com.tuapp.tabatatrainer.ui.theme.TabataTrainerTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -82,6 +83,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun setupContent() {
+        // Spec 021, plan §3: el podómetro arranca con la app delante (en segundo plano Android 12+ no lo deja)
+        PedometerService.startIfAllowed(this, "app abierta")
         setContent {
             TabataTrainerTheme {
                 Surface(

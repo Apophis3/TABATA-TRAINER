@@ -18,6 +18,13 @@ el usuario el 07/12 (12.º hilo).
     lecturas / 17.370 puntos GPS / 214 vueltas (igual que la copia), Logcat sin errores (`bici=5211`).
 - [ ] T-03 **Servicio «Contando pasos»** (plan §3–§4): aviso fijo, arranque al encender, interruptor en Ajustes;
   franja y widget con el podómetro propio.
+  - Código hecho (12.º hilo): `service/PedometerService.kt` (tipo health, aviso «Contando pasos · N hoy», lotes de
+    60 s, escribe cada 5 s como mucho, widget cada 5 min, vuelve a 0 a medianoche), `PedometerBootReceiver`
+    (encendido e instalación nueva), `PedometerSettings`, `util/steps/PedometerTime.kt`, arranque desde
+    `MainActivity`, `DailyStepsRepository` con `step_minutes` vía `DailyActivitySummary` (Health Connect fuera),
+    interruptor en Ajustes (bloque de Health Connect quitado), icono `ic_steps`. Manifiesto:
+    `FOREGROUND_SERVICE_HEALTH`, `RECEIVE_BOOT_COMPLETED`. Test nuevo `PedometerTimeTest` (5). **Falta: tests (778),
+    instalar y prueba corta.**
 - [ ] T-04 **Sexo en el perfil** (plan §5).
 - [ ] T-05 **Pantalla «Pasos de hoy»** (plan §6).
 - [ ] T-06 **Prueba del usuario:** un día entero con el servicio encendido; comparar con Samsung Health (pasos,

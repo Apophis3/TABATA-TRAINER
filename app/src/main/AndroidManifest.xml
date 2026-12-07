@@ -26,6 +26,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"
         tools:targetApi="34" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Spec 021: podómetro propio todo el día (servicio tipo health y arranque al encender el móvil) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"
+        tools:targetApi="34" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Vibración para alertas -->
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -90,6 +94,23 @@
             android:foregroundServiceType="connectedDevice|location"
             android:exported="false"
             tools:targetApi="34" />
+
+        <!-- Spec 021: podómetro propio todo el día («Contando pasos») -->
+        <service
+            android:name=".service.PedometerService"
+            android:foregroundServiceType="health"
+            android:exported="false"
+            tools:targetApi="34" />
+
+        <!-- Spec 021: vuelve a arrancar el podómetro al encender el móvil o al instalar una versión nueva -->
+        <receiver
+            android:name=".service.PedometerBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Spec 020: widget «Pasos del día» (móvil + bici) -->
         <receiver

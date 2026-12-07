@@ -45,22 +45,33 @@ Estado: **APROBADO (2026-12-07)**, va con `spec.md`. Rutas relativas a `app/src/
   a 15 → 16.
 
 ## §3 Servicio (T-03) — `service/PedometerService.kt`
-- Foreground service tipo `health` (permiso `FOREGROUND_SERVICE_HEALTH`), aviso fijo de prioridad mínima
-  «Contando pasos · 5.750 hoy» (canal propio, sin sonido). Toque = abre la app.
-- Listener propio de `TYPE_STEP_COUNTER` con lotes de 60 s (`maxReportLatencyUs`). Cada lote → `StepMinuteAccumulator`
-  → `StepMinuteDao.addSteps`. A `onReading` va la hora **de cada lectura** (la del `SensorEvent`, pasada a hora
-  del reloj), no la de llegada del lote: si no, los pasos de un lote caerían en el minuto de llegada y se colarían
-  como «caminando» justo después de pedalear (P5). El último valor del contador y su hora se guardan en `PedometerSettings`
-  (SharedPreferences) para seguir tras un cierre del proceso.
+- Foreground service tipo `health` (permiso `FOREGROUND_SERVICE_HEALTH`; en Android 14+ exige además el permiso de
+  actividad física, que ya pide la app). Aviso fijo de prioridad mínima «Contando pasos · 5.750 hoy» (canal propio,
+  sin sonido, se actualiza con cada lote y vuelve a 0 a medianoche). Toque = abre la app.
+- Antes de arrancarlo se comprueba el interruptor y el permiso (sin permiso, Android 14+ cerraría la app). Dentro,
+  `startForeground` lo primero, con captura de errores: si falla, se apunta en Logcat y el servicio se para. Puede
+  recibir varios arranques (app, encendido, reinicio del sistema): el sensor se registra una sola vez.
+- Listener propio de `TYPE_STEP_COUNTER` con lotes de 60 s (`maxReportLatencyUs`). Cada lectura →
+  `StepMinuteAccumulator` → `StepMinuteDao.addSteps`. A `onReading` va la hora **de cada lectura** (la del
+  `SensorEvent`, pasada a hora del reloj con `PedometerTime.eventWallTime`, puro y con tests; si sale en el futuro o
+  de hace más de un día, la hora actual), no la de llegada del lote: si no, los pasos de un lote caerían en el minuto
+  de llegada y se colarían como «caminando» justo después de pedalear (P5). La base (último valor del contador y
+  número de arranque) se guarda en `PedometerSettings` (SharedPreferences) para seguir tras un cierre del proceso.
 - Refresca el widget como mucho cada 5 min si hubo pasos.
-- `BootReceiver` (`RECEIVE_BOOT_COMPLETED`) lo arranca al encender el móvil si el interruptor está encendido. También
-  arranca al abrir la app (`TabataApp`).
+- Arranque: `BootReceiver` con `BOOT_COMPLETED` (al encender el móvil) y `MY_PACKAGE_REPLACED` (al instalar una
+  versión nueva, que para el servicio), si el interruptor está encendido; y al abrir la app desde `MainActivity`
+  (no desde `TabataApp`: el proceso también arranca en segundo plano, p. ej. por el widget, y ahí Android 12+ no deja
+  arrancar servicios en primer plano).
 - Ajustes → «Pasos del día»: interruptor «Contar pasos todo el día» (P3), con el permiso de actividad física si
-  falta. Ciclo de vida de `WorkoutService` / `FreeRideService` **sin cambios**.
+  falta. Al apagarlo se para el servicio y **se borra la base**: al volver a encenderlo no se suman los pasos dados
+  mientras estuvo apagado (P2). Ciclo de vida de `WorkoutService` / `FreeRideService` **sin cambios**.
 
 ## §4 Total, franja y widget (T-03)
-- `DailyStepsRepository`: caminando = `step_minutes` de hoy quitando los minutos con pedaleo (P5); Health Connect
-  fuera del total (P1). Franja «Pasos hoy» y widget: caminando + bici como ahora.
+- `DailyStepsRepository`: caminando y bici salen de `DailyActivitySummary.compute` (una sola regla para franja,
+  widget, aviso y la pantalla de T-05): `step_minutes` de hoy quitando los minutos con pedaleo (P5). Health Connect
+  fuera del total (P1): su bloque sale de Ajustes; la clase y las entradas del manifiesto se quedan sin uso.
+- Franja «Pasos hoy» y widget: caminando + bici como ahora. El servicio pide los pasos sin escribir en Logcat la
+  línea `👣 Hoy` cada minuto.
 
 ## §5 Perfil (T-04)
 - `UserProfile.sex` (`MALE` / `FEMALE` / null) en `ProfileSettings` y una fila «Sexo» en Ajustes → Perfil.
