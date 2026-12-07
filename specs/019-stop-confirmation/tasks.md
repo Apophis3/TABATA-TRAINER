@@ -16,7 +16,7 @@ va la última por ser la más delicada.
   `2471e302` + `af005438`): 3580 puntos GPS (tramos 0 y 1), 2720 lecturas, 50 vueltas 1–50 sin repetir, series
   AUTO 1–16 / ACTIVITY 1–32 / MANUAL 1–2, distancias +326,6 m, `integrity_check` ok. **Tests del usuario: 736/736 en verde** (XML 2026-12-07 17:19 UTC, Apo-pc). **Completada.**
 - [ ] T-02 **Papelera en la base** (plan §2): migración (`deletedAt`, `segment`, `continuesSessionId`), filtro
-  doble en las 8 consultas, limpieza de tramos sueltos al abrir (§2 bis, según P8), mover a
+  doble en las 8 consultas, mover a
   la papelera desde Historial y Detalle, purga a los 30 días, pantalla Papelera (Recuperar / Borrar ya), copia
   automática compatible. Antes: SQL de la migración probado con Python sobre una copia de la base.
   Usuario: **copiar la base del S22 antes de instalar**, tests, instalar sin desinstalar, borrar una ruta de prueba y
@@ -30,3 +30,6 @@ va la última por ser la más delicada.
   tramos, botón en Detalle e Inicio durante 6 h, cambio en `NavGraph`. Antes: unión probada con Python sobre una
   copia de la base (las dos rutas del 07/12). Usuario: ruta corta, Guardar, «Seguir esta salida», otra vuelta corta,
   Guardar; ver una sola salida con la suma y el mapa en dos trozos.
+  **Incluye D6 (plan §5 bis):** aviso al abrir «Tienes un tramo sin guardar… ¿Unirlo?» (Unir = unión con cifras
+  rehechas desde la base; No = papelera). Antes: Python sobre una copia para ver qué cifras salen exactas.
+  Usuario: «Seguir esta salida», cerrar la app a la fuerza a mitad, abrirla, Unir; ver la salida con el tramo.

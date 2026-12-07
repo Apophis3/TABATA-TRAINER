@@ -13,8 +13,12 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **T-02 (papelera en la base), punto a — enlace del tramo nuevo** (permiso del usuario): columna
   `workout_sessions.continuesSessionId` en la misma migración (3 columnas). Visible = `deletedAt IS NULL AND
   continuesSessionId IS NULL`. Enlace escrito en el mismo alta del tramo; la unión lo borra. Limpieza de tramos
-  sueltos al abrir, solo los empezados antes de arrancar la app. Escrito en spec, plan §2 / §2 bis / §5 y tasks.
-  **Pendiente del usuario: P8** (tramo suelto o descartado: A borrarlo / B a la papelera como ruta aparte). Sin código.
+  sueltos al abrir, solo los empezados antes de arrancar la app. Escrito en spec, plan §2 / §5 y tasks.
+- **Decisión D6 del usuario (sustituye a la propuesta P8 borrar/papelera):** si la app se cierra o el móvil se apaga
+  durante un tramo de «Seguir esta salida», al abrir la app **avisa y pregunta si unirlo** (lleva el móvil en la
+  mochila y no puede vigilarlo). Unir = cifras rehechas desde la base + unión normal; No = papelera; Descartar a mano
+  = papelera. Va en T-05 (plan §5 bis); T-02 solo crea la columna y el filtro. Sin código.
+- Siguiente: T-02 punto b, probar el SQL de la migración con Python sobre una copia nueva de la base del S22.
 - **Claude Code:** `CLAUDE_CODE_AUTO_COMPACT_WINDOW` = 260000 activo en este hilo (y `autoCompactWindow` 260000).
   Hook de aviso probado con un registro falso de 210.000 tokens: avisa una vez y no repite. El hilo anterior
   compactó en 151–162 mil (aún con 190000). Pendiente ver en qué cifra compacta este hilo.

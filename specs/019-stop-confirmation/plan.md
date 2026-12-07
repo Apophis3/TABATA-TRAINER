@@ -54,19 +54,12 @@ del S22 antes de instalar**.
   `getAllSessions`.
 - `SessionDao` nuevas: `getTrash()` (`deletedAt IS NOT NULL`), `moveToTrash(id, nowMs)` (pone `deletedAt` **y quita
   `continuesSessionId`** en el mismo `UPDATE`: un tramo en la papelera con enlace no saldría en ningún sitio),
-  `restore(id)`, `getExpiredTrash(limitMs)`, `getLooseContinuations(beforeMs)` (§2 bis).
+  `restore(id)`, `getExpiredTrash(limitMs)`.
 - Borrar (P5): los dos sitios de §0 pasan a `moveToTrash`. El borrado de verdad solo desde la Papelera y en la purga.
 - **Purga** al abrir la app (ámbito de la app, en segundo plano): las que lleven > 30 días →
   `SessionDeletion.deleteWithChildren`.
-- **§2 bis — Tramos sueltos** (`continuesSessionId IS NOT NULL`), en la misma tarea de fondo que la purga. Qué se
-  hace con ellos depende de **P8** de la spec (pendiente del usuario): A = `deleteWithChildren`; B = `moveToTrash`.
-  - **Por qué al abrir no puede haber un tramo grabándose:** los dos servicios viven en el mismo proceso que la app
-    (el manifiesto no tiene `android:process`) y `onStartCommand` devuelve `START_NOT_STICKY` y no reanuda nada. Si
-    el proceso arranca, cualquier tramo anterior está muerto.
-  - **Protección contra la carrera:** `TabataApp.onCreate` toma la hora **antes** de lanzar la tarea, y solo se tocan
-    tramos con `startTime` anterior a esa hora. Así una tarea lenta no se lleva un tramo que el usuario acaba de
-    empezar.
-  - Logcat: «🧹 Tramo suelto <id> → borrado | papelera».
+- **Tramos sin guardar:** T-02 solo crea la columna y el filtro; no los toca. Hasta T-05 no puede haber ninguno (solo
+  los crea «Seguir esta salida»). El aviso de D6 va en §5 bis.
 - **Copia automática (017):** añadir el par nuevo a lo que `BackupCompat` sabe migrar; comprobar que
   `BackupMergeSql` importa una copia v13 (sin `deletedAt`, `segment` ni `continuesSessionId`) dejando los valores por
   defecto (null, 0, null). Test.
@@ -98,7 +91,7 @@ del S22 antes de instalar**.
   `insertSession`** de `startRide` (`FreeRideService.kt:748`), no en un `UPDATE` posterior: un cierre entre los dos
   dejaría una ruta vacía visible. Mientras dura, el tramo no sale en ningún listado (filtro de §2). La unión
   (`ContinuationMergeSql`, último paso) borra la fila del tramo y el enlace desaparece con ella; no hace falta
-  sentencia nueva. Descartar el tramo o cerrarse la app → tramo suelto (§2 bis, P8).
+  sentencia nueva. Descartar el tramo → `moveToTrash` (D6). Cerrarse la app → tramo sin guardar (§5 bis).
 - **Por qué así:** la salida original no se toca hasta el final. Si el tramo nuevo se descarta o la app se cierra a
   medias, la original queda como estaba. Y no hay que reconstruir la memoria del servicio desde la base.
 - **El hueco cuenta como pausa (D5):** sale solo: el tiempo en movimiento es la suma de los dos tramos y el total de
@@ -114,6 +107,25 @@ del S22 antes de instalar**.
 - **Registro en bruto (008):** el tramo nuevo escribe su propio archivo; al unir, se renombra a `<idOriginal>-t<n>`
   (comprobar que `rawLogger.start` no machaca un archivo existente).
 - Logcat: «➕ Seguir salida <id> (tramo n)», «➕ Tramo unido: +X m, +Y s, Z vueltas».
+
+## §5 bis Tramo sin guardar (D6) — dentro de T-05
+- **Qué es:** fila con `continuesSessionId IS NOT NULL` que no se está grabando: la app se cerró o el móvil se apagó
+  durante el tramo, sin Guardar.
+- **Por qué al abrir no puede haber un tramo grabándose:** los dos servicios viven en el mismo proceso que la app
+  (el manifiesto no tiene `android:process`) y `onStartCommand` devuelve `START_NOT_STICKY` y no reanuda nada. Si el
+  proceso arranca, cualquier tramo anterior está muerto.
+- **Protección contra la carrera:** `TabataApp.onCreate` toma la hora **antes** de mirar, y solo cuentan tramos con
+  `startTime` anterior. Así no se ofrece unir un tramo que el usuario acaba de empezar.
+- **Aviso** (Inicio, al abrir): «Tienes un tramo sin guardar (HH:MM–HH:MM) de la salida de las HH:MM. ¿Unirlo?»
+  con **Unir** y **No**. Si la salida original ya no existe o está en la papelera, no se ofrece Unir: el tramo va a la
+  papelera como ruta aparte.
+  - **Unir:** se calculan las cifras del tramo **desde la base** (no hay memoria del servicio): distancia y tiempo en
+    movimiento con los puntos GPS, pulso y cadencia con las lecturas. Fin del tramo = la última hora con dato. Luego la
+    misma unión de §5 (`ContinuationMerge` + `ContinuationMergeSql`) en una transacción.
+  - **No:** `moveToTrash` (quita el enlace; ruta aparte en la papelera).
+- **Antes de programarlo:** comprobar con Python sobre una copia de la base qué cifras se pueden rehacer exactas (en
+  especial pasos, desnivel, zancada por velocidad, tiempo por deporte y la vuelta abierta) y decírselo al usuario.
+- Logcat: «🧩 Tramo sin guardar <id> (HH:MM–HH:MM)», «🧩 Unido» / «🧩 A la papelera».
 
 ## §6 Análisis de impacto (Clave 3)
 - **`NavGraph.kt`:** dos cambios.

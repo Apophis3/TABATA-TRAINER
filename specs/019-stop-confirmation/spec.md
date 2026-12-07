@@ -20,6 +20,20 @@ impacto (Clave 3) y `plan.md` antes de programar.
 - **D5** Durante **6 horas** después de terminar, ofrece **«Seguir esta salida»**. Continúa en un **tramo nuevo**, y
   el tiempo entre medias **cuenta como pausa**.
 
+- **D6 (2026-12-07, 8.º hilo) Tramo sin guardar.** Si durante un tramo de «Seguir esta salida» la app se cierra o
+  el móvil se apaga (sin tocar Guardar), al volver a abrir la app **avisa**: «Tienes un tramo sin guardar (HH:MM–HH:MM)
+  de la salida de las HH:MM. ¿Unirlo?».
+  - **Unir:** el tramo se une a la salida original igual que con Guardar. Sus cifras se rehacen con lo grabado
+    segundo a segundo (puntos GPS y lecturas de sensores); las que no se puedan rehacer exactas se dicen antes de
+    programar. El hueco hasta la siguiente continuación cuenta como pausa. Las 6 h de «Seguir esta salida» cuentan
+    desde el final del tramo recuperado.
+  - **No:** el tramo va a la **papelera** como ruta aparte (30 días para recuperarlo), no se borra.
+  - **Descartar a mano durante un tramo:** también a la papelera, como cualquier ruta descartada.
+  - La salida original no se toca en ningún caso hasta que se une.
+  Usuario: «lo tengo dentro de una mochila… cuando yo vuelva a encender el móvil y la aplicación, debería de decirme
+  que queda pendiente un borrador. Entonces yo le diría que sí, se uniría a la primaria». Propuestas del «No» y del
+  Descartar aceptadas («Sí, apúntalo»).
+
 ## Propuestas del agente (aceptadas por el usuario el 2026-12-07)
 - **P1 Pulsación de 2 s:** el botón Parar muestra un anillo que se llena en 2 s. Si se suelta antes, no pasa nada y
   sale un aviso corto «Mantén pulsado para terminar». Vibración corta al completar los 2 s.
@@ -45,7 +59,7 @@ impacto (Clave 3) y `plan.md` antes de programar.
 - **RF-3** Notificación con Pausa y Seguir (D1, P6) en los dos servicios.
 - **RF-4** Papelera de 30 días (D4, P5): pantalla Papelera (desde Historial) con **Recuperar** y **Borrar ya**.
   Al abrir la app se borran de verdad las sesiones con más de 30 días en la papelera.
-- **RF-5** «Seguir esta salida» durante 6 h (D5, P7).
+- **RF-5** «Seguir esta salida» durante 6 h (D5, P7), con aviso de tramo sin guardar al abrir la app (D6).
 
 ## Cambios en la base (Room, requieren copia previa)
 - `workout_sessions.deletedAt: Long?` — null = visible; con fecha = en la papelera. Historial, estadísticas,
@@ -57,14 +71,8 @@ impacto (Clave 3) y `plan.md` antes de programar.
   sesión al empezar el tramo. Una sesión es **visible** solo si `deletedAt IS NULL AND continuesSessionId IS NULL`:
   así el tramo a medias no sale en Historial, Inicio, estadísticas ni en «la última ruta». Al Guardar, la unión
   borra la fila del tramo y el enlace desaparece con ella.
-- **P8 (propuesta del agente, PENDIENTE de decidir por el usuario): tramo suelto.** Si la app se cierra durante un
-  tramo nuevo, o si el tramo se descarta, la fila queda con el enlace y sin unir. Dos opciones:
-  - **A — Borrarlo** con todo lo suyo al abrir la app (o al Descartar). La salida original queda intacta; el tramo
-    se pierde.
-  - **B — Mandarlo a la papelera como ruta aparte** (se quita el enlace y se pone `deletedAt` a la vez). Se puede
-    recuperar 30 días, pero si la app se cerró sus totales salen a cero (las cifras se calculan al Guardar).
-  En los dos casos, mandar un tramo a la papelera **quita el enlace**: si no, no saldría ni en Historial ni en la
-  Papelera.
+- Tramo sin guardar: ver **D6**. Mandar un tramo a la papelera **quita el enlace** (si no, no saldría ni en
+  Historial ni en la Papelera).
 - Versión: **una sola migración** con las tres columnas: 13 → 14 si esta spec se programa antes que la cadencia media
   sin ceros (011), o 14 → 15 si la 011 sale antes. Antes de instalar, el usuario copia la base del S22 (regla del usuario: «Si vas a escribir
   algo en la base de datos, haz antes una copia»).
