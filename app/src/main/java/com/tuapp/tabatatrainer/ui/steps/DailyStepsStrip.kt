@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,24 +66,33 @@ fun DailyStepsStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White,
             )
         }
-        // Dos niveles, uno sobre otro: pasos andando (móvil) y pasos de bici (sin la meta)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            StepsLine("👣 Caminando", snapshot?.phoneSteps)
-            StepsLine("🚴 Bici", snapshot?.bikeSteps)
+        // Dos niveles, uno sobre otro: pasos andando (móvil) y pasos de bici (sin la meta). Etiquetas en una
+        // columna y cifras en otra, para que los números queden alineados a la derecha
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                StepsLabel("👣 Caminando")
+                StepsLabel("🚴 Bici")
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.End) {
+                StepsValue(snapshot?.phoneSteps)
+                StepsValue(snapshot?.bikeSteps)
+            }
         }
     }
 }
 
 @Composable
-private fun StepsLine(label: String, steps: Long?) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 12.sp, color = StripTextSecondary)
-        Text(
-            steps?.let { DailySteps.format(it) } ?: "—",
-            modifier = Modifier.width(64.dp),
-            fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.End,
-        )
-    }
+private fun StepsLabel(label: String) {
+    Text(label, fontSize = 12.sp, lineHeight = 20.sp, color = StripTextSecondary)
+}
+
+@Composable
+private fun StepsValue(steps: Long?) {
+    Text(
+        steps?.let { DailySteps.format(it) } ?: "—",
+        fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = Color.White,
+        textAlign = TextAlign.End,
+    )
 }
 
 /** «👣 5.000 · 🚴 5.200 · meta 6.000» */
