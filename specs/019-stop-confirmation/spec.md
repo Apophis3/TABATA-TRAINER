@@ -63,7 +63,8 @@ impacto (Clave 3) y `plan.md` antes de programar.
 
 ## Cambios en la base (Room, requieren copia previa)
 - `workout_sessions.deletedAt: Long?` — null = visible; con fecha = en la papelera. Historial, estadísticas,
-  exportación y copia automática (017) filtran por `deletedAt IS NULL`.
+  exportación filtran por `deletedAt IS NULL` (2026-12-07: y `continuesSessionId IS NULL`). La copia automática
+  (017) copia la base entera, papelera incluida; al importar una copia, cada sesión conserva su `deletedAt`.
 - `gps_points.segment: Int` (0 por defecto) — tramo del punto, para no unir tramos en el mapa ni sumar distancia
   entre ellos.
 - `workout_sessions.continuesSessionId: String?` (añadida 2026-12-07, 8.º hilo) — null = sesión normal; con un id =

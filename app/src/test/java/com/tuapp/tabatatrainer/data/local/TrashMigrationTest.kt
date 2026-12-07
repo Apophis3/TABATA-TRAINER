@@ -54,7 +54,7 @@ class TrashMigrationTest {
     @Test
     fun new_columns_exist_in_the_entities_with_matching_types() {
         // Long? / String? → columnas que admiten null; Int → NOT NULL (con DEFAULT 0 en la migración, como LapEntity.typeNumber)
-        assertEquals(java.lang.Long::class.java, field(WorkoutSessionEntity::class.java, "deletedAt").type)
+        assertEquals(Long::class.javaObjectType, field(WorkoutSessionEntity::class.java, "deletedAt").type)
         assertEquals(String::class.java, field(WorkoutSessionEntity::class.java, "continuesSessionId").type)
         assertEquals(Int::class.javaPrimitiveType, field(GpsPointEntity::class.java, "segment").type)
     }

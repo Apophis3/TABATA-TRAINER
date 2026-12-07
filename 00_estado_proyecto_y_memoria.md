@@ -28,6 +28,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
   Historial y Detalle mandan a la papelera, pantalla Papelera desde el icono del Historial (ruta nueva `trash` en
   `NavGraph`: solo se apila sobre el Historial y atrás vuelve a él). +6 tests → esperado **742**. Pendiente del
   usuario: copiar la base del S22, tests, instalar sin desinstalar, borrar y recuperar una ruta de prueba.
+- **Ojo, versión de la base:** la papelera ha usado la migración 13 → 14; la cadencia media sin ceros (011, T-12) pasa
+  a **14 → 15** (corregido en su spec, plan y tasks). Tras instalar esta versión, **instalar una APK anterior borra
+  todas las sesiones** (`fallbackToDestructiveMigrationOnDowngrade`): en el portátil, `git pull` antes de compilar.
 - Visto de paso (sin tocar, fuera de la tarea): el borrado de verdad (`SessionDeletion`) no borra los puntos de
   interés (`poi_points`) de la sesión; quedan sueltos. Ya pasaba antes.
 - Aviso: `adb devices` dice «server version (40) doesn't match client (41)» (hay otro adb más viejo en el PC); los

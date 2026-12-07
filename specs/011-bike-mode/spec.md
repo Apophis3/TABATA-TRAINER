@@ -132,7 +132,7 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   vueltas y el Excel. La cadencia máxima y la de carrera (pasos/min) no cambian.
 - **RF-2.7** (D21) Columna **«Cadencia media con paradas»** en el Excel, en el resumen y en la tabla de vueltas: media
   por segundo de los segundos en que el cadenciómetro emite, **ceros incluidos**; los segundos sin dato no cuentan.
-  Se calcula al Detener y se guarda (nuevo campo en Room para la sesión y la vuelta, migración 13 → 14). Rutas y
+  Se calcula al Detener y se guarda (nuevo campo en Room para la sesión y la vuelta, migración 14 → 15). Rutas y
   sesiones grabadas antes: «--» (las lecturas por segundo no guardan los ceros y no se distingue un 0 de un hueco).
 - **RF-2.8** (D21, aprobada 2026-12-07) La media sin ceros se **recalcula al abrir** el detalle y **al exportar** el
   Excel, desde las lecturas por segundo ya guardadas y las horas de inicio y fin de cada vuelta. **No se reescribe lo
