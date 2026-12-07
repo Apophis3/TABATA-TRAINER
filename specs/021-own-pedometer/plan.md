@@ -46,7 +46,9 @@ Estado: **APROBADO (2026-12-07)**, va con `spec.md`. Rutas relativas a `app/src/
 - Foreground service tipo `health` (permiso `FOREGROUND_SERVICE_HEALTH`), aviso fijo de prioridad mínima
   «Contando pasos · 5.750 hoy» (canal propio, sin sonido). Toque = abre la app.
 - Listener propio de `TYPE_STEP_COUNTER` con lotes de 60 s (`maxReportLatencyUs`). Cada lote → `StepMinuteAccumulator`
-  → `StepMinuteDao.addSteps`. El último valor del contador y su hora se guardan en `PedometerSettings`
+  → `StepMinuteDao.addSteps`. A `onReading` va la hora **de cada lectura** (la del `SensorEvent`, pasada a hora
+  del reloj), no la de llegada del lote: si no, los pasos de un lote caerían en el minuto de llegada y se colarían
+  como «caminando» justo después de pedalear (P5). El último valor del contador y su hora se guardan en `PedometerSettings`
   (SharedPreferences) para seguir tras un cierre del proceso.
 - Refresca el widget como mucho cada 5 min si hubo pasos.
 - `BootReceiver` (`RECEIVE_BOOT_COMPLETED`) lo arranca al encender el móvil si el interruptor está encendido. También
