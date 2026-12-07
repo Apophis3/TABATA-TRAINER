@@ -10,7 +10,7 @@ total del XML). Spec aprobada por el usuario el 2026-12-07. Último total antes 
   de bases reales (`backup_db_20261204_1105` y `backup_db_20261206_unida_27rutas` contra la del S22 del 07/12): sin
   duplicados, hijos completos, `integrity_check` ok (la de 27 rutas trae 1 sesión que no está en el móvil:
   `ae471e2f`, 06/12 17:36, de 0 s). Tests: `BackupNameTest` (5), `BackupRetentionTest` (5), `BackupCompatTest` (7),
-  `BackupMergeSqlTest` (8) → total esperado **705** (680 + 25).
+  `BackupMergeSqlTest` (8) → **705/705 en verde** (XML 2026-12-07 11:37).
 - [ ] T-02 **Copia automática** (plan §2): `BackupManager` (VACUUM INTO, MediaStore en
   Documentos/TabataTrainer/Copias, limpieza, estado), llamada al final del guardado en `FreeRideService` y
   `WorkoutService`. Usuario: tests, instalar sin desinstalar, un Tabata corto en casa; ver el archivo desde el PC.
