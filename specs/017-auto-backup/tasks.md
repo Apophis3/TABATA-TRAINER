@@ -26,5 +26,9 @@ total del XML). Spec aprobada por el usuario el 2026-12-07. Último total antes 
   ahí, así que importar «sensores» no traerá nada hasta revisarlo.
 - [ ] T-03 **Ajustes y aviso** (plan §3): apartado «Copias de seguridad» con «Hacer copia ahora»; aviso en Home si la
   última falló. Test: `BackupStatusTextTest`. Usuario: tests, instalar, pulsar «Hacer copia ahora» (captura).
+  **Código hecho 2026-12-07** (sin compilar): `BackupStatusText` (nuevo), apartado «Copias de seguridad» en
+  `SettingsScreen` (+ `SettingsViewModel.backupNow`), `BackupWarning` en `HomeScreen` (+ `HomeViewModel.backupFailed`).
+  «Importar copia…» sale en gris con «Importar copia: próximamente». Tests: `BackupStatusTextTest` (4) → total
+  esperado **709**.
 - [ ] T-04 **Importar copia** (plan §4): selector de archivos, comprobación de versión, migración en la caché y
   unión sin duplicar. Usuario: tests, instalar, importar una copia de la T-02 (0 nuevas) y una antigua.

@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.tuapp.tabatatrainer.data.backup.BackupStatusText
 import com.tuapp.tabatatrainer.ui.devices.DevicesSheet
 import com.tuapp.tabatatrainer.util.profile.FieldInput
 import com.tuapp.tabatatrainer.util.profile.HighestRecordedHr
@@ -68,7 +70,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Pantalla Ajustes (spec 012, R3): Perfil, Zonas de pulso, Ruta Libre y Dispositivos, en una columna con scroll
+ * Pantalla Ajustes (spec 012, R3): Perfil, Zonas de pulso, Ruta Libre, Dispositivos y Copias de seguridad (spec 017,
+ * RF-3), en una columna con scroll
  * (máx. 600 dp de ancho, centrada). [rideRunning]: se abrió con una ruta en marcha o en pausa (D4, hoja Dispositivos).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +126,7 @@ fun SettingsScreen(
                         Text("Dispositivos")
                     }
                 }
+                Section("Copias de seguridad") { BackupSection(viewModel) }
             }
         }
     }
@@ -135,6 +139,41 @@ fun SettingsScreen(
             onDismiss = { showDevices = false }
         )
     }
+}
+
+/** Spec 017, RF-3: última copia, carpeta, «Hacer copia ahora» e «Importar copia…» (llega con la T-04) */
+@Composable
+private fun BackupSection(vm: SettingsViewModel) {
+    val status by vm.backupStatus.collectAsState()
+    val running by vm.backupRunning.collectAsState()
+    val message by vm.backupMessage.collectAsState()
+    val now = System.currentTimeMillis()
+    Text(
+        "Tras cada sesión se guarda una copia de todo el historial en el móvil. No se borra al desinstalar la app.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Text(BackupStatusText.lastCopy(status, now), style = MaterialTheme.typography.bodyMedium)
+    BackupStatusText.lastError(status, now)?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+    Text(
+        BackupStatusText.FOLDER,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    OutlinedButton(onClick = { vm.backupNow() }, enabled = status.supported && !running) {
+        Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(if (running) "Copiando…" else "Hacer copia ahora")
+    }
+    message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    OutlinedButton(onClick = {}, enabled = false) { Text("Importar copia…") }
+    Text(
+        BackupStatusText.IMPORT_SOON,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 /** Apartado plegable: empieza plegado; tocar la cabecera lo abre o lo cierra. */

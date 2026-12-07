@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.tuapp.tabatatrainer.data.backup.BackupStatusText
 import com.tuapp.tabatatrainer.ui.config.BleScanStatus
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.tuapp.tabatatrainer.ui.components.GpsIndicator
@@ -97,6 +98,7 @@ fun HomeScreen(
 ) {
     val bleStatus by viewModel.bleStatus.collectAsState()
     val summary by homeViewModel.summary.collectAsState()
+    val backupFailed by homeViewModel.backupFailed.collectAsState()   // spec 017, D2
     val context = LocalContext.current
 
     LaunchedEffect(Unit) { viewModel.startScanning() }
@@ -132,10 +134,10 @@ fun HomeScreen(
             val dims = if (isTablet) TabletDims else PhoneDims
 
             if (isLandscape) {
-                LandscapeLayout(bleStatus, summary, actions, dims, compactHeight = maxHeight < 480.dp)
+                LandscapeLayout(bleStatus, summary, actions, dims, backupFailed, compactHeight = maxHeight < 480.dp)
             } else {
                 // Con poco alto no se pueden estirar las tarjetas: se usa scroll
-                PortraitLayout(bleStatus, summary, actions, dims, fillHeight = maxHeight >= 620.dp)
+                PortraitLayout(bleStatus, summary, actions, dims, backupFailed, fillHeight = maxHeight >= 620.dp)
             }
         }
     }
@@ -156,6 +158,7 @@ private fun PortraitLayout(
     summary: HomeSummary,
     actions: HomeActions,
     dims: HomeDims,
+    backupFailed: Boolean,
     fillHeight: Boolean
 ) {
     val base = Modifier.fillMaxSize()
@@ -166,6 +169,7 @@ private fun PortraitLayout(
     ) {
         HeaderRow(dims)
         HomeSensorBar(bleStatus, actions)
+        if (backupFailed) BackupWarning(actions.onNavigateToSettings)
         SectionTitle("Elige tu actividad", dims)
 
         // Fila 1: las actividades se reparten el alto sobrante (sin huecos abajo)
@@ -186,6 +190,7 @@ private fun LandscapeLayout(
     summary: HomeSummary,
     actions: HomeActions,
     dims: HomeDims,
+    backupFailed: Boolean,
     compactHeight: Boolean
 ) {
     Row(
@@ -203,6 +208,7 @@ private fun LandscapeLayout(
         ) {
             HeaderRow(dims)
             HomeSensorBar(bleStatus, actions)
+            if (backupFailed) BackupWarning(actions.onNavigateToSettings)
             if (!compactHeight) Spacer(Modifier.weight(1f))
             SummaryRow(summary, dims, actions.onNavigateToHistory)
             ActionBar(actions, dims)
@@ -216,6 +222,23 @@ private fun LandscapeLayout(
             if (!compactHeight) SectionTitle("Elige tu actividad", dims)
             ActivityRow(dims, actions, Modifier.fillMaxWidth().weight(1f))
         }
+    }
+}
+
+/** Spec 017, D2: «La última copia falló»; al tocarlo abre Ajustes. Una línea, sin diálogo. */
+@Composable
+private fun BackupWarning(onOpenSettings: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onOpenSettings)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Outlined.Warning, contentDescription = null, tint = DangerRed, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(BackupStatusText.HOME_WARNING, fontSize = 13.sp, color = DangerRed)
     }
 }
 

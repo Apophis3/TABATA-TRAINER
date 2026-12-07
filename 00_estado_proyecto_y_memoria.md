@@ -24,6 +24,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
   Documentos/TabataTrainer/Copias, limpieza, estado en preferencias `backup`) y la llamada al guardar en los dos
   servicios. Tests **705/705 en verde** (XML 11:41). **BUILD 218** instalada (11:44): el Tabata de prueba dejó
   `Documents/TabataTrainer/Copias/tabata_20261207_1145_v13.db` (33 sesiones, íntegra). T-02 funciona.
+- **017 · T-03 código hecho** (sin compilar; autorizada): Ajustes → «Copias de seguridad» (última copia, carpeta,
+  «Hacer copia ahora», importar en gris) y aviso «La última copia falló» en Home. Tests +4 → **709** esperados.
 
 ## 2026-12-07 (5.º hilo, corto) — Salida en bici pospuesta; T-05 autorizada; relevo
 - El usuario pospone la salida en bici y **autoriza empezar la T-05**. Este hilo solo deja el relevo

@@ -2,6 +2,9 @@ package com.tuapp.tabatatrainer.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tuapp.tabatatrainer.data.backup.BackupManager
+import com.tuapp.tabatatrainer.data.backup.BackupStatus
+import com.tuapp.tabatatrainer.data.backup.BackupStatusText
 import com.tuapp.tabatatrainer.data.local.SessionDao
 import com.tuapp.tabatatrainer.util.profile.HighestRecordedHr
 import com.tuapp.tabatatrainer.util.profile.HrMaxSuggestions
@@ -18,11 +21,13 @@ import javax.inject.Inject
 /**
  * Pantalla Ajustes (spec 012, R1–R3): perfil y sugerencias de FC máx. Solo preferencias y una lectura de Room; no
  * toca servicios. Los ajustes de Ruta Libre los lleva `RideSettingsPanel` con sus propios ViewModels.
+ * Spec 017 (T-03): estado de las copias y «Hacer copia ahora».
  */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val profileSettings: ProfileSettings,
     private val sessionDao: SessionDao,
+    private val backupManager: BackupManager,
 ) : ViewModel() {
 
     val profile: StateFlow<UserProfile> = profileSettings.profile
@@ -49,4 +54,28 @@ class SettingsViewModel @Inject constructor(
     fun setHrMax(bpm: Int?) = profileSettings.setHrMax(bpm)
     fun setHrR3Plus(bpm: Int?) = profileSettings.setHrR3Plus(bpm)
     fun setHrRest(bpm: Int?) = profileSettings.setHrRest(bpm)
+
+    // ---------- Copias de seguridad (spec 017, RF-3) ----------
+
+    val backupStatus: StateFlow<BackupStatus> = backupManager.status
+
+    private val _backupRunning = MutableStateFlow(false)
+    val backupRunning: StateFlow<Boolean> = _backupRunning.asStateFlow()
+
+    private val _backupMessage = MutableStateFlow<String?>(null)
+    /** Resultado del último «Hacer copia ahora» en esta pantalla */
+    val backupMessage: StateFlow<String?> = _backupMessage.asStateFlow()
+
+    fun backupNow() {
+        if (_backupRunning.value) return
+        _backupRunning.value = true
+        _backupMessage.value = null
+        viewModelScope.launch {
+            try {
+                _backupMessage.value = BackupStatusText.result(backupManager.backupNow("botón de Ajustes"))
+            } finally {
+                _backupRunning.value = false
+            }
+        }
+    }
 }

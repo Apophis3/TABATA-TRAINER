@@ -2,6 +2,7 @@ package com.tuapp.tabatatrainer.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tuapp.tabatatrainer.data.backup.BackupManager
 import com.tuapp.tabatatrainer.data.local.SessionDao
 import com.tuapp.tabatatrainer.data.local.WorkoutSessionEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -75,8 +76,14 @@ fun buildHomeSummary(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    sessionDao: SessionDao
+    sessionDao: SessionDao,
+    backupManager: BackupManager
 ) : ViewModel() {
+
+    /** Spec 017, D2: la última copia falló (aviso discreto que lleva a Ajustes) */
+    val backupFailed: StateFlow<Boolean> = backupManager.status
+        .map { it.lastFailed }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), backupManager.status.value.lastFailed)
 
     val summary: StateFlow<HomeSummary> = sessionDao
         .getAllSessions()
