@@ -18,6 +18,10 @@ memoria privada de Claude. **Lo más reciente arriba.**
   - `2471e302` (12:07–12:11, primer trozo de la misma salida): desfase 0 (sin pulso en común), 60 rellenas, 79 nuevas.
   - Vueltas de pedal del día 1.353 → **2.605** (Garmin 2.600); bici **5.211** pasos. Logcat al abrir: `bici=5211`.
   - Base íntegra (`integrity_check` ok, misma huella md5 en el móvil); WAL y SHM viejos borrados.
+- Health Connect («Salud conectada») **sin ningún dato**: Samsung Health no le manda nada aunque ya tiene el permiso
+  de escribir pasos (comprobado por adb). Falta activar el envío dentro de Samsung Health (Ajustes → Health Connect).
+- Franja «Pasos hoy» de Inicio: **caminando y bici en dos niveles, uno sobre otro, sin la meta** (pedido del usuario).
+  Sin compilar.
 
 ## 2026-12-07 (10.º hilo) — Pasos del día con la bici · T-01 programada (sin compilar)
 - Spec 020 **aprobada** (D1–D6, P1–P7). Meta por defecto 6.000 (se cambia en Ajustes). P3 (vueltas del contador del

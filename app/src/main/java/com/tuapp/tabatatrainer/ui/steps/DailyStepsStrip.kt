@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +39,8 @@ private val StripBackground = Color(0xFF252525)
 private val StripTextSecondary = Color(0xFFAAAAAA)
 
 /**
- * Spec 020, plan §6: franja «Pasos hoy» de Inicio (móvil + bici y la meta). Se recarga cada vez que se vuelve a
+ * Spec 020, plan §6: franja «Pasos hoy» de Inicio: total y, uno sobre otro, caminando (móvil) y bici; sin la meta
+ * (pedido del usuario, 2026-12-07). Se recarga cada vez que se vuelve a
  * la pantalla. Toque = Ajustes (sección «Pasos del día»).
  */
 @Composable
@@ -65,9 +67,22 @@ fun DailyStepsStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White,
             )
         }
+        // Dos niveles, uno sobre otro: pasos andando (móvil) y pasos de bici (sin la meta)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            StepsLine("👣 Caminando", snapshot?.phoneSteps)
+            StepsLine("🚴 Bici", snapshot?.bikeSteps)
+        }
+    }
+}
+
+@Composable
+private fun StepsLine(label: String, steps: Long?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 12.sp, color = StripTextSecondary)
         Text(
-            snapshot?.let(::detailLine) ?: "",
-            fontSize = 12.sp, lineHeight = 16.sp, color = StripTextSecondary, textAlign = TextAlign.End,
+            steps?.let { DailySteps.format(it) } ?: "—",
+            modifier = Modifier.width(64.dp),
+            fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.End,
         )
     }
 }

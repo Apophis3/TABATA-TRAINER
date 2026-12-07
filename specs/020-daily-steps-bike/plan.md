@@ -47,8 +47,9 @@ Rutas relativas a `app/src/main/java/com/tuapp/tabatatrainer/`. Tests en `app/sr
   con los pasos a mano).
 
 ## §6 Inicio — franja «Pasos hoy»
-- `ui/steps/DailyStepsStrip.kt`: una fila fina con la cifra total, móvil + bici y la barra de la meta, encima del
-  resumen, en vertical y en horizontal. Se recarga al volver a la pantalla. Toque = Ajustes.
+- `ui/steps/DailyStepsStrip.kt`: una fila fina con el anillo y la cifra total y, a la derecha, **dos niveles uno sobre
+  otro: «👣 Caminando» (móvil) y «🚴 Bici»**, sin la meta (pedido del usuario, 2026-12-07). Encima del resumen, en
+  vertical y en horizontal. Se recarga al volver a la pantalla. Toque = Ajustes.
 
 ## §7 Manifiesto
 - Permisos de Health Connect (§3), `<queries>` del paquete de Health Connect (Android 13 y anteriores), el receptor
