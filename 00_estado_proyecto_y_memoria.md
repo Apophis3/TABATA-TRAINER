@@ -22,7 +22,7 @@ memoria privada de Claude. **Lo más reciente arriba.**
   → **705/705 en verde** (XML 11:37).
 - **017 · T-02 código hecho** (sin compilar; autorizada): `BackupManager` (VACUUM INTO en la caché → MediaStore en
   Documentos/TabataTrainer/Copias, limpieza, estado en preferencias `backup`) y la llamada al guardar en los dos
-  servicios. Tests esperados **705** (sin nuevos). Prueba: un Tabata corto en casa.
+  servicios. Tests **705/705 en verde** (XML 11:41). Falta instalar y un Tabata corto en casa.
 
 ## 2026-12-07 (5.º hilo, corto) — Salida en bici pospuesta; T-05 autorizada; relevo
 - El usuario pospone la salida en bici y **autoriza empezar la T-05**. Este hilo solo deja el relevo

@@ -10,7 +10,7 @@
   andar 1 min antes de Detener). La T-06 no existe: tras la T-05, nada nuevo sin permiso.
 - **Las pruebas en exterior, más adelante** (lo dice el usuario). Mientras, se trabaja en la **spec 017** (aprobada el
   2026-12-07): ver `specs/017-auto-backup/` (`plan.md`, `tasks.md`). **T-01 hecha: 705/705 en verde** (XML
-  11:37). **T-02 hecha en código** (copia automática; 705 tests esperados): falta compilar, instalar y un Tabata
+  11:37). **T-02 hecha en código** (copia automática; tests 705/705, XML 11:41): falta instalar y un Tabata
   corto en casa (Logcat «💾 Copia hecha: …»).
 
 ---
