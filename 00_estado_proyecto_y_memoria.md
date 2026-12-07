@@ -6,6 +6,13 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-07 (5.º hilo, corto) — Salida en bici pospuesta; T-05 autorizada; relevo
+- El usuario pospone la salida en bici y **autoriza empezar la T-05**. Este hilo solo deja el relevo
+  (`specs/012-settings/traspaso.md`, bloque de arriba): el hilo nuevo empieza por el port.
+- En este PC no hay copia de la base (`backup_db_*` vacías): hay que sacarla del S22 por `run-as` (solo lectura).
+- **Error del agente:** empezó la T-05 en `RideSportDetector.kt` antes de leer la bitácora y el traspaso (que decían
+  esperar). Deshecho con `git checkout`, sin commit. El diseño queda descrito en el traspaso.
+
 ## 2026-12-06 / 07 (4.º hilo) — Preparada la salida en bici; sin código
 - Guion de la salida en bici dado al usuario (cierra T-02c, T-02d y T-04; Bici en 2 km para ver la T-04b).
 - **Logcat del S22 limitado a 5 MiB:** `adb logcat -G 16M` → «MAX log buffer size is 5 MiB»; el usuario puso 8 MB en

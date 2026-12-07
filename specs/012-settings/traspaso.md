@@ -1,7 +1,37 @@
-# ⚠️ LEER PRIMERO — 2026-12-07: SOLO ESPERAR LA SALIDA EN BICI (sirve en cualquier PC)
+# ⚠️ LEER PRIMERO — 2026-12-07 (5.º hilo): EMPEZAR LA T-05; LA SALIDA EN BICI QUEDA PARA DESPUÉS
 
-**No hay código que escribir ahora.** Lo único pendiente es que el usuario haga la salida en bici y el agente lea
-después el Logcat. Nada de T-05 ni de las specs 017 / 018 sin permiso expreso del usuario en el chat (Clave 4).
+**El usuario autoriza en el chat empezar ya la T-05 (Auto abierto: de Bici vuelve a A pie)** y deja la salida en bici
+para más tarde (su guion sigue abajo, sin cambios). Las specs 017 / 018 siguen sin permiso.
+
+Leer antes: este traspaso, las primeras entradas de `00_estado_proyecto_y_memoria.md` (lo más nuevo arriba), y en
+`specs/012-settings/`: `spec.md` R7, `plan.md` §5 y la T-05 de `tasks.md`.
+
+## T-05: por dónde empezar (plan §5)
+1. **Port primero** (fija W y P; sin él no se toca Kotlin). En este PC **no hay copia de la base**: las carpetas
+   `backup_db_*` están vacías. Sacarla del S22 en solo lectura, con el móvil en la wifi (adb de abajo):
+   `adb exec-out run-as com.tuapp.tabatatrainer cat databases/tabata_trainer_db > <copia>` (y lo mismo con
+   `-wal` y `-shm` si existen), en una carpeta nueva `backup_db_20261207/` (ignorada por git). Si el móvil no está,
+   pedirlo al usuario.
+2. Port en `specs/012-settings/herramientas/auto_back_port.py` (`python -I`): rutas del 2026-12-06 (la de andar y
+   luego bici, `25f09889…`) y las de bici del 03–04/12; por segundo, `sensor_readings.cadence` y `stepCadence`.
+   Probar W = 20 / 30 / 45 y P = 10 / 20: ningún paso a A pie en paradas de bici, paso correcto en los ratos andando.
+   Ojo: `stepCadenceSpm` es la media de los últimos 10 s (`FreeRideService.updateSteps`): un paso suelto da 10 s con
+   pasos/min > 0. Resultado en `tasks.md`.
+3. Luego el código (borrador de diseño del 4.º hilo, deshecho sin commit porque aún no había permiso):
+   `RideSportDetector.onSecond(bikeCadenceRpm, stepsPerMin: Int? = null)`; en Auto y en Bici, ventana de W s de
+   (cadencia > 0, pasos/min > 0); ventana llena, sin cadencia y con pasos en ≥ P s → A pie, `switchedThisSecond`
+   (ahora en los dos sentidos) y ventanas a cero. Constantes `BACK_WINDOW_SEC` / `BACK_MIN_STEP_SEC`.
+   `FreeRideService.updateSport()` pasa `s.stepCadenceSpm`; al volver a A pie, `reconfigureActivityLaps` con
+   `ActivityLapSetup.of(FOOT, …)` de `appliedSettings` (RF-7.3, cierra el tramo); el paso a Bici sigue con RF-9.3.
+   Log «🚶 Deporte: pasa a A pie en Ns (pasos sin pedalear, RF-7.2)».
+4. Tests en `RideSportDetectorTest` (plan §5). El usuario compila e instala **desde este PC** (clave 5d2f6c10, la del
+   S22). Total esperado = 673 + los nuevos.
+
+---
+
+# (Anterior) 2026-12-07: salida en bici — guion vigente, pospuesta por el usuario
+
+Lo de abajo sigue valiendo para cuando el usuario salga.
 
 ## Al abrir el hilo (en este orden)
 1. `git status`. Si hay cambios sin commit de un hilo anterior que se interrumpió: **no commitear ni descartar**;
