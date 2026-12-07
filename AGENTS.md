@@ -16,9 +16,6 @@ Aplicación móvil Android de entrenamiento deportivo que combina un Timer Tabat
 - **Lenguaje:** Kotlin 1.9+, uso estricto de Coroutines, `StateFlow` y `SharedFlow` para la reactividad de datos.
 - **Arquitectura UI:** MVI / MVVM con Jetpack Compose y ViewModels (`ConfigViewModel`, `HistoryViewModel`, `SessionDetailViewModel`).
 - **Idiomas:** Código, clases, métodos y variables en inglés; interfaz de usuario y mensajes de la App en español.
-- **Unidades de medida (las mismas que Samsung Health del usuario, 2026-12-07):** altura **cm**, peso **kg**,
-  temperatura **°C**, distancia **km**, glucosa **mg/dl**, tensión arterial **mmHg**, HbA1c **%**, ingesta de agua
-  **ml**. Toda pantalla, widget o exportación nueva las usa.
 
 ## Reglas Innegociables del Orquestador (5 Claves)
 1. **SSOT Mandate:** Lee `docs/constitution.md` y la especificación activa dentro de `specs/00X-feature/` antes de evaluar o modificar cualquier archivo Kotlin o XML.
