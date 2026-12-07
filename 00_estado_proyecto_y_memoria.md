@@ -36,6 +36,11 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **Tests T-02: 742/742 en verde** (XML 17:58 UTC; `TrashMigrationTest` 6/6). Prueba del usuario: a la papelera y recuperar OK (Logcat
   17:59:44 / 18:00:13, sesión `997f37b8`). **T-02 completada.** Siguiente: T-03 (botón de mantener y hoja de fin),
   antes preguntar al usuario por la ruta sin GPS (rodillo) que saldría con «¿Descartar?».
+- **Duda del usuario para el siguiente hilo:** no entiende para qué sirve preguntar «¿Descartar?» (D3/P4). Pide que se
+  le explique y desarrolle allí antes de decidir el caso del rodillo (opciones dadas: A no contar los metros si hubo
+  pedaleo o pulso > 1 min; B quitar los 100 m; C dejarlo). No empezar T-03 sin eso.
+- **Claude Code:** este hilo llegó a **222.963 tokens sin compactar** (antes compactaba a ~155 mil) → el 260000 funciona.
+  El aviso de 200.000 se disparó (marca `.warned_1ae8cfd1…` de las 17:46).
 - **Ojo, versión de la base:** la papelera ha usado la migración 13 → 14; la cadencia media sin ceros (011, T-12) pasa
   a **14 → 15** (corregido en su spec, plan y tasks). Tras instalar esta versión, **instalar una APK anterior borra
   todas las sesiones** (`fallbackToDestructiveMigrationOnDowngrade`): en el portátil, `git pull` antes de compilar.
