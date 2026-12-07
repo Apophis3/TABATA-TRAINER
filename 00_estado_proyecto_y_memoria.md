@@ -20,6 +20,26 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **Spec 007 R13 sin hacer** (`tasks.md`): `AntRadio` busca 15 s / pausa 15 s siempre (`wantsAntSearch` = menos de 2
   canales), nunca cada 120 s. Pista para los cortes, sin confirmar.
 - Propuesto al usuario: unir la banda en «Dispositivos», no apagar el Bluetooth, prueba en casa con pantalla apagada.
+- **Contraste con el FIT del Garmin** (`25320011134_ACTIVITY.fit`, hora UTC → local +1): cuando la app registra,
+  sus valores coinciden con el Garmin (±1–2 ppm). El problema son **huecos**, no valores malos.
+  - **FC máx real 182 a las 13:12** (Garmin), dentro del hueco 13:06–13:21 de la app.
+  - **El 167 de las 12:19 NO es fallo de la app:** el Garmin marca 168 en el mismo segundo → pico de la banda.
+    (Corrige el punto de arriba.)
+  - El Garmin tenía pulso por ANT+ desde las 12:09; la app ninguno hasta 12:13. El FIT lista también un pulsómetro
+    por BLE en el Garmin: compatible con que el BLE de la banda estuviera ocupado (sin confirmar).
+  - Timeline del usuario: «minuto 11:40 y 20:30» del Garmin = 12:21 y 12:30, vuelta a casa a por el pincho.
+- **GPS continuo (60/min) 12:32–13:05 mientras faltan lecturas** → el servicio vivía; lo que fallaba era la llegada
+  de datos ANT+.
+- **CPU (`am_cpu`):** servicio USB de ANT+ (`com.dsi.ant.usbservice`, de Garmin/Dynastream, no nuestro) ≈ 0,3 s/min
+  hasta 13:05; **desde 13:06 sube a 17→95 s/min y tras 13:22 a 200–300 s/min** (varios núcleos) aunque los datos
+  vuelven. A las 13:05:49 bloqueo de 3 s en el plugin ANT+ (`dvm_lock_sample`, AntChannelExecutor) y desde 13:06
+  la notificación de la radio ANT+ se cancela/reaparece cada pocos segundos (reconexiones). La app: ~20 s/min con
+  pantalla apagada (alto; pendiente mirar por qué).
+- **«Por qué ahora»:** la búsqueda 15/15 s ya existía en septiembre (`git show c04f360^`) → no es lo nuevo. Lo nuevo:
+  radio ANT+ compartida pulso+cadencia (spec 007, 21/11), BleLinkWatch (28/11) y **hoy ANT+ como única fuente ~50 min
+  con pantalla apagada** (Bluetooth apagado). La base solo guarda rutas desde el 02/12 (35 sesiones); 02, 03 y 04/12
+  sin huecos; 04/12 11:29 ya tuvo solo 27 % de pulso. Sin datos de meses atrás para comparar.
+- **Decidido por el usuario:** confirmación al pulsar Terminar (requiere spec antes del código).
 
 ## 2026-12-07 (6.º hilo) — 012 · T-05 (Auto abierto): port y código, sin compilar
 - Base del S22 copiada por `run-as` en solo lectura a `backup_db_20261207/` (BUILD 213, clave `5d2f6c10` = la de
