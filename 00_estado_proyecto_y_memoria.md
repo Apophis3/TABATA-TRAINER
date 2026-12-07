@@ -6,6 +6,13 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-06 / 07 (4.º hilo) — Preparada la salida en bici; sin código
+- Guion de la salida en bici dado al usuario (cierra T-02c, T-02d y T-04; Bici en 2 km para ver la T-04b).
+- **Logcat del S22 limitado a 5 MiB:** `adb logcat -G 16M` → «MAX log buffer size is 5 MiB»; el usuario puso 8 MB en
+  Opciones de desarrollador y reinició, y sigue en 5 MiB. En ruta caben ~20 min → Detener al pasar el km 4.
+- El usuario paró un hilo en el otro PC que había empezado a avanzar; el traspaso (`specs/012-settings/traspaso.md`)
+  lleva arriba un bloque «LEER PRIMERO» para cualquier PC: solo esperar la salida, no instalar desde el otro PC.
+
 ## 2026-12-06 (noche, 3.er hilo, cierre) — BUILD 213 instalada; T-04b validada
 - El usuario pasó los tests (**673/673**) e instaló la BUILD 213 desde este PC, sin desinstalar.
 - **T-04b validada** (prueba corta, 20:00–20:02): vuelta automática pasada a Apagada en marcha a los 81 s; al Detener

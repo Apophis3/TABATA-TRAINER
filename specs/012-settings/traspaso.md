@@ -1,3 +1,51 @@
+# ⚠️ LEER PRIMERO — 2026-12-07: SOLO ESPERAR LA SALIDA EN BICI (sirve en cualquier PC)
+
+**No hay código que escribir ahora.** Lo único pendiente es que el usuario haga la salida en bici y el agente lea
+después el Logcat. Nada de T-05 ni de las specs 017 / 018 sin permiso expreso del usuario en el chat (Clave 4).
+
+## Al abrir el hilo (en este orden)
+1. `git status`. Si hay cambios sin commit de un hilo anterior que se interrumpió: **no commitear ni descartar**;
+   enseñárselos al usuario y esperar a que diga qué hacer. (`version.properties` cambiado solo por compilar se
+   arregla con `git checkout -- version.properties`, también preguntando antes.)
+2. `git pull` en `main`.
+3. **No compilar ni instalar nada** (Clave 5; además ya está la BUILD 213 en el S22). **Desde el otro PC nunca
+   instalar** mientras no se haya copiado el `debug.keystore` de este PC: con otra clave Android obliga a
+   desinstalar y **se borran todas las rutas** (pasó el 2026-12-06 a las 11:44).
+
+## Estado
+- S22: **BUILD 213**, tests **673/673**. Validadas T-02e y T-04b (prueba corta). Faltan T-02c, T-02d y T-04.
+- **Logcat del S22: máximo 5 MiB por registro.** El usuario puso 8 MB en Opciones de desarrollador y reinició
+  (2026-12-06, 20:17), pero `adb logcat -g` sigue diciendo 5 MiB (`adb logcat -G 16M` respondió «MAX log buffer size
+  is 5 MiB»). En ruta caben unos **20 min**: por eso la prueba en bici se corta en el km 4.
+- adb: `C:\Users\APO\AppData\Local\Android\Sdk\platform-tools\adb.exe -s R3CTA0JHTEZ` (solo lectura: `devices`,
+  `logcat -d`, `logcat -g`). **Nunca `adb logcat -c`** (vacía el registro).
+
+## Guion de la salida en bici (el que tiene el usuario)
+1. Encender el pulsómetro HR1 y el cadenciómetro C1.
+2. Ruta Libre → engranaje → Vueltas: **Auto** · Deporte: **Auto** · Vuelta automática, Bici: **2 km**. Cerrar la hoja.
+3. Iniciar.
+4. Andar 2 min.
+5. Subirse a la bici y pedalear 5 min.
+6. Engranaje → cambiar la sensibilidad → cerrar.
+7. Engranaje → Deporte: **Bici** → cerrar. Pedalear 2 min.
+8. Engranaje → Deporte: **Auto** → cerrar.
+9. Pedalear al menos 3 min con el pulso por encima de 130.
+10. Seguir hasta pasar el km 4 de bici.
+11. Detener nada más pasar el km 4 (≈ 20 min desde Iniciar).
+12. Si quiere seguir pedaleando, otra ruta aparte.
+13. En casa, con el móvil en la wifi, avisar al agente.
+
+## Qué lee el agente después (`adb logcat -d -v time`, nada más volver)
+- T-02d: «Vueltas por actividad: A pie · Auto: Velocidad»; al pasar a bici «Bici · Auto: Pulso · … (FC ref. 185)».
+- T-02c: «Cambio confirmado a R…» (pulso > 130).
+- T-04: «Vueltas por actividad cambiadas en Ns», «Tramo de actividad cerrado en Ns por cambio de ajustes»,
+  «Deporte: pasa a … (ajuste)», «Deporte guardado: … (a pie N s, bici N s)».
+- T-04b: «📏 Vuelta automática: … Bici cada 2 km», «⚡ AUTO-LAP» solo en los km 2 y 4, aviso «KM 2» / «KM 4» (no «KM 1»).
+- Sin cierres (`FATAL EXCEPTION`, `AndroidRuntime`).
+Con eso: anotar el resultado en `tasks.md` y en la bitácora, commit y push, y preguntar al usuario si marca las tareas.
+
+---
+
 # Traspaso — 2026-12-06 (noche, 4.º hilo): BUILD 213 instalada; T-02e y T-04b validadas
 
 Para el hilo nuevo. Leer antes `AGENTS.md` (5 Claves), `docs/constitution.md`, `00_estado_proyecto_y_memoria.md`
