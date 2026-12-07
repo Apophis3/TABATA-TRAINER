@@ -33,7 +33,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
   **224** (17:57). Logcat: «🧹 Purga de la papelera: 0 borradas», sin errores. Copia de la base en solo lectura:
   **versión 14**, `integrity_check` ok, 35 sesiones (35 visibles), 14 813 puntos GPS (todos tramo 0), 16 463
   lecturas, 190 vueltas: igual que antes de instalar; las tres columnas nuevas con su tipo.
-- **Tests T-02: 742/742 en verde** (XML 17:58 UTC; `TrashMigrationTest` 6/6). Falta la prueba de borrar y recuperar.
+- **Tests T-02: 742/742 en verde** (XML 17:58 UTC; `TrashMigrationTest` 6/6). Prueba del usuario: a la papelera y recuperar OK (Logcat
+  17:59:44 / 18:00:13, sesión `997f37b8`). **T-02 completada.** Siguiente: T-03 (botón de mantener y hoja de fin),
+  antes preguntar al usuario por la ruta sin GPS (rodillo) que saldría con «¿Descartar?».
 - **Ojo, versión de la base:** la papelera ha usado la migración 13 → 14; la cadencia media sin ceros (011, T-12) pasa
   a **14 → 15** (corregido en su spec, plan y tasks). Tras instalar esta versión, **instalar una APK anterior borra
   todas las sesiones** (`fallbackToDestructiveMigrationOnDowngrade`): en el portátil, `git pull` antes de compilar.

@@ -15,7 +15,7 @@ va la última por ser la más delicada.
   **+25**. SQL de la unión probado con `herramientas/merge_sql_test.py` sobre una copia de la base del S22 (une
   `2471e302` + `af005438`): 3580 puntos GPS (tramos 0 y 1), 2720 lecturas, 50 vueltas 1–50 sin repetir, series
   AUTO 1–16 / ACTIVITY 1–32 / MANUAL 1–2, distancias +326,6 m, `integrity_check` ok. **Tests del usuario: 736/736 en verde** (XML 2026-12-07 17:19 UTC, Apo-pc). **Completada.**
-- [ ] T-02 **Papelera en la base** (plan §2): migración (`deletedAt`, `segment`, `continuesSessionId`), filtro
+- [x] T-02 **Papelera en la base** (plan §2): migración (`deletedAt`, `segment`, `continuesSessionId`), filtro
   doble en las 8 consultas, mover a
   la papelera desde Historial y Detalle, purga a los 30 días, pantalla Papelera (Recuperar / Borrar ya), copia
   automática compatible. Antes: SQL de la migración probado con Python sobre una copia de la base.
@@ -33,7 +33,9 @@ va la última por ser la más delicada.
   `TabataApp.onCreate` (fondo); `ui/history/TrashScreen.kt` (Recuperar / Borrar ya con confirmación, «Se borra en N
   días»); ruta `trash` en `NavGraph` desde el icono del Historial. Copia automática: sin cambios (la importación ya
   migra con `ALL_MIGRATIONS`). Prueba Python repetida con las sentencias del código: todo OK.
-  Tests: `TrashMigrationTest` (6) → esperado **742**.
+  Tests: `TrashMigrationTest` (6) → **742/742 en verde** (XML 17:58 UTC). Instalada BUILD 224: base en v14 sin
+  perder datos (35 sesiones). Usuario: a la papelera y recuperar OK (Logcat 17:59:44 «🗑️ A la papelera 997f37b8»,
+  18:00:13 «♻️ Recuperada»). **Completada 2026-12-07.**
   Usuario: **copiar la base del S22 antes de instalar**, tests, instalar sin desinstalar, borrar una ruta de prueba y
   recuperarla.
 - [ ] T-03 **Botón de mantener y hoja de fin** (plan §3) en Ruta libre y Tabata (los 6 botones).
