@@ -31,7 +31,7 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **Pasos del día con la bici (spec 020, borrador nuevo, sin código):** el usuario quiere sumar a los pasos del móvil
   las vueltas de pedal (**1 vuelta = 2 pasos**, decidido) y verlo en un **widget de la pantalla de inicio** con el
   aspecto del de Samsung Health, más una opción en Ajustes para ponerlo y una tarjeta en Inicio. Simulacro del 07/12:
-  5.000 (widget, cifra del usuario) + 2.600 vueltas del Garmin (`D:\DOWNLOAD«20011134_ACTIVITY.fit`,
+  5.000 (widget, cifra del usuario) + 2.600 vueltas del Garmin (`D:/DOWNLOAD/25320011134_ACTIVITY.fit`,
   `total_cycles`) × 2 = **≈ 10.200**; con los datos de la app solo 1.353 vueltas (huecos) → ≈ 7.700. Visto: la app
   **no** lee los pasos de Samsung (solo el contador del teléfono durante la Ruta libre) → propuesta Health Connect.
   Los cadenciómetros (BLE y ANT+) mandan vueltas acumuladas → propuesta de contarlas en vez de sumar rpm.
