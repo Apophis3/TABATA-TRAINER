@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spec 020: fondo del widget de pasos (oscuro y redondeado, como el de Samsung Health) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#E6202124" />
+    <corners android:radius="24dp" />
+</shape>

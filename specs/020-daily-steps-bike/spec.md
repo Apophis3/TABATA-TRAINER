@@ -1,7 +1,8 @@
 # Spec 020 — Pasos del día con la bici (widget en la pantalla de inicio)
 
-Estado: **BORRADOR (2026-12-07, 9.º hilo).** Pendiente de aprobación del usuario. Añade una dependencia
-(Health Connect) y un widget de Android: necesita `plan.md` antes de programar (Clave 2).
+Estado: **APROBADA (2026-12-07, 9.º hilo).** El usuario: «ponte a hacer ya lo del widget… céntrate únicamente» →
+P1–P7 aceptadas con los valores por defecto de abajo; las preguntas abiertas se cierran sin preguntar más.
+Plan en `plan.md`, tareas en `tasks.md`.
 
 ## Problema
 - El widget de pasos de Samsung Health solo cuenta pasos andando. Una hora en bici no suma nada.
@@ -21,7 +22,7 @@ Estado: **BORRADOR (2026-12-07, 9.º hilo).** Pendiente de aprobación del usuar
 - **D6 Unidades como Samsung Health** (captura de «Unidades de medida» del S22): cm, kg, °C, km, mg/dl, mmHg, %, ml.
   Apuntadas en `docs/unidades-de-medida.md` para toda la app.
 
-## Propuestas del agente (pendientes de aceptar)
+## Propuestas del agente (aceptadas 2026-12-07)
 - **P1 Pasos del móvil desde Health Connect** — **ACEPTADA por el usuario (2026-12-07: «Sí, Health Connect»).** Hoy la app **no** lee los pasos de Samsung: usa el contador de pasos
   del teléfono solo mientras graba una Ruta libre, así que no sabe cuántos llevas en el día. La única forma de dar la
   misma cifra que el widget de Samsung es leerla de **Health Connect** (la aplicación de Android donde Samsung
@@ -55,11 +56,13 @@ Estado: **BORRADOR (2026-12-07, 9.º hilo).** Pendiente de aprobación del usuar
 - **RF-5** Sección «Pasos del día» en Ajustes (D4, P5, P6).
 - **RF-6** Tarjeta en Inicio de la app (D5).
 
-## Preguntas abiertas
-1. ~~¿Aceptas P1?~~ Sí (Health Connect).
-2. ¿Una captura del widget de Samsung del S22 para copiar su aspecto (o que la saque yo por `adb` cuando el móvil se
-   vea)?
-3. ¿La meta del día: 6.000 o la que tengas en Samsung Health?
+## Preguntas cerradas (por defecto, sin preguntar)
+1. Health Connect: sí (usuario).
+2. Aspecto: el de P4; se retoca cuando haya una captura del widget de Samsung (la saca el agente por `adb` cuando el
+   S22 se vea, sin preguntar).
+3. Meta: 6.000 por defecto, cambiable en Ajustes.
+4. **P3 (contar vueltas con el contador del sensor) va en una tarea aparte (T-02)**: toca `SensorManager` y la base.
+   Hasta entonces las vueltas salen de las rpm guardadas (el 07/12 daría ~7.700 en vez de ~10.200).
 
 ## Cambios en la base (si se acepta P3)
 - Probablemente una columna en `sensor_readings` o en `workout_sessions` para las vueltas contadas. Migración con

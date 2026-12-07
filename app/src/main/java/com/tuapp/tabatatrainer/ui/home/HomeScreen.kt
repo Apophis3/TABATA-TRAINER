@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.tuapp.tabatatrainer.data.backup.BackupStatusText
 import com.tuapp.tabatatrainer.ui.config.BleScanStatus
+import com.tuapp.tabatatrainer.ui.steps.DailyStepsStrip
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.tuapp.tabatatrainer.ui.components.GpsIndicator
 import com.tuapp.tabatatrainer.ui.components.SensorBar
@@ -177,7 +178,8 @@ private fun PortraitLayout(
             dims, actions,
             if (fillHeight) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(240.dp)
         )
-        // Fila 2: resumen
+        // Fila 2: pasos de hoy (spec 020) y resumen
+        DailyStepsStrip(onClick = actions.onNavigateToSettings)
         SummaryRow(summary, dims, actions.onNavigateToHistory)
         // Fila 3: acciones
         ActionBar(actions, dims)
@@ -210,6 +212,7 @@ private fun LandscapeLayout(
             HomeSensorBar(bleStatus, actions)
             if (backupFailed) BackupWarning(actions.onNavigateToSettings)
             if (!compactHeight) Spacer(Modifier.weight(1f))
+            DailyStepsStrip(onClick = actions.onNavigateToSettings)
             SummaryRow(summary, dims, actions.onNavigateToHistory)
             ActionBar(actions, dims)
         }

@@ -6,6 +6,29 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-07 (10.º hilo) — Pasos del día con la bici · T-01 programada (sin compilar)
+- Spec 020 **aprobada** (D1–D6, P1–P7). Meta por defecto 6.000 (se cambia en Ajustes). P3 (vueltas del contador del
+  sensor) aplazada a T-02. Nuevos `plan.md` y `tasks.md`.
+- **Dependencia nueva:** `androidx.health.connect:connect-client:1.1.0` (catálogo de versiones y módulo app).
+- Código T-01:
+  - `util/steps/DailySteps.kt` + `DailyStepsTest` (10 tests) → tests esperados **747**.
+  - `SensorReadingDao.getCadenceReadingsBetween` (solo consulta, sin migración): sesiones fuera de la papelera con
+    pedaleo en el rango (un tramo de «Seguir esta salida» sin unir cuenta).
+  - `data/steps/`: `HealthConnectSteps` (estado, permisos, `aggregate` de pasos; fallo → null),
+    `DailyStepsSettings` (meta y última cifra del móvil del día), `DailyStepsRepository` (`DailyStepsSnapshot`).
+  - `widget/DailyStepsWidget.kt` (RemoteViews, anillo verde en bitmap, «👣 móvil · 🚴 bici», toque = abre la app como
+    el icono) + `layout/widget_daily_steps.xml`, `xml/daily_steps_widget_info.xml` (2×2, 30 min), fondos y cadenas.
+  - Manifiesto: permisos `READ_STEPS` y `READ_HEALTH_DATA_IN_BACKGROUND`, `<queries>`, receptor del widget, pantalla
+    `HealthPermissionsRationaleActivity` y su alias de Android 14.
+  - Ajustes → sección **«Pasos del día»** (permiso, meta, «Poner el widget en la pantalla de inicio»). Inicio →
+    franja **«Pasos hoy»** en vertical y horizontal (toque = Ajustes).
+  - Refresco del widget al abrir la app, al volver a Inicio / Ajustes y tras guardar una sesión (los dos servicios,
+    junto a la copia automática; ciclo de vida igual). `NavGraph` sin cambios.
+- S22 visible por adb: instalada la **226**; `version.properties` = 226 → la APK nueva será la **227**.
+- **Terminar con confirmación (019) · T-03:** Logcat del S22 (21:13) muestra Hoja de fin → Seguir grabando → Hoja de
+  fin → Guardar → «Finalizando ruta» en Ruta libre. Falta ver Descartar y el Tabata.
+- Pendiente: el usuario compila, pasa tests (747) e instala sin desinstalar; prueba de T-01 en el S22.
+
 ## 2026-12-07 (9.º hilo) — Terminar con confirmación · «¿Descartar?» eliminado (D3 anulada) y T-03 programada
 - `git pull`: main al día (`70cc286`).
 - **Decisión del usuario:** fuera la pregunta «¿Descartar?» al terminar (D3 y las propuestas P3 / P4). «Yo descarto

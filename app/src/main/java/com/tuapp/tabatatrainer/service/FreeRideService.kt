@@ -53,6 +53,7 @@ import com.tuapp.tabatatrainer.util.sport.RideSportDetector
 import com.tuapp.tabatatrainer.util.sport.SportTime
 import com.tuapp.tabatatrainer.util.laps.ActivityLapReconfig
 import com.tuapp.tabatatrainer.util.laps.RideLiveSettings
+import com.tuapp.tabatatrainer.widget.DailyStepsWidget
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -1672,6 +1673,7 @@ class FreeRideService : Service() {
                 Log.d(TAG, "🗑️ Descartada → papelera $sessionId")
             }
             backupManager.requestBackup("Ruta Libre")   // spec 017, RF-1: tras guardar (no bloquea)
+            DailyStepsWidget.refresh(applicationContext)   // spec 020, plan §4: el widget suma la bici de esta sesión
         }
     }
 

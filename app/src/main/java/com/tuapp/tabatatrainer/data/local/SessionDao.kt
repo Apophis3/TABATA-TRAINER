@@ -137,4 +137,26 @@ interface SensorReadingDao {
     
     @Query("DELETE FROM sensor_readings WHERE sessionId = :sessionId")
     suspend fun deleteReadingsForSession(sessionId: String)
+
+    /**
+     * Spec 020, plan §3: lecturas entre [fromMs] y [toMs] de las sesiones fuera de la papelera que tuvieron pedaleo en
+     * ese rango (todas sus filas, con y sin cadencia, para medir bien el tiempo entre lecturas). Un tramo de «Seguir
+     * esta salida» aún sin unir también cuenta: es pedaleo real y sus lecturas no están en otra sesión. Solo lectura.
+     */
+    @Query("""
+        SELECT r.sessionId AS sessionId, r.timestamp AS timestampMs, r.cadence AS rpm
+        FROM sensor_readings r
+        JOIN workout_sessions s ON s.id = r.sessionId
+        WHERE r.timestamp >= :fromMs AND r.timestamp < :toMs
+          AND s.deletedAt IS NULL
+          AND r.sessionId IN (
+              SELECT DISTINCT sessionId FROM sensor_readings
+              WHERE timestamp >= :fromMs AND timestamp < :toMs AND cadence > 0
+          )
+        ORDER BY r.sessionId, r.timestamp
+    """)
+    suspend fun getCadenceReadingsBetween(fromMs: Long, toMs: Long): List<CadenceReadingRow>
 }
+
+/** Fila de [SensorReadingDao.getCadenceReadingsBetween] (spec 020). */
+data class CadenceReadingRow(val sessionId: String, val timestampMs: Long, val rpm: Float?)

@@ -136,6 +136,9 @@ dependencies {
     // ANT+ Plugin Library
     implementation(files("libs/antpluginlib_3-9-0.aar"))
 
+    // Health Connect: pasos del día de Samsung Health (spec 020)
+    implementation(libs.health.connect.client)
+
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

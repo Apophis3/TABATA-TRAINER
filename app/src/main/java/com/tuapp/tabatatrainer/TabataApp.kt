@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.util.Log
 import com.tuapp.tabatatrainer.data.local.SessionTrash
 import com.tuapp.tabatatrainer.rawlog.AppVisibilityTracker
+import com.tuapp.tabatatrainer.widget.DailyStepsWidget
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,5 +38,7 @@ class TabataApp : Application() {
             runCatching { sessionTrash.purgeExpired() }
                 .onFailure { Log.e("SessionTrash", "🧹 Purga de la papelera fallida", it) }
         }
+        // Spec 020, plan §4: al abrir la app se pone al día el widget de pasos
+        DailyStepsWidget.refresh(this)
     }
 }

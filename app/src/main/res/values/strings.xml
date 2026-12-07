@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tabata Trainer S. CELIS</string>
+
+    <!-- Spec 020: pasos del día con la bici -->
+    <string name="daily_steps_widget_label">Pasos del día</string>
+    <string name="daily_steps_widget_description">Pasos de hoy: móvil + bici (1 vuelta de pedal = 2 pasos)</string>
+    <string name="daily_steps_widget_goal_default">de 6.000</string>
+    <string name="daily_steps_widget_detail_default">Abre la app</string>
 </resources>

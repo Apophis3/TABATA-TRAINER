@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.tuapp.tabatatrainer.data.backup.BackupStatusText
 import com.tuapp.tabatatrainer.ui.devices.DevicesSheet
+import com.tuapp.tabatatrainer.ui.steps.DailyStepsSettingsPanel
 import com.tuapp.tabatatrainer.util.profile.FieldInput
 import com.tuapp.tabatatrainer.util.profile.HighestRecordedHr
 import com.tuapp.tabatatrainer.util.profile.HrMaxSuggestions
@@ -117,6 +118,7 @@ fun SettingsScreen(
                 Section("Perfil") { ProfileSection(profile, viewModel) }
                 Section("Zonas de pulso") { ZonesSection(profile, highest, viewModel) }
                 Section("Ruta Libre") { RideSettingsPanel(rideRunning = rideRunning) }
+                Section("Pasos del día") { DailyStepsSettingsPanel() }
                 Section("Dispositivos") {
                     Text(
                         "Pulsómetros y cadenciómetros por Bluetooth y ANT+: buscar, asignar a cada hueco y olvidar.",

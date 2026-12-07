@@ -33,6 +33,15 @@
     <!-- Mantener pantalla encendida -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Spec 020: pasos del día desde Health Connect (solo lectura) -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+
+    <!-- Spec 020: ver si Health Connect está instalado (Android 13 y anteriores) -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
+
     <!-- Características requeridas -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -81,6 +90,41 @@
             android:foregroundServiceType="connectedDevice|location"
             android:exported="false"
             tools:targetApi="34" />
+
+        <!-- Spec 020: widget «Pasos del día» (móvil + bici) -->
+        <receiver
+            android:name=".widget.DailyStepsWidget"
+            android:exported="false"
+            android:label="@string/daily_steps_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/daily_steps_widget_info" />
+        </receiver>
+
+        <!-- Spec 020: para qué se usan los pasos (Health Connect la exige para mostrar el permiso) -->
+        <activity
+            android:name=".ui.steps.HealthPermissionsRationaleActivity"
+            android:exported="true"
+            android:theme="@style/Theme.TabataTrainer">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Spec 020: lo mismo en Android 14 y posteriores -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".ui.steps.HealthPermissionsRationaleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- FileProvider para compartir archivos -->
         <provider

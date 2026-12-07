@@ -19,6 +19,7 @@ import com.tuapp.tabatatrainer.rawlog.RawSessionLogger
 import com.tuapp.tabatatrainer.sensor.*
 import com.tuapp.tabatatrainer.util.Sound
 import com.tuapp.tabatatrainer.util.SoundPlayer
+import com.tuapp.tabatatrainer.widget.DailyStepsWidget
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -1157,6 +1158,7 @@ class WorkoutService : Service() {
                 Log.d(TAG, "🗑️ Descartada → papelera $sessionId")
             }
             backupManager.requestBackup("Tabata")   // spec 017, RF-1: tras guardar (no bloquea)
+            DailyStepsWidget.refresh(applicationContext)   // spec 020, plan §4: el widget suma la bici de esta sesión
         }
     }
 
