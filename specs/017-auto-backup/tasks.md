@@ -17,6 +17,13 @@ total del XML). Spec aprobada por el usuario el 2026-12-07. Último total antes 
   El agente lee «💾 Copia hecha: …» en el Logcat.
   **Código hecho 2026-12-07** (sin compilar): `BackupManager`, `BackupStatus`; llamada en `FreeRideService` y
   `WorkoutService`. Sin tests nuevos (la lógica pura es de la T-01): **705/705 en verde** (XML 2026-12-07 11:41, ya con este código).
+  **Prueba 2026-12-07 (BUILD 218, instalada 11:44 sin desinstalar):** Tabata de 61 s → Logcat 11:45:59 «💾 Copia
+  hecha: tabata_20261207_1145_v13.db (33 sesiones, 2184 KB; Tabata)»; archivo en
+  `/sdcard/Documents/TabataTrainer/Copias/` (2,2 MB). Copia leída en el PC: v13, `integrity_check` ok, 33 sesiones
+  (la última, el Tabata), sin cierres. Desde el Explorador de Windows la carpeta es **Documents** (no «Documentos»)
+  y puede no salir hasta desconectar y volver a conectar el USB (caché de MTP).
+  Nota para la T-04: `device_profiles` está vacía en el móvil (0 filas): los sensores emparejados no se guardan
+  ahí, así que importar «sensores» no traerá nada hasta revisarlo.
 - [ ] T-03 **Ajustes y aviso** (plan §3): apartado «Copias de seguridad» con «Hacer copia ahora»; aviso en Home si la
   última falló. Test: `BackupStatusTextTest`. Usuario: tests, instalar, pulsar «Hacer copia ahora» (captura).
 - [ ] T-04 **Importar copia** (plan §4): selector de archivos, comprobación de versión, migración en la caché y
