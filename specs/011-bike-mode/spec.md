@@ -86,8 +86,8 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   del ANT+ o del BLE, como el 07/12 de 13:06 a 13:21) **nunca cuentan**, ni como cero ni como nada; un **0 rpm real**
   (el sensor emite y dice 0) sí es dato. La media **con ceros** no se tira: va en el Excel como columna aparte
   **«Cadencia media con paradas»** (RF-2.7). Hoy el Excel y las vueltas **leen la cifra guardada** al Detener (no
-  recalculan); solo el detalle de la sesión recalcula desde las lecturas por segundo. Recalcular al abrir para que
-  las rutas ya grabadas salgan bien queda **pendiente de decidir** (RF-2.8).
+  recalculan); solo el detalle de la sesión recalcula desde las lecturas por segundo. **Recalcular al abrir y al
+  exportar**, con la parte del tiempo que cubre la media, aprobado por el usuario el mismo día (RF-2.8).
 
 ## Requisitos
 
@@ -134,10 +134,12 @@ Revisado con el usuario el 2026-12-03 (D5–D9). La **T-08 de la Spec 010** (pru
   por segundo de los segundos en que el cadenciómetro emite, **ceros incluidos**; los segundos sin dato no cuentan.
   Se calcula al Detener y se guarda (nuevo campo en Room para la sesión y la vuelta, migración 13 → 14). Rutas y
   sesiones grabadas antes: «--» (las lecturas por segundo no guardan los ceros y no se distingue un 0 de un hueco).
-- **RF-2.8** (D21, **pendiente de decidir por el usuario**) Recalcular la media sin ceros **al abrir** el detalle y
-  **al exportar** el Excel, desde las lecturas por segundo y las horas de inicio y fin de cada vuelta, para que las
-  rutas ya grabadas la enseñen bien sin reescribir la base. Si no se aprueba, las ya grabadas siguen con la cifra
-  guardada (en la ruta del 07/12, 11,7).
+- **RF-2.8** (D21, aprobada 2026-12-07) La media sin ceros se **recalcula al abrir** el detalle y **al exportar** el
+  Excel, desde las lecturas por segundo ya guardadas y las horas de inicio y fin de cada vuelta. **No se reescribe lo
+  grabado.** Junto a la media se enseña **qué parte del tiempo cubre**: «cadencia en el 72 % del tiempo» = segundos
+  con cadencia > 0 / tiempo en marcha (sin pausas) de la sesión o de la vuelta. Si algún día se guarda el resultado
+  para no recalcular, se guarda **con la versión del cálculo**. Antes de cualquier escritura en la base (la migración
+  de RF-2.7), **copia de la base**. Comprobación: la ruta del 07/12 debe dar unas **48–52 rpm** (Garmin 52,4).
 
 #### R3 — Pantalla en vivo en Bici
 - **RF-3.1** (D19) El hueco «Cadencia / Ritmo» enseña la cadencia en rpm mientras haya algún cadenciómetro conectado,

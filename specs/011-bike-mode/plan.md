@@ -238,8 +238,12 @@ decisiones D5–D9 de la spec.
 - **Room:** campo nuevo `avgCadenceWithStops` (Float?, null en lo ya grabado) en `workout_sessions` y `lap_records`;
   migración 13 → 14 con test de migración. Contratos de `SensorManager` sin cambios.
 - **Excel:** columna «Cadencia media con paradas» en el resumen (Ruta y Tabata) y en la tabla de vueltas.
-- **RF-2.8** solo si el usuario lo aprueba: recalcular al abrir y al exportar desde `sensor_readings` (ya guardan
-  solo cadencias > 0, así que su media es justo la sin ceros) y las horas de cada vuelta.
+- **RF-2.8 (aprobada):** recalcular al abrir y al exportar desde `sensor_readings` (ya guardan solo cadencias > 0, así
+  que su media es justo la sin ceros) y las horas de cada vuelta; no se guarda nada (constante `CADENCE_CALC_VERSION`
+  preparada por si un día se guarda). Cobertura = filas con cadencia / segundos en marcha. En la ruta del 07/12, con
+  la base copiada: 1205 filas con cadencia, media 48,2 rpm; cubre ~26 % de 4649 s (paradas + hueco del ANT+).
+- **Copia antes de escribir:** el usuario copia la base del S22 (o la copia automática de la spec 017) antes de
+  instalar la versión con la migración 13 → 14.
 - **Comprobación:** la ruta del 07/12 (base copiada) y el FIT del Garmin: sin ceros ≈ 48–52 rpm.
 
 ## 9. Riesgos

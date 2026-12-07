@@ -1,0 +1,79 @@
+# Spec 019 — Terminar con confirmación, papelera y «Seguir esta salida»
+
+Estado: **BORRADOR, sin aprobar.** Los puntos 1–5 los ha decidido el usuario (2026-12-07); el resto es una propuesta
+del agente. Toca el ciclo de vida de `FreeRideService` / `WorkoutService`, Room y `NavGraph.kt`: necesita análisis de
+impacto (Clave 3) y `plan.md` antes de programar.
+
+## Problema
+- Salida en bici del 2026-12-07: la ruta `2471e302` (243 s) se terminó sin querer y quedó partida de la buena
+  (`af005438`, 4649 s). Hoy un toque en Parar cierra la sesión en el acto y no hay forma de seguirla.
+- Borrar una sesión desde el historial o el detalle la elimina en el acto (`sessionDao.deleteSession`), sin
+  vuelta atrás.
+
+## Decisiones del usuario (2026-12-07, literales)
+- **D1** Terminar se hace **manteniendo pulsado 2 segundos**. Nunca con un botón físico ni desde la notificación:
+  la notificación solo ofrece **Pausa** y **Seguir**.
+- **D2** Al soltar sale una hoja con tres opciones: **Guardar** (la principal), **Seguir grabando**, y **Descartar**
+  (pequeña y separada de las otras).
+- **D3** Si la grabación dura **menos de 1 minuto** o mide **menos de 100 m**, pregunta **«¿Descartar?»**.
+- **D4** Lo descartado va a una **papelera durante 30 días**; no se borra en el acto.
+- **D5** Durante **6 horas** después de terminar, ofrece **«Seguir esta salida»**. Continúa en un **tramo nuevo**, y
+  el tiempo entre medias **cuenta como pausa**.
+
+## Propuestas del agente (a confirmar)
+- **P1 Pulsación de 2 s:** el botón Parar muestra un anillo que se llena en 2 s. Si se suelta antes, no pasa nada y
+  sale un aviso corto «Mantén pulsado para terminar». Vibración corta al completar los 2 s.
+- **P2 Mientras la hoja está abierta, la grabación sigue** (no se pierde nada si se tarda en elegir). La hora de fin
+  es la del toque en Guardar.
+- **P3 D3 en Tabata:** solo cuenta el tiempo (< 1 min); los 100 m solo en Ruta libre.
+- **P4 «¿Descartar?» (D3)** cambia la hoja: Descartar pasa a ser la opción principal y Guardar queda debajo.
+- **P5 Papelera también para el historial:** borrar desde el historial o el detalle de la sesión también la manda a
+  la papelera (mismo comportamiento en toda la app).
+- **P6 Notificación:** botón **Pausa** mientras graba y **Seguir** mientras está en pausa. Nunca Parar. Hoy la
+  notificación no tiene botones y no hay teclas físicas (volumen, auriculares) que paren nada; esto debe seguir así.
+- **P7 «Seguir esta salida»:** aparece en el resumen al terminar y en Inicio (tarjeta de la última ruta) durante 6 h.
+  Solo para Ruta libre (en Tabata no tiene sentido continuar una serie terminada).
+  - Reabre la **misma sesión** (mismo id) con un tramo nuevo: distancia, tiempo en movimiento y vueltas siguen desde
+    donde estaban.
+  - El hueco entre el fin y la continuación cuenta como **pausa**: suma al tiempo total, no al tiempo en movimiento,
+    y no suma distancia.
+  - En el mapa, los tramos **no se unen con una línea** (podrías haber vuelto en coche).
+
+## Requisitos (borrador)
+- **RF-1** Botón Terminar de pulsación larga (D1, P1) en Ruta libre y en Tabata. Ningún otro camino para terminar.
+- **RF-2** Hoja de fin con Guardar / Seguir grabando / Descartar (D2, P2), y variante «¿Descartar?» (D3, P3, P4).
+- **RF-3** Notificación con Pausa y Seguir (D1, P6) en los dos servicios.
+- **RF-4** Papelera de 30 días (D4, P5): pantalla Papelera (desde Historial) con **Recuperar** y **Borrar ya**.
+  Al abrir la app se borran de verdad las sesiones con más de 30 días en la papelera.
+- **RF-5** «Seguir esta salida» durante 6 h (D5, P7).
+
+## Cambios en la base (Room, requieren copia previa)
+- `workout_sessions.deletedAt: Long?` — null = visible; con fecha = en la papelera. Historial, estadísticas,
+  exportación y copia automática (017) filtran por `deletedAt IS NULL`.
+- `gps_points.segment: Int` (0 por defecto) — tramo del punto, para no unir tramos en el mapa ni sumar distancia
+  entre ellos.
+- Versión: la 011 RF-2.7 ya prevé **13 → 14**; propuesta: **una sola migración 13 → 14** con todo junto, o 14 → 15
+  si la 011 sale antes. Antes de instalar, el usuario copia la base del S22 (regla del usuario: «Si vas a escribir
+  algo en la base de datos, haz antes una copia»).
+
+## Análisis de impacto (Clave 3, para el plan)
+- **`FreeRideService`:** `stopRide` (guardar puntos pendientes, cerrar vueltas, estadísticas finales) pasa a
+  llamarse solo desde Guardar. «Seguir esta salida» necesita un arranque nuevo que cargue el estado de una sesión
+  guardada (distancia, tiempos, número de vuelta, vueltas inteligentes de la 010, deporte de la 011). Riesgo: contar
+  dos veces o perder la vuelta abierta. Es la parte más delicada.
+- **`WorkoutService`:** solo RF-1, RF-2 y RF-3; su ciclo de vida no cambia.
+- **Notificación:** acciones con `PendingIntent` hacia el servicio; si el servicio ya no existe, no deben arrancarlo.
+- **`NavGraph.kt`:** una ruta nueva, Papelera. La hoja de fin es una hoja dentro de la pantalla, no una ruta: no
+  toca la pila de pantallas.
+- **Copia automática (017) e importación:** una copia restaurada trae `deletedAt`; las copias antiguas (versión 13)
+  se importan con `deletedAt = null`.
+
+## Riesgos
+- Que la pulsación larga no se note con guantes o con la pantalla mojada: el anillo y la vibración lo avisan.
+- Sesiones en la papelera que siguen ocupando sitio y entrando en la copia automática durante 30 días (aceptable).
+- «Seguir esta salida» con el GPS lejos del punto final: no se suma ese salto (P7).
+
+## Preguntas para el usuario
+1. ¿La grabación sigue mientras la hoja está abierta (P2) o se pausa al soltar el botón?
+2. ¿Borrar desde el historial también va a la papelera (P5)?
+3. ¿«Seguir esta salida» solo en Ruta libre (P7) o también en Tabata?

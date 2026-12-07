@@ -155,8 +155,10 @@ Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Se trabaja e
   vivo, Logcat de los cortes y el detalle. Cubre R7 a R10; con lo anotado se revisan los umbrales (RF-7.4).
 
 - [ ] T-12 **Cadencia media sin ceros y columna «con paradas»** (plan §8 quater; D21, RF-2.5 cambiado, RF-2.6,
-  RF-2.7; RF-2.8 pendiente de decidir). Aprobada por el usuario el 2026-12-07 tras la salida en bici del 07/12.
+  RF-2.7, RF-2.8). Aprobada por el usuario el 2026-12-07 tras la salida en bici del 07/12.
   - Agente: núcleo puro con tests, cálculo por segundo en Ruta libre, Tabata y vueltas, campo y migración en Room
-    (13 → 14), columna en el Excel.
+    (13 → 14), columna en el Excel, recálculo al abrir y exportar con «cadencia en el X % del tiempo».
+  - Antes de instalar: copia de la base del S22.
+  - Comprobación del agente con la ruta del 07/12: 48–52 rpm.
   - Usuario: `./gradlew test`, instalar y una ruta corta en bici con paradas: la media del detalle y la del Excel
     coinciden y no cuentan las paradas; la columna «con paradas» sale más baja.

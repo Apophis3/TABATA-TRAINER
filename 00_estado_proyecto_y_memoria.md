@@ -45,6 +45,17 @@ memoria privada de Claude. **Lo más reciente arriba.**
   (sin código). Hallado: el Excel y las vueltas leen la cifra guardada al Detener; solo el detalle recalcula. La media
   de hoy suma cada mensaje del sensor, con ceros (11,7), no cada segundo. **RF-2.8** (recalcular al abrir para las
   rutas viejas) pendiente de decidir.
+- **RF-2.8 aprobada:** recalcular al abrir y al exportar desde `sensor_readings` (sin reescribir lo grabado), mostrar
+  «cadencia en el X % del tiempo», versión del cálculo si se guarda, copia de la base antes de escribir. Comprobación:
+  la ruta `af005438` da **48,2 rpm** (1205 s con dato, ~26 % de 4649 s); Garmin 52,4. Metido en T-12.
+- **Spec 019 nueva (BORRADOR):** Terminar con pulsación de 2 s, hoja Guardar / Seguir grabando / Descartar,
+  «¿Descartar?» si < 1 min o < 100 m, papelera de 30 días, «Seguir esta salida» durante 6 h. Notificación solo con
+  Pausa y Seguir. Tres preguntas abiertas en la spec (grabar con la hoja abierta, papelera desde el historial,
+  continuar también en Tabata).
+- **Claude Code:** compactación subida (`CLAUDE_CODE_AUTO_COMPACT_WINDOW` 190000 → 260000, para compactar entre
+  200k y 250k) y hook `Stop` que avisa una vez al pasar de 200.000 tokens. Efecto desde el siguiente hilo.
+- Mejoras propuestas sin elegir: preferir ANT+ con aviso si se apaga el BT, aviso si un sensor pasa 10–15 s sin
+  dato, R13 de la 007, reinicio del pincho atascado, CPU con pantalla apagada.
 
 ## 2026-12-07 (6.º hilo) — 012 · T-05 (Auto abierto): port y código, sin compilar
 - Base del S22 copiada por `run-as` en solo lectura a `backup_db_20261207/` (BUILD 213, clave `5d2f6c10` = la de
