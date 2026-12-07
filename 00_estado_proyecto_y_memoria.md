@@ -14,7 +14,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
   datos que faltan), `Sex`, `DailySteps.revolutionsByMinute`. 22 tests nuevos. Tests del usuario **769/769** → T-01 completada.
 - **T-02 «Tabla de pasos por minuto»** escrita: tabla `step_minutes`, `StepMinuteDao`, migración 14 → 15. SQL probado
   en Python sobre una copia de la base del S22 (sin cambios en ningún dato). Copia previa en
-  `backup_db_20261207_pasos/` (22:25). Test nuevo `StepMinuteMigrationTest`. Tests **773/773**; la base del móvil sigue igual a la copia. **Falta: instalar (231) y comprobar la base.**
+  `backup_db_20261207_pasos/` (22:25). Test nuevo `StepMinuteMigrationTest`. Tests **773/773**; la base del móvil sigue igual a la copia. Instalada la **232**: base en la 15, íntegra, sin perder nada (37 sesiones, 20.660 lecturas,
+  17.370 puntos, 214 vueltas), Logcat sin errores → T-02 completada. Desde ahora, instalar una APK anterior borra
+  las sesiones: `git pull` antes de compilar.
 
 ## 2026-12-07 (11.º hilo) — Pasos del día con la bici · ruta de hoy completada con el Garmin
 - Instalada la **228**, tests **747/747**. Logcat: `HC=OK` (permiso dado) pero **móvil=0**: Samsung Health no pasa sus
