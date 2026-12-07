@@ -7,7 +7,7 @@ memoria privada de Claude. **Lo más reciente arriba.**
 ---
 
 ## 2026-12-07 (11.º hilo) — Pasos del día con la bici · ruta de hoy completada con el Garmin
-- Instalada la **227**, tests **747/747**. Logcat: `HC=OK` (permiso dado) pero **móvil=0**: Samsung Health no pasa sus
+- Instalada la **228**, tests **747/747**. Logcat: `HC=OK` (permiso dado) pero **móvil=0**: Samsung Health no pasa sus
   pasos a Health Connect (lo activa el usuario en Samsung Health → Health Connect → Pasos). Los 2.706 eran solo bici.
 - Script nuevo `specs/020-daily-steps-bike/herramientas/fit_fill_session.py` (usa el lector de la spec 015): solo
   rellena huecos de pulso (HR1) y cadencia con el .fit, alinea por pulso (±30 s), filas nuevas `GARMIN` y rellenas
