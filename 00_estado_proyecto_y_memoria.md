@@ -6,6 +6,13 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-07 (8.º hilo) — Arranque; Terminar con confirmación · T-01 a la espera de los tests
+- `git pull`: main al día (`aab9d72`). Este PC (Apo-pc) **no tiene resultados de tests** (`app/build/test-results`
+  no existe; última APK del 06/12 20:00) → el total 736 de T-01 sigue sin comprobar.
+- **Claude Code:** `CLAUDE_CODE_AUTO_COMPACT_WINDOW` = 260000 activo en este hilo (y `autoCompactWindow` 260000).
+  Hook de aviso probado con un registro falso de 210.000 tokens: avisa una vez y no repite. El hilo anterior
+  compactó en 151–162 mil (aún con 190000). Pendiente ver en qué cifra compacta este hilo.
+
 ## 2026-12-07 (7.º hilo) — Diagnóstico de la salida en bici (BUILD 222); sin código
 - Base del S22 copiada en solo lectura; Logcat de la ruta perdido (buffer desde 14:18); `raw_log` apagado. Evidencia:
   BD, `logcat -b events`, `dumpsys bluetooth_manager`.
