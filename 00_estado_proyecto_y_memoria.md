@@ -6,6 +6,18 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-07 (9.º hilo) — Terminar con confirmación · «¿Descartar?» eliminado (D3 anulada); sin código
+- `git pull`: main al día (`70cc286`).
+- **Decisión del usuario:** fuera la pregunta «¿Descartar?» al terminar (D3 y las propuestas P3 / P4). «Yo descarto
+  aquellas sesiones que yo quiera. Tú no me tienes nunca que proponer nada.» Una sesión de interior (rodillo,
+  spinning, Tabata sin GPS, 0 m, con pulso y tiempo) es un entrenamiento más y se guarda como cualquier otro.
+  Queda resuelto con ello el caso del rodillo (las opciones A/B/C ya no aplican).
+- La hoja de fin queda siempre igual: **Guardar** (principal), **Seguir grabando**, **Descartar** (pequeño y aparte,
+  solo si el usuario lo toca; va a la papelera).
+- Actualizados spec, plan §1 / §3 y tasks. En T-03 se borra `util/finish/FinishSheetMode.kt` y su test (−5 tests;
+  nadie más lo usa).
+- Siguiente: T-03 (botón de mantener y hoja de fin), pendiente del permiso del usuario para empezar.
+
 ## 2026-12-07 (8.º hilo) — Terminar con confirmación · T-01 (núcleo puro) completada
 - `git pull`: main al día (`aab9d72`).
 - **T-01: 736/736 tests en verde** (XML 17:19 UTC en Apo-pc, 78 archivos, los 5 de `util/finish/` incluidos).

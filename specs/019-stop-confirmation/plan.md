@@ -26,8 +26,8 @@ del S22 antes de instalar**.
 
 ## §1 Núcleo puro (Kotlin sin Android) — T-01
 - `util/finish/HoldToFinish.kt`: estado de la pulsación (`progress(pressedMs, nowMs)`, completa a los **2000 ms**).
-- `util/finish/FinishSheetMode.kt`: `of(activity, totalSeconds, distanceMeters)` → `NORMAL` o `ASK_DISCARD`
-  (< 60 s; o < 100 m solo en Ruta libre). Se calcula **al soltar** y no cambia aunque la ruta siga grabando (P2).
+- ~~`util/finish/FinishSheetMode.kt`~~ (`NORMAL` / `ASK_DISCARD`): hecho en T-01, pero **D3 quedó anulada**
+  (9.º hilo). Se borra en T-03 con su test (`FinishSheetModeTest`, 5 tests). Nadie más lo usa.
 - `util/finish/TrashPolicy.kt`: `isExpired(deletedAtMs, nowMs)` (30 días) y `canContinue(session, nowMs, rideRunning)`:
   Ruta libre, la **última** sesión, no en la papelera, sin ruta en marcha, `endTime` hace ≤ **6 h**.
 - `util/finish/ContinuationMerge.kt`: junta las cifras de los dos tramos (§5): suma de distancia, tiempo, pasos y
@@ -68,11 +68,13 @@ del S22 antes de instalar**.
 - Un composable común `HoldToFinishButton` (anillo que se llena en 2 s, vibración corta al completar; si se suelta
   antes: aviso «Mantén pulsado para terminar»). Sustituye a los **6** botones de §0. Ningún otro camino termina.
 - `FinishSheet` (hoja inferior, no una ruta de navegación): **Guardar** (principal), **Seguir grabando**,
-  **Descartar** (pequeño y aparte). Modo `ASK_DISCARD`: título «¿Descartar?», Descartar arriba como principal,
-  Guardar debajo. Estado abierto/cerrado en `rememberSaveable` (giro de pantalla). Atrás = Seguir grabando.
+  **Descartar** (pequeño y aparte). **Siempre igual**, dure o mida lo que mida (D3 anulada): nunca pregunta
+  «¿Descartar?» ni cambia el orden. Estado abierto/cerrado en `rememberSaveable` (giro de pantalla). Atrás = Seguir
+  grabando.
+- Borrar `util/finish/FinishSheetMode.kt` y `FinishSheetModeTest.kt` (−5 tests).
 - La grabación sigue con la hoja abierta (P2). Guardar → `stopRide`/`stopWorkout` (hora de fin = ese toque).
   Descartar → se guarda igual y se mueve a la papelera (se puede recuperar entera).
-- Logcat: «🛑 Hoja de fin (NORMAL|ASK_DISCARD)», «🛑 Guardar», «🗑️ Descartada → papelera».
+- Logcat: «🛑 Hoja de fin», «🛑 Guardar», «🗑️ Descartada → papelera».
 
 ## §4 Notificación con Pausa y Seguir — T-04
 - En los dos servicios: botón **Pausa** grabando, **Seguir** en pausa; nunca Parar.

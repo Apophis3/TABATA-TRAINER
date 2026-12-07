@@ -39,8 +39,10 @@ va la última por ser la más delicada.
   Usuario: **copiar la base del S22 antes de instalar**, tests, instalar sin desinstalar, borrar una ruta de prueba y
   recuperarla.
 - [ ] T-03 **Botón de mantener y hoja de fin** (plan §3) en Ruta libre y Tabata (los 6 botones).
-  Usuario: en casa, un toque (no termina), mantener 2 s (sale la hoja), Seguir grabando, Guardar; una ruta de
-  < 1 min → «¿Descartar?»; girar el móvil con la hoja abierta.
+  Sin «¿Descartar?» (D3 anulada, 9.º hilo): la hoja es siempre la misma. Se borran `FinishSheetMode` y su test
+  (−5 tests).
+  Usuario: en casa, un toque (no termina), mantener 2 s (sale la hoja), Seguir grabando, Guardar; una ruta corta sin
+  GPS (pocos segundos, 0 m) → la hoja normal, Guardar, y sale en el Historial; girar el móvil con la hoja abierta.
 - [ ] T-04 **Notificación con Pausa y Seguir** (plan §4) en los dos servicios.
   Usuario: con la pantalla apagada, pausar y seguir desde la notificación; ver que no hay botón de parar.
 - [ ] T-05 **«Seguir esta salida»** (plan §5 y §6): unión en transacción, totales sumados en pantalla, mapa y GPX por

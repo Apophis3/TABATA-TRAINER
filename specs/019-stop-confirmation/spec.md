@@ -15,7 +15,11 @@ impacto (Clave 3) y `plan.md` antes de programar.
   la notificación solo ofrece **Pausa** y **Seguir**.
 - **D2** Al soltar sale una hoja con tres opciones: **Guardar** (la principal), **Seguir grabando**, y **Descartar**
   (pequeña y separada de las otras).
-- **D3** Si la grabación dura **menos de 1 minuto** o mide **menos de 100 m**, pregunta **«¿Descartar?»**.
+- ~~**D3**~~ **Anulada por el usuario (2026-12-07, 9.º hilo).** Ya no se pregunta «¿Descartar?» nunca, dure lo que
+  dure o mida lo que mida (antes: < 1 min o < 100 m). La hoja de fin es siempre la misma (D2) y Guardar es siempre la
+  principal. Usuario: «yo descarto aquellas sesiones que yo quiera. Tú no me tienes nunca que proponer nada… Es un
+  entrenamiento más que tengo registrado». Caso que lo motivó: rodillo / spinning / Tabata en interior, sin GPS
+  (0 m), con pulso y tiempo: es un entrenamiento válido y se guarda como cualquier otro.
 - **D4** Lo descartado va a una **papelera durante 30 días**; no se borra en el acto.
 - **D5** Durante **6 horas** después de terminar, ofrece **«Seguir esta salida»**. Continúa en un **tramo nuevo**, y
   el tiempo entre medias **cuenta como pausa**.
@@ -39,8 +43,7 @@ impacto (Clave 3) y `plan.md` antes de programar.
   sale un aviso corto «Mantén pulsado para terminar». Vibración corta al completar los 2 s.
 - **P2 Mientras la hoja está abierta, la grabación sigue** (no se pierde nada si se tarda en elegir). La hora de fin
   es la del toque en Guardar.
-- **P3 D3 en Tabata:** solo cuenta el tiempo (< 1 min); los 100 m solo en Ruta libre.
-- **P4 «¿Descartar?» (D3)** cambia la hoja: Descartar pasa a ser la opción principal y Guardar queda debajo.
+- ~~**P3**~~ y ~~**P4**~~ **Anuladas con D3** (9.º hilo): no hay variante «¿Descartar?» de la hoja.
 - **P5 Papelera también para el historial:** borrar desde el historial o el detalle de la sesión también la manda a
   la papelera (mismo comportamiento en toda la app).
 - **P6 Notificación:** botón **Pausa** mientras graba y **Seguir** mientras está en pausa. Nunca Parar. Hoy la
@@ -55,7 +58,8 @@ impacto (Clave 3) y `plan.md` antes de programar.
 
 ## Requisitos (borrador)
 - **RF-1** Botón Terminar de pulsación larga (D1, P1) en Ruta libre y en Tabata. Ningún otro camino para terminar.
-- **RF-2** Hoja de fin con Guardar / Seguir grabando / Descartar (D2, P2), y variante «¿Descartar?» (D3, P3, P4).
+- **RF-2** Hoja de fin con Guardar / Seguir grabando / Descartar (D2, P2). Una sola hoja, sin variante
+  «¿Descartar?» (D3 anulada): una sesión sin metros (interior, sin GPS) se guarda igual que cualquier otra.
 - **RF-3** Notificación con Pausa y Seguir (D1, P6) en los dos servicios.
 - **RF-4** Papelera de 30 días (D4, P5): pantalla Papelera (desde Historial) con **Recuperar** y **Borrar ya**.
   Al abrir la app se borran de verdad las sesiones con más de 30 días en la papelera.
