@@ -47,7 +47,7 @@ class StepMinuteMigrationTest {
             statement
         )
         val fields = fieldsOf(StepMinuteEntity::class.java)
-        assertEquals(listOf("minuteStartMs", "steps"), fields.map { it.name })
+        assertEquals(setOf("minuteStartMs", "steps"), fields.map { it.name }.toSet())
         fields.forEach { assertEquals(Long::class.javaPrimitiveType, it.type) }
     }
 
