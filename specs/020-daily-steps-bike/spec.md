@@ -20,7 +20,7 @@ Estado: **BORRADOR (2026-12-07, 9.º hilo).** Pendiente de aprobación del usuar
 - **D5 (elegida antes en este hilo) Tarjeta en Inicio** de la app con la misma cifra.
 
 ## Propuestas del agente (pendientes de aceptar)
-- **P1 Pasos del móvil desde Health Connect.** Hoy la app **no** lee los pasos de Samsung: usa el contador de pasos
+- **P1 Pasos del móvil desde Health Connect** — **ACEPTADA por el usuario (2026-12-07: «Sí, Health Connect»).** Hoy la app **no** lee los pasos de Samsung: usa el contador de pasos
   del teléfono solo mientras graba una Ruta libre, así que no sabe cuántos llevas en el día. La única forma de dar la
   misma cifra que el widget de Samsung es leerla de **Health Connect** (la aplicación de Android donde Samsung
   Health deja los pasos). Supone:
@@ -54,7 +54,7 @@ Estado: **BORRADOR (2026-12-07, 9.º hilo).** Pendiente de aprobación del usuar
 - **RF-6** Tarjeta en Inicio de la app (D5).
 
 ## Preguntas abiertas
-1. ¿Aceptas P1 (Health Connect, con su permiso de una vez)?
+1. ~~¿Aceptas P1?~~ Sí (Health Connect).
 2. ¿Una captura del widget de Samsung del S22 para copiar su aspecto (o que la saque yo por `adb` cuando el móvil se
    vea)?
 3. ¿La meta del día: 6.000 o la que tengas en Samsung Health?
