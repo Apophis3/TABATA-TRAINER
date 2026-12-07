@@ -9,7 +9,8 @@
   a A pie»; en semáforos no debe salir. Se puede juntar con la salida en bici pendiente (guion de abajo; al acabar,
   andar 1 min antes de Detener). La T-06 no existe: tras la T-05, nada nuevo sin permiso.
 - **Las pruebas en exterior, más adelante** (lo dice el usuario). Mientras, se trabaja en la **spec 017** (aprobada el
-  2026-12-07): ver `specs/017-auto-backup/` (`plan.md`, `tasks.md`).
+  2026-12-07): ver `specs/017-auto-backup/` (`plan.md`, `tasks.md`). **T-01 hecha en código** (705 tests
+  esperados); la T-02 necesita permiso del usuario.
 
 ---
 

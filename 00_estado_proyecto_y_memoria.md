@@ -16,7 +16,10 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - Pendiente: instalación del usuario (desde este PC); prueba en una salida con Auto bajándose a andar ≥ 30 s.
 - El usuario deja **todas las pruebas en exterior para más adelante** y sigue con lo pendiente: **aprueba la spec 017**
   (copia automática en Documentos/TabataTrainer/Copias tras cada sesión). Escritos `plan.md` y `tasks.md` de la 017
-  (T-01 núcleo puro, T-02 copia automática, T-03 Ajustes, T-04 importar). Sin código aún.
+  (T-01 núcleo puro, T-02 copia automática, T-03 Ajustes, T-04 importar).
+- **017 · T-01 código hecho** (sin compilar; autorizada por el usuario): `data/backup/` `BackupName`,
+  `BackupRetention`, `BackupCompat`, `BackupMergeSql`. SQL de unión probado con Python sobre bases reales. Tests +25
+  → **705** esperados.
 
 ## 2026-12-07 (5.º hilo, corto) — Salida en bici pospuesta; T-05 autorizada; relevo
 - El usuario pospone la salida en bici y **autoriza empezar la T-05**. Este hilo solo deja el relevo
