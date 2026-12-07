@@ -18,7 +18,13 @@ memoria privada de Claude. **Lo más reciente arriba.**
   durante un tramo de «Seguir esta salida», al abrir la app **avisa y pregunta si unirlo** (lleva el móvil en la
   mochila y no puede vigilarlo). Unir = cifras rehechas desde la base + unión normal; No = papelera; Descartar a mano
   = papelera. Va en T-05 (plan §5 bis); T-02 solo crea la columna y el filtro. Sin código.
-- Siguiente: T-02 punto b, probar el SQL de la migración con Python sobre una copia nueva de la base del S22.
+- **T-02 punto b — SQL de la migración probado** (permiso del usuario): copia de la base del S22 por `run-as` en solo
+  lectura (fichero del 07/12 13:31, versión 13, 35 sesiones) al scratchpad, y la prueba sobre otra copia. Script
+  `specs/019-stop-confirmation/herramientas/migration_sql_test.py`: **todo OK** (ningún dato cambiado, columnas
+  correctas, las 8 consultas iguales con el filtro, papelera y tramo oculto bien). Un primer fallo era del script
+  (`SELECT *` trae las columnas nuevas), no de la migración. Siguiente: el código de T-02, con permiso del usuario.
+- Aviso: `adb devices` dice «server version (40) doesn't match client (41)» (hay otro adb más viejo en el PC); los
+  comandos `adb shell` funcionan igual.
 - **Claude Code:** `CLAUDE_CODE_AUTO_COMPACT_WINDOW` = 260000 activo en este hilo (y `autoCompactWindow` 260000).
   Hook de aviso probado con un registro falso de 210.000 tokens: avisa una vez y no repite. El hilo anterior
   compactó en 151–162 mil (aún con 190000). Pendiente ver en qué cifra compacta este hilo.

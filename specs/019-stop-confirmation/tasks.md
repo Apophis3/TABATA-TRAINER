@@ -21,6 +21,11 @@ va la última por ser la más delicada.
   automática compatible. Antes: SQL de la migración probado con Python sobre una copia de la base.
   Usuario: **copiar la base del S22 antes de instalar**, tests, instalar sin desinstalar, borrar una ruta de prueba y
   recuperarla.
+  **SQL de la migración probado 2026-12-07** con `herramientas/migration_sql_test.py` sobre una copia de la base del
+  S22 (versión 13; 35 sesiones, 14 813 puntos GPS, 16 463 lecturas, 190 vueltas): 13 → 14 sin cambiar ningún dato
+  (recuento y huella por tabla), columnas con su tipo y valor por defecto, `integrity_check` ok, las 8 consultas con el
+  filtro doble dan lo mismo que antes, papelera / recuperar y tramo oculto como en el plan. Al escribir el código,
+  repetir pasándole `DatabaseMigrations.kt` (lee `MIGRATION_13_14_STATEMENTS`). Falta: el código.
 - [ ] T-03 **Botón de mantener y hoja de fin** (plan §3) en Ruta libre y Tabata (los 6 botones).
   Usuario: en casa, un toque (no termina), mantener 2 s (sale la hoja), Seguir grabando, Guardar; una ruta de
   < 1 min → «¿Descartar?»; girar el móvil con la hoja abierta.
