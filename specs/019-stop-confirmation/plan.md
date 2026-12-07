@@ -39,17 +39,37 @@ del S22 antes de instalar**.
 - Tests de los cinco.
 
 ## §2 Room: papelera y tramos — T-02
-- `workout_sessions.deletedAt INTEGER` (null = visible). `gps_points.segment INTEGER NOT NULL DEFAULT 0`.
+- **Migración (una sola, tres sentencias):**
+  - `ALTER TABLE workout_sessions ADD COLUMN deletedAt INTEGER` (null = no está en la papelera).
+  - `ALTER TABLE gps_points ADD COLUMN segment INTEGER NOT NULL DEFAULT 0` (en la entidad, igual que `type` /
+    `typeNumber` de `LapEntity`, que ya pasaron la 9 → 10 en el móvil).
+  - `ALTER TABLE workout_sessions ADD COLUMN continuesSessionId TEXT` (null = sesión normal; con id = tramo nuevo de
+    «Seguir esta salida» aún sin unir, §5).
 - **Versión:** la spec que se programe antes (esta o la cadencia sin ceros de la 011) hace **13 → 14**; la otra,
   14 → 15. No se atan entre sí. No hay `room-testing` ni Robolectric (y no se añaden): el SQL de la migración se
-  prueba con Python sobre una copia de la base del S22, y en el móvil se mira que abre sin perder sesiones.
-- `SessionDao`: las 8 consultas de §0 añaden `deletedAt IS NULL`. Nuevas: `getTrash()`, `moveToTrash(id, nowMs)`,
-  `restore(id)`, `getExpiredTrash(limitMs)`.
+  prueba con Python sobre una copia **nueva** de la base del S22 (en el scratchpad, nunca sobre la copia guardada).
+  Eso prueba el SQL, no que Room acepte el esquema: eso solo se ve al abrir la app en el S22 sin perder sesiones.
+- **Visible = `deletedAt IS NULL AND continuesSessionId IS NULL`.** Las 8 consultas de §0 llevan los dos filtros.
+  Con eso quedan cubiertos también Inicio (tarjeta de la última ruta) y el `isLatest` de `canContinue`, que leen
+  `getAllSessions`.
+- `SessionDao` nuevas: `getTrash()` (`deletedAt IS NOT NULL`), `moveToTrash(id, nowMs)` (pone `deletedAt` **y quita
+  `continuesSessionId`** en el mismo `UPDATE`: un tramo en la papelera con enlace no saldría en ningún sitio),
+  `restore(id)`, `getExpiredTrash(limitMs)`, `getLooseContinuations(beforeMs)` (§2 bis).
 - Borrar (P5): los dos sitios de §0 pasan a `moveToTrash`. El borrado de verdad solo desde la Papelera y en la purga.
 - **Purga** al abrir la app (ámbito de la app, en segundo plano): las que lleven > 30 días →
   `SessionDeletion.deleteWithChildren`.
+- **§2 bis — Tramos sueltos** (`continuesSessionId IS NOT NULL`), en la misma tarea de fondo que la purga. Qué se
+  hace con ellos depende de **P8** de la spec (pendiente del usuario): A = `deleteWithChildren`; B = `moveToTrash`.
+  - **Por qué al abrir no puede haber un tramo grabándose:** los dos servicios viven en el mismo proceso que la app
+    (el manifiesto no tiene `android:process`) y `onStartCommand` devuelve `START_NOT_STICKY` y no reanuda nada. Si
+    el proceso arranca, cualquier tramo anterior está muerto.
+  - **Protección contra la carrera:** `TabataApp.onCreate` toma la hora **antes** de lanzar la tarea, y solo se tocan
+    tramos con `startTime` anterior a esa hora. Así una tarea lenta no se lleva un tramo que el usuario acaba de
+    empezar.
+  - Logcat: «🧹 Tramo suelto <id> → borrado | papelera».
 - **Copia automática (017):** añadir el par nuevo a lo que `BackupCompat` sabe migrar; comprobar que
-  `BackupMergeSql` importa una copia v13 (sin `deletedAt` ni `segment`) dejando los valores por defecto. Test.
+  `BackupMergeSql` importa una copia v13 (sin `deletedAt`, `segment` ni `continuesSessionId`) dejando los valores por
+  defecto (null, 0, null). Test.
 
 ## §3 Botón de mantener y hoja de fin — T-03
 - Un composable común `HoldToFinishButton` (anillo que se llena en 2 s, vibración corta al completar; si se suelta
@@ -74,6 +94,11 @@ del S22 antes de instalar**.
   - las vueltas se renumeran a continuación (por tipo) y su distancia de inicio/fin se desplaza con la de la original;
   - las cifras de la sesión original se recalculan con `ContinuationMerge` (§1); `endTime` = este Guardar;
   - se borra la fila de la sesión temporal.
+- **Enlace (§2):** el tramo nuevo se da de alta con `continuesSessionId = <idOriginal>` **en el mismo
+  `insertSession`** de `startRide` (`FreeRideService.kt:748`), no en un `UPDATE` posterior: un cierre entre los dos
+  dejaría una ruta vacía visible. Mientras dura, el tramo no sale en ningún listado (filtro de §2). La unión
+  (`ContinuationMergeSql`, último paso) borra la fila del tramo y el enlace desaparece con ella; no hace falta
+  sentencia nueva. Descartar el tramo o cerrarse la app → tramo suelto (§2 bis, P8).
 - **Por qué así:** la salida original no se toca hasta el final. Si el tramo nuevo se descarta o la app se cierra a
   medias, la original queda como estaba. Y no hay que reconstruir la memoria del servicio desde la base.
 - **El hueco cuenta como pausa (D5):** sale solo: el tiempo en movimiento es la suma de los dos tramos y el total de

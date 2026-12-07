@@ -9,7 +9,12 @@ memoria privada de Claude. **Lo más reciente arriba.**
 ## 2026-12-07 (8.º hilo) — Terminar con confirmación · T-01 (núcleo puro) completada
 - `git pull`: main al día (`aab9d72`).
 - **T-01: 736/736 tests en verde** (XML 17:19 UTC en Apo-pc, 78 archivos, los 5 de `util/finish/` incluidos).
-  Marcada en `tasks.md`. Siguiente: T-02 (papelera en la base), a la espera del permiso del usuario.
+  Marcada en `tasks.md`.
+- **T-02 (papelera en la base), punto a — enlace del tramo nuevo** (permiso del usuario): columna
+  `workout_sessions.continuesSessionId` en la misma migración (3 columnas). Visible = `deletedAt IS NULL AND
+  continuesSessionId IS NULL`. Enlace escrito en el mismo alta del tramo; la unión lo borra. Limpieza de tramos
+  sueltos al abrir, solo los empezados antes de arrancar la app. Escrito en spec, plan §2 / §2 bis / §5 y tasks.
+  **Pendiente del usuario: P8** (tramo suelto o descartado: A borrarlo / B a la papelera como ruta aparte). Sin código.
 - **Claude Code:** `CLAUDE_CODE_AUTO_COMPACT_WINDOW` = 260000 activo en este hilo (y `autoCompactWindow` 260000).
   Hook de aviso probado con un registro falso de 210.000 tokens: avisa una vez y no repite. El hilo anterior
   compactó en 151–162 mil (aún con 190000). Pendiente ver en qué cifra compacta este hilo.

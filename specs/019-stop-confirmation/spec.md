@@ -52,8 +52,21 @@ impacto (Clave 3) y `plan.md` antes de programar.
   exportación y copia automática (017) filtran por `deletedAt IS NULL`.
 - `gps_points.segment: Int` (0 por defecto) — tramo del punto, para no unir tramos en el mapa ni sumar distancia
   entre ellos.
-- Versión: la 011 RF-2.7 ya prevé **13 → 14**; propuesta: **una sola migración 13 → 14** con todo junto, o 14 → 15
-  si la 011 sale antes. Antes de instalar, el usuario copia la base del S22 (regla del usuario: «Si vas a escribir
+- `workout_sessions.continuesSessionId: String?` (añadida 2026-12-07, 8.º hilo) — null = sesión normal; con un id =
+  es el **tramo nuevo de «Seguir esta salida»** que aún no se ha unido a esa salida. Se escribe en el mismo alta de la
+  sesión al empezar el tramo. Una sesión es **visible** solo si `deletedAt IS NULL AND continuesSessionId IS NULL`:
+  así el tramo a medias no sale en Historial, Inicio, estadísticas ni en «la última ruta». Al Guardar, la unión
+  borra la fila del tramo y el enlace desaparece con ella.
+- **P8 (propuesta del agente, PENDIENTE de decidir por el usuario): tramo suelto.** Si la app se cierra durante un
+  tramo nuevo, o si el tramo se descarta, la fila queda con el enlace y sin unir. Dos opciones:
+  - **A — Borrarlo** con todo lo suyo al abrir la app (o al Descartar). La salida original queda intacta; el tramo
+    se pierde.
+  - **B — Mandarlo a la papelera como ruta aparte** (se quita el enlace y se pone `deletedAt` a la vez). Se puede
+    recuperar 30 días, pero si la app se cerró sus totales salen a cero (las cifras se calculan al Guardar).
+  En los dos casos, mandar un tramo a la papelera **quita el enlace**: si no, no saldría ni en Historial ni en la
+  Papelera.
+- Versión: **una sola migración** con las tres columnas: 13 → 14 si esta spec se programa antes que la cadencia media
+  sin ceros (011), o 14 → 15 si la 011 sale antes. Antes de instalar, el usuario copia la base del S22 (regla del usuario: «Si vas a escribir
   algo en la base de datos, haz antes una copia»).
 
 ## Análisis de impacto (Clave 3, para el plan)
