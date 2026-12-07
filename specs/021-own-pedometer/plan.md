@@ -1,6 +1,6 @@
 # Plan 021 — Podómetro propio todo el día
 
-Estado: **BORRADOR (2026-12-07)**, va con `spec.md`. Rutas relativas a `app/src/main/java/com/tuapp/tabatatrainer/`.
+Estado: **APROBADO (2026-12-07)**, va con `spec.md`. Rutas relativas a `app/src/main/java/com/tuapp/tabatatrainer/`.
 
 ## §0 Base de hoy
 - `sensor/StepCounter.kt`: `TYPE_STEP_COUNTER`, singleton que usa solo `FreeRideService`; su `stop()` quita el
@@ -12,13 +12,21 @@ Estado: **BORRADOR (2026-12-07)**, va con `spec.md`. Rutas relativas a `app/src/
   (`ProfileSettings`): peso, altura, nacimiento; **sin sexo**.
 
 ## §1 Núcleo puro (T-01) — `util/steps/`
-- `StepMinuteAccumulator`: recibe lecturas del contador (valor acumulado y hora) y devuelve pasos por minuto.
-  Diferencia con la lectura anterior; si el valor baja (reinicio del móvil), la lectura nueva cuenta desde 0. La
-  primera lectura solo fija la base (no suma).
+- `StepMinuteAccumulator`: recibe lecturas del contador (valor acumulado, hora y número de arranque del móvil,
+  `Settings.Global.BOOT_COUNT`) y devuelve los pasos nuevos y el minuto al que van (el de la lectura). Diferencia con
+  la lectura anterior; si el móvil se ha reiniciado (cambia el número de arranque o el valor baja), la lectura nueva
+  cuenta desde 0. La primera lectura solo fija la base (no suma). Se usa el número de arranque y no la hora porque
+  cambiar la hora del móvil a mano haría creer que se reinició y sumaría de más.
 - `DailyActivitySummary.compute(...)`: entra pasos por minuto, minutos con pedaleo (de `sensor_readings`), salidas
   en bici de hoy (km, pulso por segundo, duración), perfil y la hora actual; sale caminando, bici, total, tiempo de
   actividad (P6), distancia (P7), kcal de actividad (P8), kcal totales (P9), barras por hora (caminando y bici) y la
   lista de datos que faltan en el perfil (P10).
+  - Minuto con pedaleo = minuto con vueltas de pedal (> 0), calculadas como en la spec 020 pero por minuto
+    (`DailySteps.revolutionsByMinute`). Barras de bici por hora = 2 × vueltas de esa hora.
+  - Cada salida en bici entra con sus km, su duración y su pulso medio (null si no hubo pulso). Keytel es lineal en el
+    pulso, así que pulso medio × minutos da lo mismo que sumar segundo a segundo.
+  - Una cifra que necesita un dato del perfil que falta sale vacía (null) y el dato va a la lista de faltantes; los
+    pasos, las barras y el tiempo de actividad salen siempre. Reposo: 24 h de Mifflin × parte del día pasada (máx. 1).
 - Fórmulas (constantes con nombre, ajustables):
   - caminar: `0.5 × kg × km`;
   - bici con pulso, Keytel por minuto: hombre `(-55.0969 + 0.6309·FC + 0.1988·kg + 0.2017·edad) / 4.184`, mujer

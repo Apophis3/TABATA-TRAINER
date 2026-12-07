@@ -1,6 +1,6 @@
 # Spec 021 — Podómetro propio todo el día (pasos, actividad, calorías y distancia)
 
-Estado: **BORRADOR (2026-12-07, 11.º hilo)**, pendiente de que lo apruebe el usuario. Plan en `plan.md` y tareas en
+Estado: **APROBADA (2026-12-07, 12.º hilo)**; escrita en el 11.º hilo. Plan en `plan.md` y tareas en
 `tasks.md`. Rama `main`.
 
 ## Problema

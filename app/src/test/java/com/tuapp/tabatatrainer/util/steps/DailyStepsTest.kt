@@ -81,4 +81,19 @@ class DailyStepsTest {
         assertEquals(false, DailySteps.isValidGoal(999))
         assertEquals(false, DailySteps.isValidGoal(100_001))
     }
+
+    @Test
+    fun `vueltas por minuto van al minuto de la lectura y suman lo mismo`() {
+        // 60 rpm de 0:59:58 a 1:00:02 (segundos 3598 a 3602)
+        val samples = (3_598L..3_602L).map { s(it, 60f) }
+        val byMinute = DailySteps.revolutionsByMinute(samples)
+        assertEquals(mapOf(59 * 60_000L to 1.0, 60 * 60_000L to 3.0), byMinute)
+        assertEquals(DailySteps.pedalRevolutions(samples), byMinute.values.sum(), 1e-9)
+    }
+
+    @Test
+    fun `minutos sin pedaleo no aparecen`() {
+        val samples = listOf(s(0, 0f), s(1, 0f), s(2, null))
+        assertEquals(emptyMap<Long, Double>(), DailySteps.revolutionsByMinute(samples))
+    }
 }

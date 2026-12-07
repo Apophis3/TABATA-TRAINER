@@ -6,6 +6,13 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-07 (12.º hilo) — Podómetro propio todo el día (021): cálculos
+- Spec 021 **aprobada** por el usuario («Sí, empieza»). Plan §1 precisado: el reinicio del móvil se detecta por el
+  número de arranque (`BOOT_COUNT`), no por la hora; las kcal que necesitan un dato del perfil que falta salen vacías.
+- **T-01 «Cálculos»** escrita: `StepMinuteAccumulator` (contador → pasos por minuto), `DailyActivitySummary`
+  (caminando sin los minutos de pedaleo, tiempo de actividad, distancia, kcal de actividad y totales, barras por hora,
+  datos que faltan), `Sex`, `DailySteps.revolutionsByMinute`. 22 tests nuevos. **Falta que el usuario pase los tests.**
+
 ## 2026-12-07 (11.º hilo) — Pasos del día con la bici · ruta de hoy completada con el Garmin
 - Instalada la **228**, tests **747/747**. Logcat: `HC=OK` (permiso dado) pero **móvil=0**: Samsung Health no pasa sus
   pasos a Health Connect (lo activa el usuario en Samsung Health → Health Connect → Pasos). Los 2.706 eran solo bici.
