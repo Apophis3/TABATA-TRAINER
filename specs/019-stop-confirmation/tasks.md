@@ -10,6 +10,11 @@ va la última por ser la más delicada.
 
 - [ ] T-01 **Núcleo puro** (plan §1): `HoldToFinish`, `FinishSheetMode`, `TrashPolicy`, `ContinuationMerge`,
   `ContinuationMergeSql`, con sus tests. Usuario: solo los tests.
+  **Código hecho 2026-12-07** (sin compilar), en `util/finish/`. Tests: `HoldToFinishTest` (3),
+  `FinishSheetModeTest` (5), `TrashPolicyTest` (5), `ContinuationMergeTest` (6), `ContinuationMergeSqlTest` (6) →
+  **+25**. SQL de la unión probado con `herramientas/merge_sql_test.py` sobre una copia de la base del S22 (une
+  `2471e302` + `af005438`): 3580 puntos GPS (tramos 0 y 1), 2720 lecturas, 50 vueltas 1–50 sin repetir, series
+  AUTO 1–16 / ACTIVITY 1–32 / MANUAL 1–2, distancias +326,6 m, `integrity_check` ok. Falta: tests del usuario.
 - [ ] T-02 **Papelera en la base** (plan §2): migración (`deletedAt`, `segment`), filtro en las 8 consultas, mover a
   la papelera desde Historial y Detalle, purga a los 30 días, pantalla Papelera (Recuperar / Borrar ya), copia
   automática compatible. Antes: SQL de la migración probado con Python sobre una copia de la base.

@@ -55,6 +55,11 @@ memoria privada de Claude. **Lo más reciente arriba.**
   núcleo, papelera, botón y hoja, notificación, seguir salida). Diseño de «Seguir»: el tramo nuevo se graba aparte y
   se une a la salida original al Guardar, en una transacción. Sin código.
 - Preferencia del usuario: nombrar las specs y tareas por su tema, no solo por el número.
+- **Terminar con confirmación · T-01 (núcleo puro) código hecho, sin compilar:** `util/finish/` (`HoldToFinish`,
+  `FinishSheetMode`, `TrashPolicy`, `ContinuationMerge`, `ContinuationMergeSql`) + 25 tests. Unión SQL probada en
+  Python sobre copia de la base (todo OK). Pendiente: el usuario pasa los tests (esperado 705 + 25 = 730 si no hubo
+  más desde la última cifra anotada). Duda abierta: una ruta sin GPS (rodillo) de más de 1 min saldría con
+  «¿Descartar?» por medir < 100 m.
 - **Claude Code:** compactación subida (`CLAUDE_CODE_AUTO_COMPACT_WINDOW` 190000 → 260000, para compactar entre
   200k y 250k) y hook `Stop` que avisa una vez al pasar de 200.000 tokens. Efecto desde el siguiente hilo.
 - Mejoras propuestas sin elegir: preferir ANT+ con aviso si se apaga el BT, aviso si un sensor pasa 10–15 s sin
