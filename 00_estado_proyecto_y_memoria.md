@@ -6,6 +6,15 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-07 (6.º hilo) — 012 · T-05 (Auto abierto): port y código, sin compilar
+- Base del S22 copiada por `run-as` en solo lectura a `backup_db_20261207/` (BUILD 213, clave `5d2f6c10` = la de
+  este PC).
+- **Port** (`specs/012-settings/herramientas/auto_back_port.py`, 13 rutas con cadencia del 02 al 06/12): **W = 30,
+  P = 20** sin pasos falsos a A pie en paradas de bici; 20 / 10 da un cambio falso de 3 s. Detalle en `plan.md` §5.
+- **Código:** `RideSportDetector` vuelve de Bici a A pie (RF-7.2); `FreeRideService.updateSport()` pasa los pasos/min
+  y cierra el tramo de bici como vuelta al volver (RF-7.3). Tests +7 → **680** esperados.
+- Pendiente: tests e instalación del usuario (desde este PC); prueba en una salida con Auto bajándose a andar ≥ 30 s.
+
 ## 2026-12-07 (5.º hilo, corto) — Salida en bici pospuesta; T-05 autorizada; relevo
 - El usuario pospone la salida en bici y **autoriza empezar la T-05**. Este hilo solo deja el relevo
   (`specs/012-settings/traspaso.md`, bloque de arriba): el hilo nuevo empieza por el port.

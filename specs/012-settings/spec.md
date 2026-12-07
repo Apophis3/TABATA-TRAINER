@@ -133,7 +133,9 @@ Va antes de la 013 (vueltas por zonas de pulso), que le pasa su R1 (FC de R3+ y 
 - **RF-7.1** Auto empieza A pie y pasa a Bici como hoy (011 RF-1.3).
 - **RF-7.2** **Nuevo:** de Bici vuelve a A pie si en los últimos **W s** no hay cadencia de bici > 0 y hay pasos/min
   > 0 en al menos **P s** de ellos. Parado sin pasos (semáforo) sigue en Bici. W y P los fija el port (T-05) con las
-  rutas reales; partida W = 30, P = 20.
+  rutas reales: **W = 30, P = 20** (port del 2026-12-07, `plan.md` §5). Al volver, el tramo de bici en curso se cierra
+  como vuelta (≥ 5 s, como RF-6.1) y entran las vueltas a pie con los ajustes en vigor. Logcat: «🚶 Deporte: pasa a
+  A pie en Ns (pasos sin pedalear, RF-7.2)» y «Tramo de actividad cerrado en Ns por paso a A pie».
 - **RF-7.3** Tras volver a A pie puede volver a Bici con la regla de RF-7.1. Cada cambio cambia el tracker (RF-6.3).
 - **RF-7.4** A pie / Bici forzados no cambian solos (como hoy).
 

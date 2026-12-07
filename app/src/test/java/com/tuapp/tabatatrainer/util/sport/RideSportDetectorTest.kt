@@ -184,7 +184,7 @@ class RideSportDetectorTest {
 
     @Test
     fun set_mode_auto_keeps_the_sport_and_detects_again_from_zero() {
-        // Bici forzada → Auto: sigue en Bici (volver a A pie es la T-05)
+        // Bici forzada → Auto: sigue en Bici (volver a A pie: T-05, abajo)
         val bike = RideSportDetector(RideSportMode.BIKE)
         assertFalse(bike.setMode(RideSportMode.AUTO))
         assertEquals(RideSport.BIKE, bike.sport)
@@ -196,5 +196,88 @@ class RideSportDetectorTest {
         assertFalse(foot.setMode(RideSportMode.AUTO))
         assertEquals(listOf(RideSport.FOOT, RideSport.FOOT, RideSport.BIKE), foot.feed(70f, 70f, 70f))
         assertTrue(foot.switchedThisSecond)
+    }
+
+    // --- Spec 012, R7: Auto «abierto», de Bici vuelve a A pie (T-05) ---
+
+    /** [n] segundos iguales: cadencia de bici [rpm] y pasos/min [spm] */
+    private fun RideSportDetector.feed(n: Int, rpm: Float?, spm: Int?): List<RideSport> = List(n) { onSecond(rpm, spm) }
+
+    private fun autoOnBike(): RideSportDetector = RideSportDetector(RideSportMode.AUTO).apply {
+        feed(70f, 70f, 70f)
+        assertEquals(RideSport.BIKE, sport)
+    }
+
+    @Test
+    fun auto_goes_back_to_foot_after_the_window_without_cadence_and_with_steps() {
+        val d = autoOnBike()
+        val w = RideSportDetector.BACK_WINDOW_SEC
+        val out = d.feed(w, null, 105)
+        assertEquals(List(w - 1) { RideSport.BIKE } + RideSport.FOOT, out)
+        assertTrue(d.switchedThisSecond)
+        d.onSecond(null, 105)
+        assertFalse(d.switchedThisSecond)   // solo el segundo del cambio
+        assertEquals(RideSport.FOOT, d.sport)
+    }
+
+    @Test
+    fun auto_needs_p_seconds_with_steps_inside_the_window() {
+        val w = RideSportDetector.BACK_WINDOW_SEC
+        val p = RideSportDetector.BACK_MIN_STEP_SEC
+        // Ventana llena con P − 1 s de pasos: sigue en Bici; el siguiente segundo con pasos junta P y vuelve
+        val d = autoOnBike()
+        d.feed(w - p + 1, 0f, 0)
+        d.feed(p - 1, null, 100)
+        assertEquals(RideSport.BIKE, d.sport)
+        assertEquals(RideSport.FOOT, d.onSecond(null, 100))
+    }
+
+    @Test
+    fun auto_stopped_without_steps_stays_on_bike() {
+        // Semáforo: sin pedalear y sin pasos, aunque sea mucho rato (RF-7.2)
+        val d = autoOnBike()
+        assertTrue(d.feed(600, 0f, 0).all { it == RideSport.BIKE })
+        assertTrue(d.feed(600, null, null).all { it == RideSport.BIKE })
+    }
+
+    @Test
+    fun auto_a_few_loose_steps_do_not_go_back_to_foot() {
+        // Un paso suelto da unos 10 s con pasos/min > 0 (media de 10 s); dos seguidos, menos de P
+        val d = autoOnBike()
+        val out = d.feed(20, 0f, 0) + d.feed(10, null, 6) + d.feed(5, null, 0) + d.feed(9, null, 12) + d.feed(60, null, 0)
+        assertTrue(out.all { it == RideSport.BIKE })
+    }
+
+    @Test
+    fun auto_any_pedal_stroke_in_the_window_keeps_bike() {
+        val d = autoOnBike()
+        val w = RideSportDetector.BACK_WINDOW_SEC
+        d.feed(25, null, 100)
+        d.onSecond(40f, 100)   // una pedalada: la ventana vuelve a empezar a contar desde aquí
+        assertTrue(d.feed(w - 1, null, 100).all { it == RideSport.BIKE })
+        assertEquals(RideSport.FOOT, d.onSecond(null, 100))   // W s sin cadencia tras la pedalada
+    }
+
+    @Test
+    fun auto_back_on_foot_can_switch_to_bike_again() {
+        // RF-7.3: de nuevo a Bici con la regla de siempre (3 s en 10), con la ventana empezada de cero
+        val d = autoOnBike()
+        d.feed(RideSportDetector.BACK_WINDOW_SEC, null, 100)
+        assertEquals(RideSport.FOOT, d.sport)
+        assertEquals(listOf(RideSport.FOOT, RideSport.FOOT, RideSport.BIKE), d.feed(70f, 70f, 70f))
+        assertTrue(d.switchedThisSecond)
+        // Y otra vez a A pie
+        assertEquals(RideSport.FOOT, d.feed(RideSportDetector.BACK_WINDOW_SEC, null, 100).last())
+    }
+
+    @Test
+    fun forced_bike_does_not_go_back_to_foot_with_steps() {
+        // RF-7.4; y al pasar a Auto la ventana empieza de cero
+        val d = RideSportDetector(RideSportMode.BIKE)
+        assertTrue(d.feed(120, null, 110).all { it == RideSport.BIKE })
+        assertFalse(d.switchedThisSecond)
+        d.setMode(RideSportMode.AUTO)
+        val w = RideSportDetector.BACK_WINDOW_SEC
+        assertEquals(List(w - 1) { RideSport.BIKE } + RideSport.FOOT, d.feed(w, null, 110))
     }
 }

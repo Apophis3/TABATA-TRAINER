@@ -161,6 +161,22 @@ contrato de `SensorManager`. Cambia la lectura de ajustes: hoy solo en `startRid
 - `FreeRideService.updateSport()`: pasa `stepCadenceSpm`; el cambio a A pie usa `reconfigureActivityLaps` (RF-7.3).
 - Tests en `RideSportDetectorTest`: vuelta a A pie; semáforo sin pasos sigue en Bici; un paso suelto no; vuelve a
   Bici; forzados no cambian.
+- **Port (2026-12-07, base del S22 copiada en `backup_db_20261207/`, 13 rutas con cadencia del 02 al 06/12):**
+  | W / P | Resultado |
+  |---|---|
+  | 20 / 10 | paso falso de 3 s en `ac910cf9` (1569 s A pie, 1572 s Bici: paradas con pasos sueltos y pedaladas) |
+  | 20 / 20, 30 / 20, 45 / 20 | sin pasos falsos; vuelta a A pie en el rato andando de `ac910cf9` (≈ 225–300 s) a los 245 / 255 / 270 s |
+  | 30 / 10, 45 / 10 | además pasan a A pie con 13 s de pasos al final de `ac20a013` (bajarse de la bici) |
+  - Elegido **W = 30, P = 20**: sin falsos y tolera huecos de hasta 10 s en el podómetro (20 / 20 exige pasos en todos
+    los segundos). En las paradas en bici de todas las rutas no hay nunca 20 s con pasos sin cadencia.
+  - `25f09889` (06/12, andar y luego bici) solo prueba la ida: pasa a Bici a los 259 s, igual que hoy.
+  - Límite: el servicio no guarda la fila si no hay ningún dato; ese segundo cuenta como sin cadencia ni pasos (igual
+    que en el móvil: el tic sí corre).
+- **Hecho (2026-12-07):** `RideSportDetector.onSecond(rpm, stepsPerMin = null)` con `BACK_WINDOW_SEC = 30` y
+  `BACK_MIN_STEP_SEC = 20`; `switchedThisSecond` en los dos sentidos. `FreeRideService.updateSport()` pasa
+  `stepCadenceSpm` y, al volver a A pie, `reconfigureActivityLaps(ActivityLapSetup.of(FOOT, …), "paso a A pie")`
+  (cierra el tramo de bici como vuelta). El paso a Bici sigue con la 011 RF-9.3 (suelta el tramo a pie sin vuelta).
+  Sin cambios de ciclo de vida, Room ni `SensorManager`.
 
 ## §6 Riesgos y casos límite aceptados
 - Cambiar ajustes muy seguido: cada cambio cierra un tramo; tramos < 5 s no se guardan (como hoy al Detener).

@@ -1,4 +1,17 @@
-# ⚠️ LEER PRIMERO — 2026-12-07 (5.º hilo): EMPEZAR LA T-05; LA SALIDA EN BICI QUEDA PARA DESPUÉS
+# ⚠️ LEER PRIMERO — 2026-12-07 (6.º hilo): T-05 HECHA EN CÓDIGO, FALTAN TESTS E INSTALAR
+
+- Port hecho: **W = 30, P = 20** (plan §5). Código en `RideSportDetector` y `FreeRideService.updateSport()`.
+  Tests `RideSportDetectorTest` +7 → **680 esperados**. Sin compilar.
+- Base del S22 copiada en `backup_db_20261207/` (en este PC las `backup_db_*` anteriores **no** están vacías).
+- Siguiente: el usuario pasa `./gradlew test` (el agente lee el total del XML) e instala **desde este PC** (clave
+  `5d2f6c10`, comprobada el 2026-12-07) sin desinstalar. Prueba: salida con Deporte Auto, bajarse y andar ≥ 30 s →
+  Logcat «🚶 Deporte: pasa a A pie en Ns (pasos sin pedalear, RF-7.2)» y «Tramo de actividad cerrado en Ns por paso
+  a A pie»; en semáforos no debe salir. Se puede juntar con la salida en bici pendiente (guion de abajo; al acabar,
+  andar 1 min antes de Detener). La T-06 no existe: tras la T-05, nada nuevo sin permiso.
+
+---
+
+# (Anterior) 2026-12-07 (5.º hilo): EMPEZAR LA T-05; LA SALIDA EN BICI QUEDA PARA DESPUÉS
 
 **El usuario autoriza en el chat empezar ya la T-05 (Auto abierto: de Bici vuelve a A pie)** y deja la salida en bici
 para más tarde (su guion sigue abajo, sin cambios). Las specs 017 / 018 siguen sin permiso.

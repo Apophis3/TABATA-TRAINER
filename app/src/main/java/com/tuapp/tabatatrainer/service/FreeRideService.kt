@@ -1037,16 +1037,16 @@ class FreeRideService : Service() {
     /**
      * Spec 012, RF-6.1: cierra el tramo de actividad en curso como vuelta (si dura ≥ 5 s, como al Detener; sin vibrar
      * ni avisar) y pone [newSetup]; su primera vuelta empieza donde acabó la última ([ActivityLapSetup.anchorOf]).
-     * Llamar con [activityLock].
+     * También al volver Auto de Bici a A pie (RF-7.3). Llamar con [activityLock].
      */
-    private fun reconfigureActivityLaps(newSetup: ActivityLapSetup?) {
+    private fun reconfigureActivityLaps(newSetup: ActivityLapSetup?, reason: String = "cambio de ajustes") {
         val s = _stats.value
         val tracker = activityTracker.takeIf { activityStarted }
         tracker?.finish(s.totalTimeSeconds, System.currentTimeMillis(), s.totalDistanceMeters)
             ?.forEach { addActivityLap(it, isFinal = true) }
         startActivitySetup(newSetup)
         _stats.update { it.copy(lapsCount = lapBook.laps.size) }
-        Log.d(TAG, "🏃 Tramo de actividad cerrado en ${s.totalTimeSeconds}s por cambio de ajustes; sigue " +
+        Log.d(TAG, "🏃 Tramo de actividad cerrado en ${s.totalTimeSeconds}s por $reason; sigue " +
             (newSetup?.label ?: "Apagado"))
     }
 
@@ -1084,19 +1084,36 @@ class FreeRideService : Service() {
      * Spec 011, R1 (`plan.md` §4): pasa el segundo al [RideSportDetector] con la cadencia de bici de C1 o C2 si emite
      * (la mayor de las dos). Va en el tic de 1 s, antes de [updateActivityLaps]; en pausa no hay tic y no cuenta
      * (RF-1.3). El paso a Bici no vibra ni avisa (RF-1.6): la pantalla lo lee de [FreeRideStats.sport].
-     * @return true si este segundo Auto pasó a Bici (para las vueltas por actividad, RF-9.3)
+     *
+     * Spec 012, R7 (T-05): también pasa los pasos/min ([FreeRideStats.stepCadenceSpm], de [updateSteps], que va antes)
+     * para que Auto vuelva de Bici a A pie (RF-7.2). Al volver, el tramo de bici en curso se cierra como vuelta y entra
+     * el tracker a pie con los ajustes aplicados (RF-7.3, como un cambio de ajuste, RF-6.1). El paso a Bici sigue con la
+     * 011 RF-9.3 en [updateActivityLaps].
+     * @return true si este segundo Auto cambió de deporte solo (para las vueltas por actividad, RF-9.3)
      */
     private fun updateSport(): Boolean {
         val detector = sportDetector ?: return false
         val s = _stats.value
         val c1 = s.cadence.takeIf { s.cadenceActive && it > 0f }
         val c2 = s.cadence2.takeIf { s.cadence2Active && it > 0f }
-        val sport = detector.onSecond(listOfNotNull(c1, c2).maxOrNull())
+        val sport = detector.onSecond(listOfNotNull(c1, c2).maxOrNull(), s.stepCadenceSpm)
         val switched = detector.switchedThisSecond
-        if (switched) {
+        if (switched && sport == RideSport.BIKE) {
             Log.d(TAG, "🚴 Deporte: pasa a ${sport.label} en ${s.totalTimeSeconds}s (cadenciómetro, RF-1.3)")
         }
+        if (switched && sport == RideSport.FOOT) {
+            Log.d(TAG, "🚶 Deporte: pasa a ${sport.label} en ${s.totalTimeSeconds}s (pasos sin pedalear, RF-7.2)")
+        }
         if (s.sport != sport) _stats.update { it.copy(sport = sport) }
+        val settings = appliedSettings
+        if (switched && sport == RideSport.FOOT && settings != null) {
+            synchronized(activityLock) {
+                reconfigureActivityLaps(
+                    ActivityLapSetup.of(RideSport.FOOT, settings.criterion, settings.sensitivity, rideZones),
+                    reason = "paso a A pie"
+                )
+            }
+        }
         return switched
     }
 
