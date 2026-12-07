@@ -28,6 +28,14 @@ memoria privada de Claude. **Lo más reciente arriba.**
   en el S22.
 - Versión: `adb devices` no vio el S22 (sin depuración inalámbrica); según el hilo anterior tiene la 224.
   `version.properties` = 224 y `build.gradle.kts` sube BUILD **antes** de compilar → la APK será la **225**.
+- **Pasos del día con la bici (spec 020, borrador nuevo, sin código):** el usuario quiere sumar a los pasos del móvil
+  las vueltas de pedal (**1 vuelta = 2 pasos**, decidido) y verlo en un **widget de la pantalla de inicio** con el
+  aspecto del de Samsung Health, más una opción en Ajustes para ponerlo y una tarjeta en Inicio. Simulacro del 07/12:
+  5.000 (widget, cifra del usuario) + 2.600 vueltas del Garmin (`D:\DOWNLOAD«20011134_ACTIVITY.fit`,
+  `total_cycles`) × 2 = **≈ 10.200**; con los datos de la app solo 1.353 vueltas (huecos) → ≈ 7.700. Visto: la app
+  **no** lee los pasos de Samsung (solo el contador del teléfono durante la Ruta libre) → propuesta Health Connect.
+  Los cadenciómetros (BLE y ANT+) mandan vueltas acumuladas → propuesta de contarlas en vez de sumar rpm.
+- T-03 sigue sin validar en el S22 por Logcat (`adb` no ve el móvil); el usuario dice que el botón le encanta.
 
 ## 2026-12-07 (8.º hilo) — Terminar con confirmación · T-01 (núcleo puro) completada
 - `git pull`: main al día (`aab9d72`).
