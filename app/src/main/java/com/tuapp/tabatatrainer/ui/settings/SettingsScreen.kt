@@ -2,6 +2,7 @@ package com.tuapp.tabatatrainer.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,11 +33,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.CloudQueue
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -430,7 +438,11 @@ private fun SheetBody(title: String, accent: Color, content: @Composable ColumnS
     }
 }
 
-/** Spec 017, RF-3: última copia, carpeta, «Hacer copia ahora» e «Importar copia…» (D5, T-04) */
+/**
+ * Spec 017, RF-3: última copia, carpeta, «Hacer copia ahora» e «Importar copia…» (D5, T-04).
+ * Spec 022, P8: recuadro de estado con icono de color arriba, la copia ahora en naranja relleno e importar con borde
+ * naranja; textos los de siempre.
+ */
 @Composable
 private fun BackupSection(vm: SettingsViewModel, rideRunning: Boolean) {
     val status by vm.backupStatus.collectAsState()
@@ -443,40 +455,115 @@ private fun BackupSection(vm: SettingsViewModel, rideRunning: Boolean) {
         uri?.let { vm.importFrom(it) }
     }
     val now = System.currentTimeMillis()
+
+    BackupStateCard(status, now)
+    BackupStatusText.lastError(status, now)?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = TabataColors.Danger)
+    }
     Text(
         "Tras cada sesión se guarda una copia de todo el historial en el móvil. No se borra al desinstalar la app.",
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = TabataColors.TextSecondary
     )
-    Text(BackupStatusText.lastCopy(status, now), style = MaterialTheme.typography.bodyMedium)
-    BackupStatusText.lastError(status, now)?.let {
-        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-    }
-    Text(
-        BackupStatusText.FOLDER,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    OutlinedButton(onClick = { vm.backupNow() }, enabled = status.supported && !running && !importing) {
+    val canCopy = status.supported && !running && !importing
+    Button(
+        onClick = { vm.backupNow() },
+        enabled = canCopy,
+        colors = ButtonDefaults.buttonColors(containerColor = TabataColors.Accent, contentColor = Color.White),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(if (running) "Copiando…" else "Hacer copia ahora")
+        Text(if (running) "Copiando…" else "Hacer copia ahora", fontWeight = FontWeight.Bold)
     }
     message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+
+    Spacer(Modifier.height(6.dp))
+    Text(
+        "Recuperar una copia",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = TabataColors.Accent
+    )
     Text(
         if (rideRunning) BackupStatusText.IMPORT_BLOCKED else BackupStatusText.IMPORT_HELP,
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = TabataColors.TextSecondary
     )
+    val canImport = !rideRunning && !importing && !running
     OutlinedButton(
         onClick = { pickCopy.launch(arrayOf("*/*")) },
-        enabled = !rideRunning && !importing && !running
+        enabled = canImport,
+        border = BorderStroke(1.dp, if (canImport) TabataColors.Accent else SheetOutline),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(if (importing) "Importando…" else "Importar copia…")
     }
     importMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+
+    Row(verticalAlignment = Alignment.Top) {
+        Icon(
+            Icons.Default.Folder,
+            contentDescription = null,
+            tint = TabataColors.TextSecondary,
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(BackupStatusText.FOLDER, style = MaterialTheme.typography.bodySmall, color = TabataColors.TextSecondary)
+    }
+}
+
+/** Spec 022, P8: verde = última copia bien, rojo = falló, gris = ninguna o no disponible */
+@Composable
+private fun BackupStateCard(status: BackupStatus, nowMs: Long) {
+    val failed = status.supported && status.lastFailed
+    val (color, icon) = when {
+        !status.supported -> TabataColors.Disconnected to Icons.Default.CloudOff
+        failed -> TabataColors.Danger to Icons.Default.Error
+        status.lastOkMs == null -> TabataColors.Disconnected to Icons.Default.CloudQueue
+        else -> TabataColors.Connected to Icons.Default.CloudDone
+    }
+    val detail = when {
+        !status.supported -> "Necesita Android 10 o superior"
+        failed -> "La última falló"
+        else -> status.lastSessions?.let { if (it == 1) "1 sesión" else "$it sesiones" }
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(TabataColors.Tile)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(48.dp)
+                .background(color.copy(alpha = 0.18f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Última copia", fontSize = 12.sp, color = TabataColors.TextSecondary)
+            Text(
+                backupValue(status, nowMs),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            detail?.let {
+                Text(it, fontSize = 12.sp, color = if (failed) TabataColors.Danger else TabataColors.TextSecondary)
+            }
+        }
+    }
 }
 
 // ---------- Perfil (R1) ----------

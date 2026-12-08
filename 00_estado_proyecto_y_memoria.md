@@ -20,6 +20,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
   no borra nada (caminando desde el 07/12 por la noche) y la bici sale de las rutas guardadas (todas).
 - **T-02 «Naranja en las hojas»** escrita: opción elegida naranja (también en la hoja del engranaje y el diálogo de
   vueltas), interruptores y campos naranjas, títulos de Ruta Libre naranjas, zonas con su punto de color. Falta captura.
+- T-02 validada: tests 778/778 y «todo ok».
+- **T-03 «Copias vistosa»** escrita: recuadro de estado con icono de color (verde, rojo o gris), hora grande y
+  sesiones; copia ahora en naranja relleno; importar con borde naranja bajo «Recuperar una copia». Falta captura.
 - «Podómetro propio» (021) sigue con T-03 a medias (falta la prueba con pantalla bloqueada).
 
 ## 2026-12-08 (13.º hilo) — Salida en bici de hoy: pulso de la app frente al Garmin (banda estropeada)
