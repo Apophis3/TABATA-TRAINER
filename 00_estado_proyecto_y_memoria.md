@@ -6,6 +6,22 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-08 (13.º hilo) — Salida en bici de hoy: pulso de la app frente al Garmin (banda estropeada)
+- Sin código. «Podómetro propio» (021) sigue parado a la espera del usuario (falta la prueba con pantalla bloqueada).
+- Contraste de `D:/DOWNLOAD/25329609771_ACTIVITY.fit` (08:36–11:04, 22,6 km) con la ruta `5a7081f1` (08:32–11:04) de
+  una copia de la base del S22 sacada por `run-as` en solo lectura (scratchpad, no en el repo). La hora del FIT ya es
+  la local (PC y móvil en hora de Canarias = UTC): **no sumar 1 h** (la nota «+1» del 11.º hilo estaba mal escrita;
+  aquel FIT también coincide sin sumar nada). Desfase de relojes app/Garmin: 5 s, como ayer.
+- **La app tuvo más pulso que el Garmin:** app 99 % de los segundos, Garmin 96,6 % (299 s sin pulso en 44 cortes,
+  casi todos 10:23–10:27). Donde coinciden, mismos valores (diferencia media 0,3 lpm).
+  - 10:23–10:27: el Garmin pierde la banda; la app sigue recibiendo valores normales y cambiantes → la banda emitía;
+    el fallo fue la recepción del Garmin, no el contacto. Por qué canal llegaba a la app (BLE o ANT+), sin confirmar.
+  - Único corte de la app: **10:14:23–10:14:44 (22 s)**; el Garmin sí tenía pulso ahí.
+- **Pérdida de contacto real (los dos la ven igual): 09:26:11–09:26:50**, el pulso «baja» suave de 134 a 57 y salta a
+  164 → valores falsos de la banda. La **mínima 57** de la sesión es falsa; la real en ese tramo, ~160. La máxima
+  186/187 (08:52) es real (subida gradual).
+- No se ha tocado la base del móvil.
+
 ## 2026-12-07 (12.º hilo) — Podómetro propio todo el día (021): cálculos
 - Spec 021 **aprobada** por el usuario («Sí, empieza»). Plan §1 precisado: el reinicio del móvil se detecta por el
   número de arranque (`BOOT_COUNT`), no por la hora; las kcal que necesitan un dato del perfil que falta salen vacías.
