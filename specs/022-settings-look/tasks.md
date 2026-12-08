@@ -15,10 +15,11 @@ el usuario el 08/12 (13.º hilo, plan aceptado con la propuesta C).
     en los selectores de `RideSettingsPanel` y `ActivityLapDialog`; títulos de Ruta Libre en naranja; `zoneColor`
     pasa a `ui/components/ZoneColors.kt` y `PulseZoneLines` pone el punto de color; botón del widget con borde
     naranja. Tests del usuario **778/778** (08/12, 12:23, con T-02 dentro). Validada por el usuario: «todo ok».
-- [ ] T-03 **Copias de seguridad vistosa** (plan §4).
+- [x] T-03 **Copias de seguridad vistosa** (plan §4).
   Código hecho: recuadro de estado (verde bien / rojo falló / gris ninguna o no disponible) con la hora grande y las
   sesiones; «Hacer copia ahora» naranja relleno; «Recuperar una copia» con «Importar copia…» de borde naranja;
-  carpeta al pie. Tests 778/778 (12:46). Falta: captura.
+  carpeta al pie. Tests 778/778 (12:46).
+  Validada por el usuario en el móvil: «todo ok comprobado».
 - [ ] T-04 **Dispositivos: el activo resaltado** (plan §5).
 - [ ] T-05 **Prueba del usuario:** S22 Ultra y Tab S9, vertical y horizontal; abrir cada mosaico, cambiar el peso y
   cerrar con el teclado abierto (se guarda y el mosaico cambia), girar con una hoja abierta, abrir Ajustes con una
