@@ -30,12 +30,36 @@ Estado: **APROBADA (2026-12-08, 13.º hilo)**. Plan en `plan.md` y tareas en `ta
 - **P5 Sin cambios de comportamiento:** lo que guarda cada campo, cuándo lo guarda (al salir del campo o al cerrar la
   hoja) y lo bloqueado con la ruta en marcha sigue igual.
 
+## Petición del usuario tras probar T-01 (2026-12-08, 12:14)
+- Mosaicos y hojas: «quedó bonito». Pero las hojas siguen sosas, en blanco y negro.
+- **D2 El naranja siempre presente** en la app: es el color que quiere mantener.
+- **D3 Copias de seguridad** más vistosa.
+- **D4 Dispositivos:** no sabe cuál es el que está activo; el activo debe verse distinto (color, negrita).
+- (Pasos de días anteriores, semana y mes: va en otra spec, no en esta.)
+
+## Propuestas del agente para D2–D4
+- **P6 Naranja en las hojas:** opción elegida de las pastillas con fondo naranja y texto blanco; interruptores en
+  naranja; botones con borde y texto naranja (el principal, relleno naranja); campo con borde naranja al escribir;
+  títulos de cada ajuste dentro de la hoja (Deporte, Vueltas…) en naranja.
+- **P7 Zonas con su color:** en Ruta Libre (líneas Rep…R4) y en Zonas de pulso, cada zona con su punto de color, como
+  la tabla de Zonas.
+- **P8 Copias de seguridad:** recuadro de estado arriba con icono grande (verde = bien, rojo = falló, gris = ninguna),
+  «Última copia» y hora en grande y las sesiones debajo; «Hacer copia ahora» relleno naranja; «Importar copia…» con
+  borde naranja; carpeta y ayudas en gris pequeño.
+- **P9 Dispositivos, el activo resaltado:** «activo» = tiene hueco (HR1, HR2, C1, C2) **y** señal llegando ahora. Su
+  tarjeta lleva borde naranja, la etiqueta «EN USO · HR1» y el nombre en negrita; sale la primera de la lista. Con
+  señal pero sin hueco: tarjeta normal. Sin señal: atenuada. Solo se lee lo que la hoja ya sabe (`DeviceCard.slot` y
+  `signals[].fresh`); no se toca `SensorManager`.
+
 ## Requisitos
 - **RF-1** Colores de la portada compartidos en el tema (mismo valor; la portada no cambia).
 - **RF-2** Cabecera, cuadrícula de mosaicos con sus datos y hoja inferior (P1–P5).
-- **RF-3** Campos y botones de dentro de la hoja con los colores de la portada (campo oscuro, borde naranja al
+- **RF-3** Campos y botones de dentro de la hoja con los colores de la portada y el naranja (P6, P7) (campo oscuro, borde naranja al
   escribir, botones a juego).
+
+- **RF-4** Copias de seguridad vistosa (P8).
+- **RF-5** Dispositivos: el activo resaltado y el primero (P9).
 
 ## Fuera de alcance
 - Cambiar qué ajustes hay o cómo funcionan. Navegación (`NavGraph.kt`), servicios, Room y Gradle no se tocan.
-- La hoja de Dispositivos por dentro (ya tiene su estilo).
+- Pasos de días anteriores (semana, mes): otra spec.

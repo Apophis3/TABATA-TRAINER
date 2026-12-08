@@ -13,6 +13,11 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **T-01 «Mosaicos y hoja»** escrita: colores de la portada pasan a `TabataColors` (la portada no cambia); Ajustes con
   cabecera como la portada, 6 mosaicos (2 columnas en el móvil, 3 desde 600 dp) con el dato de cada apartado, y hoja
   inferior con el contenido de siempre (Dispositivos sigue abriendo su hoja). Falta compilar y captura.
+- T-01 instalada y validada con capturas (12:13–12:14): «quedó bonito». Pide más: naranja siempre presente en las
+  hojas (Ruta Libre sosa), Copias más vistosa, y en Dispositivos ver cuál está activo. Spec ampliada: T-02 naranja
+  en las hojas, T-03 Copias, T-04 Dispositivos «EN USO» (hueco + señal llegando).
+- Pide también pasos de días anteriores (semana, mes): **otra spec**. No hace falta tocar la base: `step_minutes`
+  no borra nada (caminando desde el 07/12 por la noche) y la bici sale de las rutas guardadas (todas).
 - «Podómetro propio» (021) sigue con T-03 a medias (falta la prueba con pantalla bloqueada).
 
 ## 2026-12-08 (13.º hilo) — Salida en bici de hoy: pulso de la app frente al Garmin (banda estropeada)
