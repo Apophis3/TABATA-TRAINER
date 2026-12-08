@@ -32,7 +32,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - El usuario: todas las pruebas del móvil están hechas. Cerradas **Terminar con confirmación (019) T-03** y
   **Podómetro propio (021) T-03**. Sin código aún: 019 T-04/T-05 y 021 T-04/T-05.
 - **Terminar con confirmación (019) T-04** escrita: Pausa / Seguir en la notificación de Ruta libre y Tabata
-  (`NotificationPause`, receptor solo mientras vive el servicio). Tests esperados 781. Falta compilar y probar.
+  (`NotificationPause`, receptor solo mientras vive el servicio). Tests 781/781; 1.6.244 probada: «todo ok», Logcat
+  con Pausa y Seguir desde la notificación en Ruta y Pausa en Tabata. En Samsung hay que desplegar la notificación
+  (flechita) para ver el botón. Queda 019 T-05 («Seguir esta salida»): antes, Python sobre copia y análisis de NavGraph.
 - «Podómetro propio» (021) sigue con T-03 a medias (falta la prueba con pantalla bloqueada).
 
 ## 2026-12-08 (13.º hilo) — Salida en bici de hoy: pulso de la app frente al Garmin (banda estropeada)

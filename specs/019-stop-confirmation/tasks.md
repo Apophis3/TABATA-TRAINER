@@ -48,11 +48,14 @@ va la última por ser la más delicada.
   prueba en el S22. **Prueba en el móvil hecha** (el usuario, 2026-12-08, 13.º hilo).
   Usuario: en casa, un toque (no termina), mantener 2 s (sale la hoja), Seguir grabando, Guardar; una ruta corta sin
   GPS (pocos segundos, 0 m) → la hoja normal, Guardar, y sale en el Historial; girar el móvil con la hoja abierta.
-- [ ] T-04 **Notificación con Pausa y Seguir** (plan §4) en los dos servicios.
+- [x] T-04 **Notificación con Pausa y Seguir** (plan §4) en los dos servicios.
   **Código hecho 2026-12-08, 13.º hilo** (sin compilar): `service/NotificationPause.kt` (receptor interno de la app,
   registrado en `onCreate` y quitado en `onDestroy`; botón Pausa / Seguir según el estado, nunca Parar) en
   `FreeRideService` y `WorkoutService`; texto en pausa «Pulsa Seguir para continuar». Ciclo de vida y
   `onStartCommand` sin cambios. Test nuevo `NotificationPauseActionTest` (3). Tests **781/781** (13:29).
+  Instalada la 1.6.244; usuario «todo ok» (captura 13:35 con «Pausa» al desplegar la notificación, sin Parar). Logcat:
+  Ruta 13:36:10 y 13:37:10 «🔔 Seguir» → «▶️ Ruta reanudada», 13:36:53 «🔔 Pausa» → «⏸️ Ruta pausada»; Tabata
+  13:36:50 «🔔 Pausa». En el Logcat no hay «🔔 Seguir» del Tabata (se pudo seguir desde la app). **Completada.**
   Usuario: con la pantalla apagada, pausar y seguir desde la notificación; ver que no hay botón de parar.
 - [ ] T-05 **«Seguir esta salida»** (plan §5 y §6): unión en transacción, totales sumados en pantalla, mapa y GPX por
   tramos, botón en Detalle e Inicio durante 6 h, cambio en `NavGraph`. Antes: unión probada con Python sobre una
