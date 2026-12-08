@@ -7,8 +7,10 @@ no tiene cadencia. Lo que ya grabó la app no cambia. Alinea los relojes con el 
 Después recalcula pulso medio / máx / mín y cadencia media / máx de la sesión (como las consultas de SessionDao) y de
 las vueltas tocadas, y añade una línea a la nota. Deshacer = volver a poner la copia previa.
 
-Uso:  python -I fit_fill_session.py BASE.db ARCHIVO.fit [--session ID] [--write]
-Sin --write solo enseña lo que haría.
+Uso:  python -I fit_fill_session.py BASE.db ARCHIVO.fit [--session ID] [--hr-only] [--write]
+Sin --write solo enseña lo que haría. Con --hr-only solo rellena pulso: no rellena cadencia en filas de la app ni
+recalcula las medias de cadencia de sesión y vueltas (útil cuando la cadencia de la app ya cuadra con el Garmin);
+las filas nuevas sí llevan la cadencia del Garmin de ese segundo para no cortar la cuenta de vueltas de pedal.
 """
 import os
 import sqlite3
@@ -71,6 +73,7 @@ def best_offset(app_hr, fit):
 def main():
     args = sys.argv[1:]
     write = '--write' in args
+    hr_only = '--hr-only' in args
     wanted = args[args.index('--session') + 1] if '--session' in args else None
     db, fitp = [a for a in args if not a.startswith('--') and a != wanted][:2]
 
@@ -106,6 +109,9 @@ def main():
         if not f:
             continue
         fhr, fcad = f
+        new_row_cad = fcad          # una fila nueva lleva también la cadencia del Garmin (si no, corta la cuenta de vueltas)
+        if hr_only:
+            fcad = None
         if r:
             new_hr = fhr if (r[2] is None and r[3] is None and fhr) else None
             new_cad = fcad if (r[4] is None and fcad is not None) else None
@@ -114,9 +120,9 @@ def main():
                 hr_filled += new_hr is not None
                 cad_filled += new_cad is not None
         elif fhr or fcad is not None:
-            inserts.append((sid, sec * 1000 + 500, fhr, None, fcad, 'GARMIN', last_round, None))
+            inserts.append((sid, sec * 1000 + 500, fhr, None, new_row_cad, 'GARMIN', last_round, None))
             hr_filled += bool(fhr)
-            cad_filled += fcad is not None
+            cad_filled += new_row_cad is not None
 
     def revs(samples):
         tot = 0.0
@@ -151,8 +157,11 @@ def main():
         avg_hr = q("SELECT AVG(heartRate) FROM sensor_readings WHERE sessionId=? AND heartRate IS NOT NULL")
         max_hr = q("SELECT MAX(heartRate) FROM sensor_readings WHERE sessionId=? AND heartRate IS NOT NULL")
         min_hr = q("SELECT MIN(heartRate) FROM sensor_readings WHERE sessionId=? AND heartRate > 0")
-        avg_c = q("SELECT AVG(cadence) FROM sensor_readings WHERE sessionId=? AND cadence IS NOT NULL")
-        max_c = q("SELECT MAX(cadence) FROM sensor_readings WHERE sessionId=? AND cadence IS NOT NULL")
+        if hr_only:
+            avg_c, max_c = con.execute("SELECT avgCadence, maxCadence FROM workout_sessions WHERE id=?", (sid,)).fetchone()
+        else:
+            avg_c = q("SELECT AVG(cadence) FROM sensor_readings WHERE sessionId=? AND cadence IS NOT NULL")
+            max_c = q("SELECT MAX(cadence) FROM sensor_readings WHERE sessionId=? AND cadence IS NOT NULL")
         note = (f'Completada con {os.path.basename(fitp)}: pulso {hr_filled} s, cadencia {cad_filled} s, '
                 f'desfase {off:+d} s')
         con.execute(
@@ -173,7 +182,7 @@ def main():
                 "SELECT AVG(COALESCE(heartRate, heartRate2)), MAX(COALESCE(heartRate, heartRate2)) FROM sensor_readings "
                 "WHERE sessionId=? AND timestamp>=? AND timestamp<? AND COALESCE(heartRate, heartRate2) > 0",
                 (sid, a, b)).fetchone()
-            cad = con.execute(
+            cad = con.execute("SELECT avgCadence FROM lap_records WHERE id=?", (lid,)).fetchone()[0] if hr_only else con.execute(
                 "SELECT AVG(cadence) FROM sensor_readings WHERE sessionId=? AND timestamp>=? AND timestamp<? "
                 "AND cadence IS NOT NULL", (sid, a, b)).fetchone()[0]
             con.execute("UPDATE lap_records SET avgHeartRate=?, maxHeartRate=?, avgCadence=? WHERE id=?",

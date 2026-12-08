@@ -15,12 +15,24 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **La app tuvo más pulso que el Garmin:** app 99 % de los segundos, Garmin 96,6 % (299 s sin pulso en 44 cortes,
   casi todos 10:23–10:27). Donde coinciden, mismos valores (diferencia media 0,3 lpm).
   - 10:23–10:27: el Garmin pierde la banda; la app sigue recibiendo valores normales y cambiantes → la banda emitía;
-    el fallo fue la recepción del Garmin, no el contacto. Por qué canal llegaba a la app (BLE o ANT+), sin confirmar.
+    el fallo fue la recepción del Garmin (ANT+), no el contacto. La app usó **solo BLE** hoy (dicho por el usuario).
   - Único corte de la app: **10:14:23–10:14:44 (22 s)**; el Garmin sí tenía pulso ahí.
 - **Pérdida de contacto real (los dos la ven igual): 09:26:11–09:26:50**, el pulso «baja» suave de 134 a 57 y salta a
   164 → valores falsos de la banda. La **mínima 57** de la sesión es falsa; la real en ese tramo, ~160. La máxima
   186/187 (08:52) es real (subida gradual).
-- No se ha tocado la base del móvil.
+- **Relleno de pulso escrito en la base del S22** (permiso del usuario: «sí, rellénalo»). Solo pulso: rellenar
+  también la cadencia (como ayer) metía 1.797 s y subía las vueltas a 4.221 (Garmin 4.079, app 4.069) → descartado.
+  - `fit_fill_session.py` con opción nueva **`--hr-only`**: no rellena cadencia en filas de la app ni recalcula
+    medias de cadencia; las filas nuevas llevan la cadencia del Garmin de ese segundo (sin ella, la cuenta de vueltas
+    del día bajaba a 4.053).
+  - Resultado: 82 filas nuevas `GARMIN` (82 s de pulso, 48 con cadencia), vueltas 4.069 → 4.070, FC media 133,
+    máx 186, mín 57 (la falsa de 09:26 sigue: el Garmin tiene lo mismo), 60 de 89 vueltas recalculadas, nota en la
+    sesión. Segunda pasada = nada nuevo.
+  - Procedimiento: app parada (`am force-stop`; no había ruta en marcha, solo la espera del servicio), copia previa
+    en `backup_db_20261208_garmin/` (misma huella md5 que el móvil; deshacer = volver a ponerla), WAL fusionado,
+    `integrity_check` ok, solo +82 lecturas y lo demás igual, subida por `/data/local/tmp` + `run-as cp`, misma
+    huella en el móvil, `-wal`/`-shm` viejos borrados. En Git Bash hace falta `MSYS_NO_PATHCONV=1` para `adb push`.
+  - Al parar la app se paró también «Contando pasos»: vuelve al abrir la app.
 
 ## 2026-12-07 (12.º hilo) — Podómetro propio todo el día (021): cálculos
 - Spec 021 **aprobada** por el usuario («Sí, empieza»). Plan §1 precisado: el reinicio del móvil se detecta por el
