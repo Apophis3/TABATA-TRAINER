@@ -6,6 +6,15 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-08 (13.º hilo) — Aspecto de Ajustes (022): mosaicos
+- El usuario ve Ajustes «muy fea» (captura 11:58). Causa del gris-lila: `surfaceVariant` no está en el tema oscuro y
+  Material pone el suyo. Tres maquetas (A tarjetas como la portada, B lista agrupada, C mosaicos): **elige C**.
+- Spec `specs/022-settings-look/` (spec, plan, tasks) aprobada con el plan.
+- **T-01 «Mosaicos y hoja»** escrita: colores de la portada pasan a `TabataColors` (la portada no cambia); Ajustes con
+  cabecera como la portada, 6 mosaicos (2 columnas en el móvil, 3 desde 600 dp) con el dato de cada apartado, y hoja
+  inferior con el contenido de siempre (Dispositivos sigue abriendo su hoja). Falta compilar y captura.
+- «Podómetro propio» (021) sigue con T-03 a medias (falta la prueba con pantalla bloqueada).
+
 ## 2026-12-08 (13.º hilo) — Salida en bici de hoy: pulso de la app frente al Garmin (banda estropeada)
 - Sin código. «Podómetro propio» (021) sigue parado a la espera del usuario (falta la prueba con pantalla bloqueada).
 - Contraste de `D:/DOWNLOAD/25329609771_ACTIVITY.fit` (08:36–11:04, 22,6 km) con la ruta `5a7081f1` (08:32–11:04) de

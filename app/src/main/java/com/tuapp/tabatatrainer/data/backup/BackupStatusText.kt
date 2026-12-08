@@ -56,6 +56,9 @@ object BackupStatusText {
         is ImportResult.Failed -> "No se pudo importar la copia: ${result.reason}"
     }
 
+    /** Mosaico de Ajustes (spec 022): «hoy 16:42», «ayer 09:05» o «05/12 18:30» */
+    fun shortMoment(ms: Long, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): String = moment(ms, nowMs, zone)
+
     private fun sessions(n: Int) = if (n == 1) "1 sesión" else "$n sesiones"
 
     /** «hoy 16:42», «ayer 09:05» o «05/12 18:30» */

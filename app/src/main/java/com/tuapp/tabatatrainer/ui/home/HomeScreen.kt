@@ -41,6 +41,7 @@ import com.tuapp.tabatatrainer.ui.components.SensorBar
 import com.tuapp.tabatatrainer.ui.components.SensorBarStyle
 import com.tuapp.tabatatrainer.ui.components.rememberSensorSlots
 import com.tuapp.tabatatrainer.ui.devices.DevicesSheet
+import com.tuapp.tabatatrainer.ui.theme.TabataColors
 import com.tuapp.tabatatrainer.ui.config.ConfigViewModel
 import android.app.Activity
 import android.content.Intent
@@ -52,14 +53,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 // Paleta Nike
-private val NikeOrange = Color(0xFFFF6B35)
+private val NikeOrange = TabataColors.Accent
 private val NikeGray = Color(0xFF1A1A1A)
 private val NikeGrayLight = Color(0xFF2D2D2D)
-private val SurfaceCard = Color(0xFF252525)
-private val TextSecondary = Color(0xFFAAAAAA)
+private val SurfaceCard = TabataColors.Tile
+private val TextSecondary = TabataColors.TextSecondary
 private val FreeRideGreen = Color(0xFF4CAF50)
 private val StatsBlue = Color(0xFF2196F3)
-private val DangerRed = Color(0xFFE53935)
+private val DangerRed = TabataColors.Danger
 
 /** Medidas que cambian entre móvil y tablet */
 private data class HomeDims(

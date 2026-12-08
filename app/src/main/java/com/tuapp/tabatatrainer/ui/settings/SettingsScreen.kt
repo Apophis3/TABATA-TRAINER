@@ -6,39 +6,48 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -49,17 +58,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.tuapp.tabatatrainer.data.backup.BackupStatus
 import com.tuapp.tabatatrainer.data.backup.BackupStatusText
+import com.tuapp.tabatatrainer.ui.components.ActivityLapToggleViewModel
+import com.tuapp.tabatatrainer.ui.components.RideSportToggleViewModel
 import com.tuapp.tabatatrainer.ui.devices.DevicesSheet
 import com.tuapp.tabatatrainer.ui.steps.DailyStepsSettingsPanel
+import com.tuapp.tabatatrainer.ui.steps.DailyStepsViewModel
+import com.tuapp.tabatatrainer.ui.theme.TabataColors
+import com.tuapp.tabatatrainer.ui.theme.TabataTrainerTheme
+import com.tuapp.tabatatrainer.util.laps.AutoLapDistance
 import com.tuapp.tabatatrainer.util.profile.FieldInput
 import com.tuapp.tabatatrainer.util.profile.HighestRecordedHr
 import com.tuapp.tabatatrainer.util.profile.HrMaxSuggestions
@@ -69,71 +90,171 @@ import com.tuapp.tabatatrainer.util.profile.ProfileInput
 import com.tuapp.tabatatrainer.util.profile.ProfileRules
 import com.tuapp.tabatatrainer.util.profile.UserProfile
 import com.tuapp.tabatatrainer.util.profile.ZoneSource
+import com.tuapp.tabatatrainer.util.steps.DailySteps
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// Spec 022, P2: color de cada mosaico
+private val ProfileAccent = TabataColors.Accent
+private val ZonesAccent = Color(0xFFEF5350)
+private val RideAccent = Color(0xFF4CAF50)
+private val StepsAccent = Color(0xFF4CAF50)
+private val DevicesAccent = Color(0xFF2196F3)
+private val BackupAccent = Color(0xFF9E9E9E)
+
+/** Spec 022: apartados que se abren en la hoja inferior (Dispositivos abre su propia hoja). */
+private enum class SettingsPage { PROFILE, ZONES, RIDE, STEPS, BACKUP }
+
+/** Lo que enseña un mosaico (spec 022, P2) */
+private data class TileInfo(
+    val title: String,
+    val icon: ImageVector,
+    val accent: Color,
+    val value: String,
+    val detail: String,
+    val detailIsError: Boolean = false,
+    val onClick: () -> Unit
+)
+
 /**
- * Pantalla Ajustes (spec 012, R3): Perfil, Zonas de pulso, Ruta Libre, Dispositivos y Copias de seguridad (spec 017,
- * RF-3), en una columna con scroll
- * (máx. 600 dp de ancho, centrada). [rideRunning]: se abrió con una ruta en marcha o en pausa (D4, hoja Dispositivos).
+ * Pantalla Ajustes (spec 012, R3): Perfil, Zonas de pulso, Ruta Libre, Pasos del día, Dispositivos y Copias de
+ * seguridad (spec 017, RF-3). Spec 022: con el aspecto de la portada, en mosaicos con el dato clave de cada apartado;
+ * al tocar uno sube una hoja con su contenido de siempre. [rideRunning]: se abrió con una ruta en marcha o en pausa
+ * (D4, hoja Dispositivos).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     rideRunning: Boolean,
     onBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
+    // Spec 022: la pantalla es oscura siempre (como la portada); con el móvil en modo claro, los campos de las hojas
+    // saldrían con texto oscuro sobre fondo oscuro
+    TabataTrainerTheme(darkTheme = true) {
+        SettingsContent(rideRunning, onBack, viewModel)
+    }
+}
+
+@Composable
+private fun SettingsContent(
+    rideRunning: Boolean,
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel
+) {
     val profile by viewModel.profile.collectAsState()
     val highest by viewModel.highestRecorded.collectAsState()
+    val backupStatus by viewModel.backupStatus.collectAsState()
+    // Mismos ViewModels que usan los paneles de dentro: solo se leen para el dato del mosaico
+    val sportVm = hiltViewModel<RideSportToggleViewModel>()
+    val lapsVm = hiltViewModel<ActivityLapToggleViewModel>()
+    val stepsVm = hiltViewModel<DailyStepsViewModel>()
+    val sportMode by sportVm.mode.collectAsState()
+    val footAutoLap by lapsVm.footAutoLap.collectAsState()
+    val bikeAutoLap by lapsVm.bikeAutoLap.collectAsState()
+    val stepsGoal by stepsVm.goal.collectAsState()
+    val pedometerOn by stepsVm.pedometerEnabled.collectAsState()
+
+    var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var showDevices by rememberSaveable { mutableStateOf(false) }
 
+    val age = profile.ageAt(viewModel.currentMonth, viewModel.currentYear)
+    val reference = HrZones.reference(profile, viewModel.currentMonth, viewModel.currentYear)
+    val backupError = backupStatus.supported && backupStatus.lastFailed
+    val tiles = listOf(
+        TileInfo(
+            "Perfil", Icons.Default.Person, ProfileAccent,
+            profileValue(profile), profileDetail(profile, age)
+        ) { page = SettingsPage.PROFILE },
+        TileInfo(
+            "Zonas", Icons.Default.Favorite, ZonesAccent,
+            reference?.let { "${it.bpm} lpm" } ?: "Sin datos",
+            when (reference?.source) {
+                ZoneSource.HR_MAX -> "FC máx"
+                ZoneSource.AGE -> "FC máx por edad"
+                null -> "Pon tu FC máx"
+            }
+        ) { page = SettingsPage.ZONES },
+        TileInfo(
+            "Ruta Libre", Icons.Default.Explore, RideAccent,
+            sportMode.label, autoLapDetail(footAutoLap, bikeAutoLap)
+        ) { page = SettingsPage.RIDE },
+        TileInfo(
+            "Pasos", Icons.AutoMirrored.Filled.DirectionsWalk, StepsAccent,
+            DailySteps.format(stepsGoal.toLong()),
+            if (pedometerOn) "Meta diaria · contando" else "Meta diaria · apagado"
+        ) { page = SettingsPage.STEPS },
+        TileInfo(
+            "Dispositivos", Icons.Default.Sensors, DevicesAccent,
+            "Sensores", "Bluetooth y ANT+"
+        ) { showDevices = true },
+        TileInfo(
+            "Copias", Icons.Default.Backup, BackupAccent,
+            backupValue(backupStatus, System.currentTimeMillis()),
+            when {
+                !backupStatus.supported -> "Android 10 o superior"
+                backupError -> "Falló la última copia"
+                else -> backupStatus.lastSessions?.let { "Última copia · $it sesiones" } ?: "Última copia"
+            },
+            detailIsError = backupError
+        ) { page = SettingsPage.BACKUP }
+    )
+
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Ajustes", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
-                    }
-                }
-            )
-        }
+        containerColor = TabataColors.SurfaceDark,
+        contentColor = Color.White,
+        topBar = { SettingsHeader(onBack) }
     ) { padding ->
-        Box(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .padding(padding),
             contentAlignment = Alignment.TopCenter
         ) {
+            // Spec 022, P3: 2 columnas en el móvil en vertical, 3 en tableta o en horizontal
+            val columns = if (maxWidth >= 600.dp) 3 else 2
             Column(
                 modifier = Modifier
-                    .widthIn(max = 600.dp)
+                    .widthIn(max = 840.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Section("Perfil") { ProfileSection(profile, viewModel) }
-                Section("Zonas de pulso") { ZonesSection(profile, highest, viewModel) }
-                Section("Ruta Libre") { RideSettingsPanel(rideRunning = rideRunning) }
-                Section("Pasos del día") { DailyStepsSettingsPanel() }
-                Section("Dispositivos") {
-                    Text(
-                        "Pulsómetros y cadenciómetros por Bluetooth y ANT+: buscar, asignar a cada hueco y olvidar.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedButton(onClick = { showDevices = true }) {
-                        Icon(Icons.Default.Sensors, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Dispositivos")
+                tiles.chunked(columns).forEach { row ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        row.forEach { tile ->
+                            SettingsTile(tile, Modifier.weight(1f).fillMaxHeight())
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-                Section("Copias de seguridad") { BackupSection(viewModel, rideRunning) }
             }
         }
+    }
+
+    when (page) {
+        SettingsPage.PROFILE -> SettingsSheet("Perfil", ProfileAccent, { page = null }) {
+            ProfileSection(profile, viewModel)
+        }
+        SettingsPage.ZONES -> SettingsSheet("Zonas de pulso", ZonesAccent, { page = null }) {
+            ZonesSection(profile, highest, viewModel)
+        }
+        SettingsPage.RIDE -> SettingsSheet("Ruta Libre", RideAccent, { page = null }) {
+            RideSettingsPanel(rideRunning = rideRunning)
+        }
+        SettingsPage.STEPS -> SettingsSheet("Pasos del día", StepsAccent, { page = null }) {
+            DailyStepsSettingsPanel()
+        }
+        SettingsPage.BACKUP -> SettingsSheet("Copias de seguridad", BackupAccent, { page = null }) {
+            BackupSection(viewModel, rideRunning)
+        }
+        null -> Unit
     }
 
     if (showDevices) {
@@ -143,6 +264,150 @@ fun SettingsScreen(
             onReconnect = null,
             onDismiss = { showDevices = false }
         )
+    }
+}
+
+// ---------- Textos de los mosaicos (spec 022, P2): solo dan forma a lo que ya hay ----------
+
+private fun profileValue(profile: UserProfile): String =
+    profile.weightKg?.let { "${ProfileInput.formatWeight(it)} kg" } ?: "Sin datos"
+
+private fun profileDetail(profile: UserProfile, age: Int?): String =
+    listOfNotNull(profile.heightCm?.let { "$it cm" }, age?.let { "$it años" })
+        .joinToString(" · ")
+        .ifEmpty { "Peso, altura y edad" }
+
+private fun autoLapDetail(foot: AutoLapDistance, bike: AutoLapDistance): String {
+    fun text(d: AutoLapDistance) = if (d.km == null) "sin vuelta" else d.label
+    return when {
+        foot == bike && foot.km == null -> "Sin vuelta automática"
+        foot == bike -> "Vuelta cada ${foot.label}"
+        else -> "A pie ${text(foot)} · bici ${text(bike)}"
+    }
+}
+
+private fun backupValue(status: BackupStatus, nowMs: Long): String = when {
+    !status.supported -> "No disponible"
+    status.lastOkMs == null -> "Ninguna"
+    else -> BackupStatusText.shortMoment(status.lastOkMs, nowMs).replaceFirstChar { it.uppercase() }
+}
+
+// ---------- Cabecera, mosaico y hoja (spec 022, plan §2) ----------
+
+/** Como la portada: rótulo naranja espaciado y el nombre de la pantalla grande */
+@Composable
+private fun SettingsHeader(onBack: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White)
+        }
+        Spacer(Modifier.width(4.dp))
+        Column {
+            Text(
+                "TABATA TRAINER",
+                color = TabataColors.Accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 3.sp
+            )
+            Text("Ajustes", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun SettingsTile(tile: TileInfo, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(TabataColors.Tile)
+            .clickable(onClickLabel = "Abrir", role = Role.Button, onClick = tile.onClick)
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .background(tile.accent)
+        )
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .background(tile.accent.copy(alpha = 0.18f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(tile.icon, contentDescription = null, tint = tile.accent, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                tile.title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                tile.value,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                tile.detail,
+                fontSize = 12.sp,
+                color = if (tile.detailIsError) TabataColors.Danger else TabataColors.TextSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** Spec 022, P4: hoja inferior con el contenido de siempre del apartado; con scroll y sitio para el teclado. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSheet(
+    title: String,
+    accent: Color,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = TabataColors.Sheet,
+        contentColor = Color.White
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(10.dp)
+                        .background(accent, CircleShape)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+            Spacer(Modifier.height(2.dp))
+            content()
+        }
     }
 }
 
@@ -193,43 +458,6 @@ private fun BackupSection(vm: SettingsViewModel, rideRunning: Boolean) {
         Text(if (importing) "Importando…" else "Importar copia…")
     }
     importMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-}
-
-/** Apartado plegable: empieza plegado; tocar la cabecera lo abre o lo cierra. */
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    var expanded by rememberSaveable(title) { mutableStateOf(false) }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { expanded = !expanded }
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                contentDescription = if (expanded) "Plegar" else "Desplegar"
-            )
-        }
-        if (expanded) {
-            Column(
-                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                content()
-            }
-        }
-    }
 }
 
 // ---------- Perfil (R1) ----------

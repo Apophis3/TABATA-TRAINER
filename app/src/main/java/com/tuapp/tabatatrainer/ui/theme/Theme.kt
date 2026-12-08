@@ -50,6 +50,13 @@ object TabataColors {
     val CardBackgroundLight = Color(0xFF2D2D2D)
     val SurfaceDark = Color(0xFF121212)
 
+    // === Portada y Ajustes (spec 022, plan §1): los mismos valores que tenía la portada ===
+    val Accent = Color(0xFFFF6B35)            // Naranja de rótulos y botones
+    val Tile = Color(0xFF252525)              // Tarjetas y mosaicos
+    val Sheet = Color(0xFF1E1E1E)             // Hojas inferiores (como la de Dispositivos)
+    val TextSecondary = Color(0xFFAAAAAA)     // Texto gris
+    val Danger = Color(0xFFE53935)            // Cerrar, errores
+
     // === Transparencias ===
     val SemiTransparentDark = Color(0x40000000)    // 25% negro
     val SemiTransparentLight = Color(0x1AFFFFFF)   // 10% blanco
