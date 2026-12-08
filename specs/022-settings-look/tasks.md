@@ -14,7 +14,7 @@ el usuario el 08/12 (13.º hilo, plan aceptado con la propuesta C).
     texto de botones; ayudas en gris); `ui/components/TabataChips.kt` (`tabataChipColors`, opción elegida naranja)
     en los selectores de `RideSettingsPanel` y `ActivityLapDialog`; títulos de Ruta Libre en naranja; `zoneColor`
     pasa a `ui/components/ZoneColors.kt` y `PulseZoneLines` pone el punto de color; botón del widget con borde
-    naranja. **Falta: compilar y captura del usuario.**
+    naranja. Tests del usuario **778/778** (08/12, 12:23, con T-02 dentro). **Falta: captura del usuario.**
 - [ ] T-03 **Copias de seguridad vistosa** (plan §4).
 - [ ] T-04 **Dispositivos: el activo resaltado** (plan §5).
 - [ ] T-05 **Prueba del usuario:** S22 Ultra y Tab S9, vertical y horizontal; abrir cada mosaico, cambiar el peso y
