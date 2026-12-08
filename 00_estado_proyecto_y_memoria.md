@@ -39,9 +39,10 @@ memoria privada de Claude. **Lo más reciente arriba.**
     `step_minutes` (408 ayer + 1.259 hoy).
   - Caminando 976 = 1.259 − 283 pasos que el móvil contó en minutos con pedaleo (traqueteo de la bici, regla P5).
   - Bici 8.140 = 4.070 vueltas × 2. Samsung no cuenta pedaladas.
-  - Samsung Health **no escucha el sensor de pasos estándar** (`dumpsys sensorservice`: solo la app, Salud conectada
-    y un servicio wifi de Samsung): usa su propio contador y filtro (y un reloj Galaxy, si lo hay). Pedida al usuario
-    la cifra de Samsung para cuadrar.
+  - **Samsung Health marca 1.259 a las 11:55 (captura del usuario) = exactamente los pasos del móvil de hoy en la
+    app.** Cuadra al paso: la única diferencia es que la app quita los 283 de minutos con pedaleo y suma la bici.
+    Samsung no aparece entre quienes escuchan el sensor estándar (`dumpsys sensorservice`), así que lo lee por otra
+    vía, pero da la misma cifra.
 
 ## 2026-12-07 (12.º hilo) — Podómetro propio todo el día (021): cálculos
 - Spec 021 **aprobada** por el usuario («Sí, empieza»). Plan §1 precisado: el reinicio del móvil se detecta por el
