@@ -22,6 +22,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.tuapp.tabatatrainer.ui.components.ActivityLapToggleViewModel
 import com.tuapp.tabatatrainer.ui.components.PulseZoneLines
 import com.tuapp.tabatatrainer.ui.components.pulseAllowed
+import com.tuapp.tabatatrainer.ui.components.tabataChipColors
+import com.tuapp.tabatatrainer.ui.theme.TabataColors
 import com.tuapp.tabatatrainer.ui.components.RawLogToggleViewModel
 import com.tuapp.tabatatrainer.ui.components.RideSportToggleViewModel
 import com.tuapp.tabatatrainer.util.laps.ActivityLapChip
@@ -82,7 +84,8 @@ fun RideSettingsPanel(rideRunning: Boolean, modifier: Modifier = Modifier) {
 
 @Composable
 private fun RawLogSetting(on: Boolean, rideRunning: Boolean, onChange: (Boolean) -> Unit) {
-    val dim = LocalContentColor.current.copy(alpha = if (rideRunning) 0.5f else 1f)
+    // Spec 022, P6: título en naranja, como los demás; atenuado si no se aplica hasta la próxima ruta
+    val dim = TabataColors.Accent.copy(alpha = if (rideRunning) 0.5f else 1f)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Registro bruto (pruebas)", style = MaterialTheme.typography.titleSmall,
@@ -96,7 +99,7 @@ private fun RawLogSetting(on: Boolean, rideRunning: Boolean, onChange: (Boolean)
 @Composable
 private fun Setting(title: String, help: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = TabataColors.Accent)
         Caption(help)
         content()
     }
@@ -123,7 +126,8 @@ private fun <T> Options(
                 selected = option == selected,
                 onClick = { onSelect(option) },
                 label = { Text(label(option)) },
-                enabled = enabled && isEnabled(option)
+                enabled = enabled && isEnabled(option),
+                colors = tabataChipColors()
             )
         }
     }

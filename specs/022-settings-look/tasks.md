@@ -10,6 +10,11 @@ el usuario el 08/12 (13.º hilo, plan aceptado con la propuesta C).
     abierta en `rememberSaveable`; `BackupStatusText.shortMoment`. Instalada y validada por el usuario con capturas (08/12, 12:13–12:14): «quedó bonito».
 - [ ] T-02 **Naranja en las hojas** (plan §3): pastillas, interruptores, botones, campos y títulos en naranja; zonas
   con su color.
+  - Código hecho (13.º hilo): tema local en `SettingsSheet` (`primary` naranja: interruptores, campo al escribir,
+    texto de botones; ayudas en gris); `ui/components/TabataChips.kt` (`tabataChipColors`, opción elegida naranja)
+    en los selectores de `RideSettingsPanel` y `ActivityLapDialog`; títulos de Ruta Libre en naranja; `zoneColor`
+    pasa a `ui/components/ZoneColors.kt` y `PulseZoneLines` pone el punto de color; botón del widget con borde
+    naranja. **Falta: compilar y captura del usuario.**
 - [ ] T-03 **Copias de seguridad vistosa** (plan §4).
 - [ ] T-04 **Dispositivos: el activo resaltado** (plan §5).
 - [ ] T-05 **Prueba del usuario:** S22 Ultra y Tab S9, vertical y horizontal; abrir cada mosaico, cambiar el peso y

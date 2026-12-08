@@ -1,10 +1,17 @@
 package com.tuapp.tabatatrainer.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -12,7 +19,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tuapp.tabatatrainer.util.laps.ActivityLapChip
@@ -97,7 +106,18 @@ fun PulseZoneLines(criterion: LapCriterion, zones: PulseZones?) {
         return
     }
     if (criterion != LapCriterion.PULSE && criterion != LapCriterion.AUTO) return
-    PulseZones.ZONES.forEach { zone -> Text(zones.rangeLabel(zone), style = MaterialTheme.typography.bodySmall) }
+    // Spec 022, P7: cada zona con su punto de color, como la tabla de Ajustes → Zonas
+    PulseZones.ZONES.forEach { zone ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .background(zoneColor(zone) ?: Color.Gray, CircleShape)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(zones.rangeLabel(zone), style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -116,7 +136,8 @@ private fun <T> Options(
                 selected = option == selected,
                 onClick = { onSelect(option) },
                 label = { Text(label(option)) },
-                enabled = enabled && isEnabled(option)
+                enabled = enabled && isEnabled(option),
+                colors = tabataChipColors()
             )
         }
     }

@@ -5,6 +5,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.tuapp.tabatatrainer.service.PedometerService
+import com.tuapp.tabatatrainer.ui.theme.TabataColors
 import com.tuapp.tabatatrainer.util.steps.DailySteps
 
 /**
@@ -124,7 +126,7 @@ fun DailyStepsSettingsPanel() {
                     Toast.LENGTH_LONG
                 ).show()
             }
-        }) {
+        }, border = BorderStroke(1.dp, TabataColors.Accent)) { // Spec 022, P6
             Icon(Icons.Default.Widgets, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Poner el widget en la pantalla de inicio")

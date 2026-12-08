@@ -18,6 +18,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
   en las hojas, T-03 Copias, T-04 Dispositivos «EN USO» (hueco + señal llegando).
 - Pide también pasos de días anteriores (semana, mes): **otra spec**. No hace falta tocar la base: `step_minutes`
   no borra nada (caminando desde el 07/12 por la noche) y la bici sale de las rutas guardadas (todas).
+- **T-02 «Naranja en las hojas»** escrita: opción elegida naranja (también en la hoja del engranaje y el diálogo de
+  vueltas), interruptores y campos naranjas, títulos de Ruta Libre naranjas, zonas con su punto de color. Falta captura.
 - «Podómetro propio» (021) sigue con T-03 a medias (falta la prueba con pantalla bloqueada).
 
 ## 2026-12-08 (13.º hilo) — Salida en bici de hoy: pulso de la app frente al Garmin (banda estropeada)

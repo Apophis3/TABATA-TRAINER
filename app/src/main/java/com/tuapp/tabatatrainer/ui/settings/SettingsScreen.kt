@@ -75,6 +75,7 @@ import com.tuapp.tabatatrainer.data.backup.BackupStatus
 import com.tuapp.tabatatrainer.data.backup.BackupStatusText
 import com.tuapp.tabatatrainer.ui.components.ActivityLapToggleViewModel
 import com.tuapp.tabatatrainer.ui.components.RideSportToggleViewModel
+import com.tuapp.tabatatrainer.ui.components.zoneColor
 import com.tuapp.tabatatrainer.ui.devices.DevicesSheet
 import com.tuapp.tabatatrainer.ui.steps.DailyStepsSettingsPanel
 import com.tuapp.tabatatrainer.ui.steps.DailyStepsViewModel
@@ -84,7 +85,6 @@ import com.tuapp.tabatatrainer.util.laps.AutoLapDistance
 import com.tuapp.tabatatrainer.util.profile.FieldInput
 import com.tuapp.tabatatrainer.util.profile.HighestRecordedHr
 import com.tuapp.tabatatrainer.util.profile.HrMaxSuggestions
-import com.tuapp.tabatatrainer.util.profile.HrZone
 import com.tuapp.tabatatrainer.util.profile.HrZones
 import com.tuapp.tabatatrainer.util.profile.ProfileInput
 import com.tuapp.tabatatrainer.util.profile.ProfileRules
@@ -387,27 +387,46 @@ private fun SettingsSheet(
         containerColor = TabataColors.Sheet,
         contentColor = Color.White
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        // Spec 022, P6: dentro de la hoja, lo que Material pinta con «primary» (interruptores, borde y cursor del
+        // campo al escribir, texto de los botones) va en naranja, y los textos de ayuda en el gris de la portada
+        MaterialTheme(
+            colorScheme = MaterialTheme.colorScheme.copy(
+                primary = TabataColors.Accent,
+                onPrimary = Color.White,
+                onSurfaceVariant = TabataColors.TextSecondary,
+                outline = SheetOutline,
+                outlineVariant = SheetOutline
+            )
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(10.dp)
-                        .background(accent, CircleShape)
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            }
-            Spacer(Modifier.height(2.dp))
-            content()
+            SheetBody(title, accent, content)
         }
+    }
+}
+
+private val SheetOutline = Color(0xFF5A5A5A)
+
+@Composable
+private fun SheetBody(title: String, accent: Color, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .background(accent, CircleShape)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+        Spacer(Modifier.height(2.dp))
+        content()
     }
 }
 
@@ -702,14 +721,4 @@ private fun ZonesSection(profile: UserProfile, highest: HighestRecordedHr?, vm: 
         val date = SimpleDateFormat("d MMM yyyy", Locale("es", "ES")).format(Date(highest.dateMs))
         Text("La más alta grabada: ${highest.bpm} lpm ($date)", style = MaterialTheme.typography.bodyMedium)
     }
-}
-
-private fun zoneColor(zone: HrZone): Color = when (zone) {
-    HrZone.REST -> Color(0xFF78909C)   // spec 012, D7 bis
-    HrZone.R0 -> Color(0xFF9E9E9E)
-    HrZone.R1 -> Color(0xFF42A5F5)
-    HrZone.R2 -> Color(0xFF66BB6A)
-    HrZone.R3 -> Color(0xFFFFCA28)
-    HrZone.R3_PLUS -> Color(0xFFFFA726)
-    HrZone.R4 -> Color(0xFFEF5350)
 }
