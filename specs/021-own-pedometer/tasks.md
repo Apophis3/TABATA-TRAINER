@@ -16,7 +16,7 @@ el usuario el 07/12 (12.º hilo).
     bien. Copia de la base del S22 (22:25, md5 9bf2551f…) en `backup_db_20261207_pasos/` (sin subir a git). Test
     nuevo `StepMinuteMigrationTest` (4). Tests del usuario **773/773** (22:29); copia sigue igual a la del móvil. Instalada la **232**: base en la versión 15, `integrity_check` ok, `step_minutes` vacía, 37 sesiones / 20.660
     lecturas / 17.370 puntos GPS / 214 vueltas (igual que la copia), Logcat sin errores (`bici=5211`).
-- [ ] T-03 **Servicio «Contando pasos»** (plan §3–§4): aviso fijo, arranque al encender, interruptor en Ajustes;
+- [x] T-03 **Servicio «Contando pasos»** (plan §3–§4): aviso fijo, arranque al encender, interruptor en Ajustes;
   franja y widget con el podómetro propio.
   - Código hecho (12.º hilo): `service/PedometerService.kt` (tipo health, aviso «Contando pasos · N hoy», lotes de
     60 s, escribe cada 5 s como mucho, widget cada 5 min, vuelve a 0 a medianoche), `PedometerBootReceiver`
@@ -24,8 +24,8 @@ el usuario el 07/12 (12.º hilo).
     `MainActivity`, `DailyStepsRepository` con `step_minutes` vía `DailyActivitySummary` (Health Connect fuera),
     interruptor en Ajustes (bloque de Health Connect quitado), icono `ic_steps`. Manifiesto:
     `FOREGROUND_SERVICE_HEALTH`, `RECEIVE_BOOT_COMPLETED`. Test nuevo `PedometerTimeTest` (5). Tests **778/778**,
-    instalada la **234**: cuenta en directo, guarda por minutos, arranca sola al reiniciar. **Falta: 5 min con la
-    pantalla bloqueada.**
+    instalada la **234**: cuenta en directo, guarda por minutos, arranca sola al reiniciar. Pantalla bloqueada: **probada** por
+    el usuario (2026-12-08, 13.º hilo).
 - [ ] T-04 **Sexo en el perfil** (plan §5).
 - [ ] T-05 **Pantalla «Pasos de hoy»** (plan §6).
 - [ ] T-06 **Prueba del usuario:** un día entero con el servicio encendido; comparar con Samsung Health (pasos,

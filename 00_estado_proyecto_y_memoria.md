@@ -29,6 +29,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - T-04: la 1.ª captura (13:03) no lo mostraba porque la APK era la de las 12:46; con la 1.6.242 (13:04) se ve bien.
 - **Aspecto de Ajustes (022) cerrada:** el usuario da todo por bueno. Sin resultados de tests posteriores a T-04
   (los últimos, 778/778 de las 12:46). Queda propuesta, sin spec: historial de pasos (semana, mes).
+- El usuario: todas las pruebas del móvil están hechas. Cerradas **Terminar con confirmación (019) T-03** y
+  **Podómetro propio (021) T-03**. Sin código aún: 019 T-04/T-05 y 021 T-04/T-05.
 - «Podómetro propio» (021) sigue con T-03 a medias (falta la prueba con pantalla bloqueada).
 
 ## 2026-12-08 (13.º hilo) — Salida en bici de hoy: pulso de la app frente al Garmin (banda estropeada)

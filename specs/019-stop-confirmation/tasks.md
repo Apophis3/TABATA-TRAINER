@@ -38,14 +38,14 @@ va la última por ser la más delicada.
   18:00:13 «♻️ Recuperada»). **Completada 2026-12-07.**
   Usuario: **copiar la base del S22 antes de instalar**, tests, instalar sin desinstalar, borrar una ruta de prueba y
   recuperarla.
-- [ ] T-03 **Botón de mantener y hoja de fin** (plan §3) en Ruta libre y Tabata (los 6 botones).
+- [x] T-03 **Botón de mantener y hoja de fin** (plan §3) en Ruta libre y Tabata (los 6 botones).
   Sin «¿Descartar?» (D3 anulada, 9.º hilo): la hoja es siempre la misma. Se borran `FinishSheetMode` y su test
   (−5 tests).
   **Código hecho 2026-12-07, 9.º hilo** (sin compilar): `ui/components/FinishControls.kt` nuevo
   (`HoldToFinishButton`, `FinishSheet`); los 6 botones de parar (2 en `WorkoutScreen`, 4 en `FreeRideScreen`) y el
   `ControlButtonsBar` sin uso pasan a mantener; `stopRide` / `stopWorkout` con `discard` (guardar + papelera) y
   `onSaved`; `FinishSheetMode` borrado. Tests: **737/737 en verde** (XML 2026-12-07 21:06, 78 archivos). Falta la
-  prueba en el S22.
+  prueba en el S22. **Prueba en el móvil hecha** (el usuario, 2026-12-08, 13.º hilo).
   Usuario: en casa, un toque (no termina), mantener 2 s (sale la hoja), Seguir grabando, Guardar; una ruta corta sin
   GPS (pocos segundos, 0 m) → la hoja normal, Guardar, y sale en el Historial; girar el móvil con la hoja abierta.
 - [ ] T-04 **Notificación con Pausa y Seguir** (plan §4) en los dos servicios.
