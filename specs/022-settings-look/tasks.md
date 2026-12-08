@@ -21,6 +21,9 @@ el usuario el 08/12 (13.º hilo, plan aceptado con la propuesta C).
   carpeta al pie. Tests 778/778 (12:46).
   Validada por el usuario en el móvil: «todo ok comprobado».
 - [ ] T-04 **Dispositivos: el activo resaltado** (plan §5).
+  Código hecho en `DevicesSheet.kt` (la misma hoja en todas las pantallas): en uso = hueco + dato llegando; borde
+  naranja, etiqueta «EN USO · HR1» naranja, nombre naranja en negrita; las en uso arriba por hueco; sin dato, título
+  y textos al 60 %. Clave por tarjeta para que los diálogos no salten al reordenar. Falta: compilar, tests y captura.
 - [ ] T-05 **Prueba del usuario:** S22 Ultra y Tab S9, vertical y horizontal; abrir cada mosaico, cambiar el peso y
   cerrar con el teclado abierto (se guarda y el mosaico cambia), girar con una hoja abierta, abrir Ajustes con una
   ruta en marcha (importar sigue bloqueado), Dispositivos con la banda puesta (sale «EN USO»). Capturas.

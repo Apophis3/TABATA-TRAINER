@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,6 +60,9 @@ private val CardBackground = Color(0xFF2D2D2D)
 private val TextSecondary = Color(0xFFAAAAAA)
 private val Accent = Color(0xFFFF6B35)
 private val Danger = Color(0xFFE53935)
+
+/** Spec 022, P9: ocupa un hueco y le llega dato ahora (es el que se usa y se graba) */
+private val DeviceCard.inUse: Boolean get() = slot != null && signals.any { it.fresh }
 
 /** Nombres de los huecos de un tipo de sensor */
 private fun slotNames(kind: SensorKind) = if (kind == SensorKind.HR) listOf("HR1", "HR2") else listOf("C1", "C2")
@@ -122,8 +126,10 @@ fun DevicesSheet(
                     fontSize = 14.sp
                 )
             }
-            kindState.cards.forEach { card ->
-                DeviceCardView(card, kindState.cards, liveSession, viewModel)
+            // Spec 022, P9: las en uso primero, por hueco; el resto como viene (solo el orden en pantalla)
+            kindState.cards.sortedBy { if (it.inUse) it.slot!! else Int.MAX_VALUE }.forEach { card ->
+                // La clave mantiene los diálogos abiertos con su tarjeta si cambia el orden
+                key(card.group) { DeviceCardView(card, kindState.cards, liveSession, viewModel) }
             }
             if (kindState.ignored.isNotEmpty()) IgnoredPanel(kind, kindState.ignored, viewModel)
         }
@@ -186,10 +192,14 @@ private fun DeviceCardView(card: DeviceCard, cards: List<DeviceCard>, liveSessio
     var confirmForget by remember { mutableStateOf(false) }
     var confirmIgnore by remember { mutableStateOf(false) }
     val candidates = linkCandidates(card, cards)
+    val inUse = card.inUse
+    // Spec 022, P9: sin dato ahora, título y textos al 60 %
+    val dim = if (card.signals.any { it.fresh }) 1f else 0.6f
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (inUse) Modifier.border(2.dp, Accent, RoundedCornerShape(12.dp)) else Modifier)
             .clip(RoundedCornerShape(12.dp))
             .background(CardBackground)
             .padding(12.dp),
@@ -198,19 +208,21 @@ private fun DeviceCardView(card: DeviceCard, cards: List<DeviceCard>, liveSessio
         Row(verticalAlignment = Alignment.CenterVertically) {
             card.slot?.let { slot ->
                 Text(
-                    slotNames(card.kind)[slot],
+                    if (inUse) "EN USO · ${slotNames(card.kind)[slot]}" else slotNames(card.kind)[slot],
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
+                    color = Color.White,
                     modifier = Modifier
-                        .background(Accent.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
+                        .background(if (inUse) Accent else Accent.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
                 Spacer(Modifier.width(8.dp))
             }
             Text(
                 card.title,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = if (inUse) 17.sp else 16.sp,
+                fontWeight = if (inUse) FontWeight.ExtraBold else FontWeight.Bold,
+                color = if (inUse) Accent else Color.White.copy(alpha = dim),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -219,10 +231,10 @@ private fun DeviceCardView(card: DeviceCard, cards: List<DeviceCard>, liveSessio
                 Icon(Icons.Default.Edit, contentDescription = "Renombrar", tint = TextSecondary, modifier = Modifier.size(18.dp))
             }
         }
-        Text(savedText(card), fontSize = 12.sp, color = TextSecondary)
+        Text(savedText(card), fontSize = 12.sp, color = TextSecondary.copy(alpha = dim))
 
         if (card.signals.isEmpty()) {
-            Text("Apagado o fuera de alcance", fontSize = 13.sp, color = TextSecondary)
+            Text("Apagado o fuera de alcance", fontSize = 13.sp, color = TextSecondary.copy(alpha = dim))
         }
         card.signals.forEach { s ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
