@@ -32,7 +32,16 @@ memoria privada de Claude. **Lo más reciente arriba.**
     en `backup_db_20261208_garmin/` (misma huella md5 que el móvil; deshacer = volver a ponerla), WAL fusionado,
     `integrity_check` ok, solo +82 lecturas y lo demás igual, subida por `/data/local/tmp` + `run-as cp`, misma
     huella en el móvil, `-wal`/`-shm` viejos borrados. En Git Bash hace falta `MSYS_NO_PATHCONV=1` para `adb push`.
-  - Al parar la app se paró también «Contando pasos»: vuelve al abrir la app.
+  - Al parar la app se paró también «Contando pasos»: vuelve al abrir la app. Volvió a las 11:53:45 (por el widget),
+    contador 1.667 = el mismo que al parar → no se perdió ningún paso.
+- **Pasos: app frente a Samsung Health** (pregunta del usuario). Logcat 11:53: `caminando=976 bici=8140 total=9116`.
+  - La app guarda **todos** los pasos del sensor del móvil: 1.667 desde el reinicio de anoche (23:08) = 1.667 en
+    `step_minutes` (408 ayer + 1.259 hoy).
+  - Caminando 976 = 1.259 − 283 pasos que el móvil contó en minutos con pedaleo (traqueteo de la bici, regla P5).
+  - Bici 8.140 = 4.070 vueltas × 2. Samsung no cuenta pedaladas.
+  - Samsung Health **no escucha el sensor de pasos estándar** (`dumpsys sensorservice`: solo la app, Salud conectada
+    y un servicio wifi de Samsung): usa su propio contador y filtro (y un reloj Galaxy, si lo hay). Pedida al usuario
+    la cifra de Samsung para cuadrar.
 
 ## 2026-12-07 (12.º hilo) — Podómetro propio todo el día (021): cálculos
 - Spec 021 **aprobada** por el usuario («Sí, empieza»). Plan §1 precisado: el reinicio del móvil se detecta por el
