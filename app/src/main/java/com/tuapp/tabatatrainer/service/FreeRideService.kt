@@ -356,10 +356,16 @@ class FreeRideService : Service() {
 
     override fun onBind(intent: Intent): IBinder = binder
 
+    // Spec 019, plan §4: Pausa / Seguir desde la notificación (receptor solo mientras vive el servicio)
+    private val notificationPause by lazy {
+        NotificationPause(this, TAG, "freeride", onPause = { pauseRide() }, onResume = { resumeRide() })
+    }
+
     override fun onCreate() {
         super.onCreate()
         rawLogger.serviceCreated(RawSessionLogger.SERVICE_FREE_RIDE)   // spec 008: solo guarda la hora
         createNotificationChannel()
+        notificationPause.register()
         startSensorScanning()
     }
 
@@ -388,6 +394,7 @@ class FreeRideService : Service() {
 
     override fun onDestroy() {
         rawLogger.serviceDestroyed(RawSessionLogger.SERVICE_FREE_RIDE)   // spec 008: cierra el registro si sigue abierto
+        notificationPause.unregister()
         super.onDestroy()
         serviceScope.cancel()
         stopAllTracking()
@@ -797,7 +804,7 @@ class FreeRideService : Service() {
         barometer.pause()
         pausedAtWallMs = System.currentTimeMillis()
         _stats.update { it.copy(isPaused = true, paceSecPerKm = null) }
-        updateNotification("Pausado", "Toca para continuar")
+        updateNotification("Pausado", "Pulsa Seguir para continuar")
 
         Log.d(TAG, "⏸️ Ruta pausada")
         rawLogger.pause(RawSessionLogger.SERVICE_FREE_RIDE)
@@ -1748,6 +1755,7 @@ class FreeRideService : Service() {
                     setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 }
             }
+            .let { notificationPause.addTo(it, notificationPauseAction(_stats.value.isRunning, _stats.value.isPaused)) }
             .build()
     }
 

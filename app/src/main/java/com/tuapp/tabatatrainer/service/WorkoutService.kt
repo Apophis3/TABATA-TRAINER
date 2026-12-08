@@ -137,10 +137,16 @@ class WorkoutService : Service() {
 
     override fun onBind(intent: Intent): IBinder = binder
 
+    // Spec 019, plan §4: Pausa / Seguir desde la notificación (receptor solo mientras vive el servicio)
+    private val notificationPause by lazy {
+        NotificationPause(this, TAG, "workout", onPause = { pauseWorkout() }, onResume = { resumeWorkout() })
+    }
+
     override fun onCreate() {
         super.onCreate()
         rawLogger.serviceCreated(RawSessionLogger.SERVICE_WORKOUT)   // spec 008: solo guarda la hora
         createNotificationChannel()
+        notificationPause.register()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -167,6 +173,7 @@ class WorkoutService : Service() {
 
     override fun onDestroy() {
         rawLogger.serviceDestroyed(RawSessionLogger.SERVICE_WORKOUT)   // spec 008: cierra el registro si sigue abierto
+        notificationPause.unregister()
         super.onDestroy()
         serviceScope.cancel()
         stopSensors()
@@ -290,7 +297,7 @@ class WorkoutService : Service() {
         timerJob?.cancel()
         gpsManager.pause()
         _workoutState.update { it.copy(isPaused = true) }
-        updateNotification("Pausado", "Toca para continuar")
+        updateNotification("Pausado", "Pulsa Seguir para continuar")
         rawLogger.pause(RawSessionLogger.SERVICE_WORKOUT)
     }
 
@@ -1310,6 +1317,7 @@ class WorkoutService : Service() {
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setSilent(true)
+            .let { notificationPause.addTo(it, notificationPauseAction(_workoutState.value.isRunning, _workoutState.value.isPaused)) }
             .build()
     }
 
