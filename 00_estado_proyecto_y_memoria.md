@@ -25,7 +25,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
   sesiones; copia ahora en naranja relleno; importar con borde naranja bajo «Recuperar una copia».
 - T-03 validada: tests 778/778 y «todo ok comprobado» en el móvil.
 - **T-04 «Dispositivos: el activo resaltado»** escrita en la hoja de Dispositivos: el que tiene hueco y dato sale
-  arriba con borde naranja, «EN USO · HR1» y nombre naranja; los sin dato, apagados al 60 %. Falta captura.
+  arriba con borde naranja, «EN USO · HR1» y nombre naranja; los sin dato, apagados al 60 %.
+- T-04: la 1.ª captura (13:03) no lo mostraba porque la APK era la de las 12:46; con la 1.6.242 (13:04) se ve bien.
 - «Podómetro propio» (021) sigue con T-03 a medias (falta la prueba con pantalla bloqueada).
 
 ## 2026-12-08 (13.º hilo) — Salida en bici de hoy: pulso de la app frente al Garmin (banda estropeada)
