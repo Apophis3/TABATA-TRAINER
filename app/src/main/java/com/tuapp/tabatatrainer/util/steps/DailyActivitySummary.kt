@@ -13,6 +13,8 @@ import java.time.ZoneId
  * - P8: kcal de la actividad = caminar ([WALK_KCAL_PER_KG_KM]) + bici (Keytel con pulso; sin pulso, [BIKE_MET] MET).
  * - P9: kcal totales = reposo (Mifflin-St Jeor, por la parte del día pasada) + actividad.
  * - P10: una cifra que necesita un dato del perfil que falta sale null y el dato va a [Summary.missing].
+ * - Spec 023, P5: las vueltas sin sesión ([BikeMinute]) se suman a las de las sesiones minuto a minuto antes de todo
+ *   lo demás. P9: sus calorías, por tiempo ([BIKE_MET] MET, minutos con vueltas); sin distancia.
  */
 object DailyActivitySummary {
     const val MIN_ACTIVE_STEPS = 60L
@@ -54,6 +56,7 @@ object DailyActivitySummary {
      * @param rides salidas en bici de hoy
      * @param measuredStrideM zancada media medida en las rutas a pie (m); null si no hay
      * @param dayStartMs medianoche local de hoy
+     * @param freeBikeMinutes vueltas de pedal sin sesión por minuto de hoy (spec 023)
      */
     fun compute(
         stepMinutes: List<StepMinute>,
@@ -64,11 +67,16 @@ object DailyActivitySummary {
         dayStartMs: Long,
         nowMs: Long,
         zone: ZoneId = ZoneId.systemDefault(),
+        freeBikeMinutes: List<BikeMinute> = emptyList(),
     ): Summary {
         val missing = mutableSetOf<ProfileField>()
 
         // Pasos (P5) y tiempo de actividad (P6)
-        val revolutions = DailySteps.revolutionsByMinute(cadence)
+        val revolutions = DailySteps.revolutionsByMinute(cadence).toMutableMap()
+        val freeMinutes = freeBikeMinutes.filter { it.revolutions > 0 }
+        freeMinutes.forEach {
+            revolutions.merge(DailySteps.minuteStart(it.minuteStartMs), it.revolutions.toDouble(), Double::plus)
+        }
         val walking = stepMinutes
             .filter { it.steps > 0 && DailySteps.minuteStart(it.minuteStartMs) !in revolutions }
         val walkingSteps = walking.sumOf { it.steps }
@@ -97,7 +105,7 @@ object DailyActivitySummary {
             else -> WALK_KCAL_PER_KG_KM * body.weightKg * walkingKm
         }
         // Se calculan todas para apuntar todos los datos que faltan
-        val perRide = rides.map { rideKcal(it, body, missing) }
+        val perRide = rides.map { rideKcal(it, body, missing) } + freeBikeKcal(freeMinutes, body, missing)
         val bikeKcal = if (perRide.any { it == null }) null else perRide.sumOf { it ?: 0.0 }
         val activityKcal = walkKcal?.let { w -> bikeKcal?.let { w + it } }
 
@@ -140,6 +148,14 @@ object DailyActivitySummary {
             Sex.FEMALE -> -20.4022 + 0.4472 * hr - 0.1263 * kg + 0.074 * age
         }
         return (kjPerMin / KJ_PER_KCAL).coerceAtLeast(0.0) * minutes
+    }
+
+    /** Spec 023, P9: minutos con vueltas sin sesión × [BIKE_MET] MET. Null si falta el peso (se apunta en [missing]). */
+    internal fun freeBikeKcal(minutes: List<BikeMinute>, body: Body, missing: MutableSet<ProfileField>): Double? {
+        val count = minutes.map { DailySteps.minuteStart(it.minuteStartMs) }.distinct().size
+        if (count == 0) return 0.0
+        val kg = body.weightKg ?: run { missing += ProfileField.WEIGHT; return null }
+        return BIKE_MET * kg * count / 60.0
     }
 
     /** Mifflin-St Jeor (kcal en 24 h). Null si falta un dato (se apunta en [missing]). */

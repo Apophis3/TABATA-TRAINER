@@ -15,6 +15,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
   `specs/023-bike-without-session/` (spec, plan, tasks): el podómetro deja el cadenciómetro BLE memorizado en espera
   (`autoConnect`), cuenta las vueltas con el contador del sensor, cede el sensor a las sesiones, tabla `bike_minutes`
   (15 → 16), widget cada minuto pedaleando, interruptor en Ajustes. **Aprobada** («Sí, aprobada»). **T-00 hecha:** cadenciómetros memorizados con BLE: XOSS_C6277_Spinning_Sergio (estática) y CAD-BLE0381956_eMTB. La APK del S22 lleva la clave de este PC (`5d2f6c10…`).
+- **T-01 «Cálculos»** escrita: `CrankRevolutionCounter` (contador de vueltas del sensor, reconexión, desbordamiento)
+  y vueltas sin sesión en `DailyActivitySummary` (+19 tests, se esperan 800). Faltan los tests del usuario.
 
 ## 2026-12-08 (13.º hilo) — Aspecto de Ajustes (022): mosaicos
 - El usuario ve Ajustes «muy fea» (captura 11:58). Causa del gris-lila: `surfaceVariant` no está en el tema oscuro y

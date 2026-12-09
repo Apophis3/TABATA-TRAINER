@@ -35,7 +35,8 @@ class DailyActivitySummaryTest {
         stride: Double? = null,
         now: Long = noon,
         zone: ZoneId = utc,
-    ) = DailyActivitySummary.compute(steps, cadence, rides, body, stride, t0, now, zone)
+        free: List<BikeMinute> = emptyList(),
+    ) = DailyActivitySummary.compute(steps, cadence, rides, body, stride, t0, now, zone, free)
 
     @Test
     fun `los pasos del movil de un minuto con pedaleo no cuentan como caminando`() {
@@ -168,5 +169,55 @@ class DailyActivitySummaryTest {
         assertEquals(0.0, s.distanceKm!!, 1e-9)
         assertEquals(0.0, s.activityKcal!!, 1e-9)
         assertTrue(s.missing.isEmpty())
+    }
+
+    // Spec 023: vueltas sin sesión
+
+    @Test
+    fun `las vueltas sin sesion suman a la bici y ese minuto no cuenta como caminando`() {
+        val s = compute(
+            steps = listOf(StepMinute(at(18, 0), 40), StepMinute(at(18, 1), 90)),
+            free = listOf(BikeMinute(at(18, 0), 70), BikeMinute(at(18, 2), 80)),
+        )
+        assertEquals(90L, s.walkingSteps)
+        assertEquals(2L * (70 + 80), s.bikeSteps)
+        assertEquals(90L + 300L, s.totalSteps)
+    }
+
+    @Test
+    fun `las vueltas sin sesion entran en actividad y barras junto a las de las sesiones`() {
+        val s = compute(
+            cadence = pedal(at(9, 0), 60),                                   // 60 vueltas, minutos 9:00 y 9:01
+            free = listOf(BikeMinute(at(9, 1), 10), BikeMinute(at(17, 30), 75)),
+        )
+        assertEquals(2 + 1, s.activeMinutes)                               // 9:01 no cuenta dos veces
+        assertEquals(2L * (60 + 10), s.hourly[9].bikeSteps)
+        assertEquals(150L, s.hourly[17].bikeSteps)
+        assertEquals(2L * (60 + 10 + 75), s.bikeSteps)
+    }
+
+    @Test
+    fun `calorias de las vueltas sin sesion por 6 MET y sin distancia`() {
+        val free = (0 until 30).map { BikeMinute(at(18, it), 80) }        // 30 min pedaleando
+        val s = compute(free = free)
+        assertEquals(6.0 * 80 * 0.5, s.activityKcal!!, 1e-9)
+        assertEquals(0.0, s.bikeKm, 1e-9)
+        assertEquals(0.0, s.distanceKm!!, 1e-9)
+    }
+
+    @Test
+    fun `sin peso las vueltas sin sesion no dan calorias y se dice que falta`() {
+        val s = compute(free = listOf(BikeMinute(at(18, 0), 80)), body = man.copy(weightKg = null))
+        assertEquals(160L, s.bikeSteps)
+        assertNull(s.activityKcal)
+        assertTrue(ProfileField.WEIGHT in s.missing)
+    }
+
+    @Test
+    fun `minutos sin vueltas no cuentan`() {
+        val s = compute(steps = listOf(StepMinute(at(18, 0), 70)), free = listOf(BikeMinute(at(18, 0), 0)))
+        assertEquals(70L, s.walkingSteps)
+        assertEquals(0L, s.bikeSteps)
+        assertEquals(0.5 * 80 * (70 * 1.80 * 0.415 / 1000.0), s.activityKcal!!, 1e-9)   // solo caminar
     }
 }
