@@ -4,7 +4,7 @@
 - T-00 y T-01 completadas. **T-02** (base v16) con tests 804/804 pero **sin instalar**: el S22 seguía en la 1.6.244.
 - **T-03 escrita** (sin compilar): `sensor/IdleCadenceListener.kt`, `CadenceHub.radiosRunning`,
   `SensorManager.cadenceInUse()`, `PedometerService` (`health|connectedDevice`, widget cada minuto pedaleando),
-  `PedometerSettings` (interruptor y bases), Ajustes → «Contar la bici sin abrir sesión». Tests esperados **807**.
+  `PedometerSettings` (interruptor y bases), Ajustes → «Contar la bici sin abrir sesión». Tests **807/807** (08:54).
 - Copia de la base del S22 antes de instalar: `backup_db_20261209_antes245/` (v15, solo en ApoHP). Instalar desde
   **ApoHP** (clave `5d2f6c10…`), **sin desinstalar**. La APK será la **1.6.245** (T-02 + T-03).
 - **Tras instalar (agente, adb solo lectura):** versión 1.6.245; base v16, `bike_minutes`, `integrity_check`, mismos

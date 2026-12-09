@@ -38,5 +38,5 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   apagado/encendido, registro cambiado, lotes a `bike_minutes` cada 10 s, bases en `PedometerSettings`);
   `PedometerService` (tipos `health|connectedDevice`, `connectedDevice` solo con interruptor + `BLUETOOTH_CONNECT`;
   aviso y widget cada minuto si sube la bici); Ajustes → «Contar la bici sin abrir sesión». Test nuevo
-  `IdleCadenceAddressTest` (3) → se esperan **807**. La 1.6.245 aún no se había instalado: irá con T-02 y T-03.
+  `IdleCadenceAddressTest` (3). **Tests del usuario 807/807 en verde** (XML 2026-12-09 08:54, APOHP). La 1.6.245 aún no se había instalado: irá con T-02 y T-03.
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.

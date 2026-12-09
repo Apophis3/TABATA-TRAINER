@@ -13,7 +13,7 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **T-03 «Escucha en el podómetro»** escrita: `IdleCadenceListener` (GATT en espera con `autoConnect`; los dos
   cadenciómetros tienen dirección aleatoria estática → `getRemoteLeDevice(RANDOM)`), cede a las sesiones,
   `PedometerService` `health|connectedDevice`, aviso y widget cada minuto pedaleando, interruptor en Ajustes.
-  +3 tests (se esperan 807). La próxima APK (1.6.245) lleva T-02 y T-03 juntas. Logcat: etiqueta `Pedometer`, `🚴 Sin sesión`.
+  +3 tests: **807/807** (08:54). La próxima APK (1.6.245) lleva T-02 y T-03 juntas. Logcat: etiqueta `Pedometer`, `🚴 Sin sesión`.
 
 ## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador
 - El usuario tiene la 1.6.244 (019 T-04). Este PC (ApoHP, clave `5D:2F:6C:10…`) tiene `version.properties` en
