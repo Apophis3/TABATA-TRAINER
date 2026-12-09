@@ -28,6 +28,7 @@ import com.tuapp.tabatatrainer.R
 import com.tuapp.tabatatrainer.data.local.StepMinuteDao
 import com.tuapp.tabatatrainer.data.steps.DailyStepsRepository
 import com.tuapp.tabatatrainer.data.steps.PedometerSettings
+import com.tuapp.tabatatrainer.sensor.IdleCadenceListener
 import com.tuapp.tabatatrainer.util.steps.DailySteps
 import com.tuapp.tabatatrainer.util.steps.PedometerTime
 import com.tuapp.tabatatrainer.util.steps.StepMinuteAccumulator
@@ -38,11 +39,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -55,6 +58,10 @@ import javax.inject.Inject
  *
  * No toca `WorkoutService` ni `FreeRideService`: tiene su propio listener (el `StepCounter` de la Ruta libre se
  * para al acabar la ruta).
+ *
+ * Spec 023 (plan §3): con «Contar la bici sin abrir sesión» y permiso de Bluetooth también escucha el cadenciómetro
+ * memorizado ([IdleCadenceListener]; tipo `connectedDevice` además de `health`). Cada minuto en que la bici del día
+ * sube (con o sin sesión) se refrescan el aviso y el widget (P6).
  */
 @AndroidEntryPoint
 class PedometerService : Service(), SensorEventListener {
@@ -62,6 +69,7 @@ class PedometerService : Service(), SensorEventListener {
     @Inject lateinit var stepMinuteDao: StepMinuteDao
     @Inject lateinit var settings: PedometerSettings
     @Inject lateinit var repository: DailyStepsRepository
+    @Inject lateinit var idleCadence: IdleCadenceListener
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -71,6 +79,7 @@ class PedometerService : Service(), SensorEventListener {
     private var listening = false
     private var accumulator = StepMinuteAccumulator()
     private var bootCount = 0
+    private var bikeListening = false
 
     /** Pasos leídos aún sin escribir (minuto → pasos). Solo en el hilo principal. */
     private val pending = LinkedHashMap<Long, Long>()
@@ -95,11 +104,14 @@ class PedometerService : Service(), SensorEventListener {
             return START_NOT_STICKY
         }
         startListening()
+        if (listening) applyBike()   // también al volver a pedir el arranque (p. ej. permiso de Bluetooth recién dado)
         return START_STICKY
     }
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(flushRunnable)
+        if (bikeListening) idleCadence.stop()
+        bikeListening = false
         if (listening) sensorManager?.unregisterListener(this)
         listening = false
         // Lo que quede por escribir, antes de cerrar
@@ -139,6 +151,24 @@ class PedometerService : Service(), SensorEventListener {
         )
         scope.launch { updateNotification() }
         scope.launch { midnightLoop() }
+        scope.launch { bikeRefreshLoop() }
+        // Interruptor de la bici cambiado en Ajustes: tipos del servicio y escucha
+        scope.launch {
+            settings.bikeEnabled.drop(1).collect {
+                withContext(Dispatchers.Main) {
+                    goForeground()
+                    applyBike()
+                }
+            }
+        }
+    }
+
+    /** Spec 023: enciende o apaga la escucha del cadenciómetro según el interruptor y el permiso. Hilo principal */
+    private fun applyBike() {
+        val want = bikeWanted(this)
+        if (want == bikeListening) return
+        bikeListening = want
+        if (want) idleCadence.start() else idleCadence.stop()
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -199,12 +229,35 @@ class PedometerService : Service(), SensorEventListener {
 
     private suspend fun updateNotification() {
         val total = runCatching { repository.today(log = false).total }.getOrNull() ?: return
+        showTotal(total)
+    }
+
+    private fun showTotal(total: Long) {
         if (total == lastShownTotal) return
         lastShownTotal = total
         runCatching {
             getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification(total))
         }
         Log.d(TAG, "👣 Aviso: ${DailySteps.format(total)} hoy")
+    }
+
+    /**
+     * Spec 023, P6: cada minuto, si la bici del día ha subido (vueltas sin sesión o `sensor_readings` de una sesión,
+     * que se escriben en directo), aviso y widget al momento. Fuera del pedaleo, como antes (widget cada 5 min).
+     */
+    private suspend fun bikeRefreshLoop() {
+        var lastBike: Long? = null
+        while (scope.isActive) {
+            delay(BIKE_CHECK_MS)
+            val snap = runCatching { repository.today(log = false) }.getOrNull() ?: continue
+            val previous = lastBike
+            lastBike = snap.bikeSteps
+            if (previous == null || snap.bikeSteps <= previous) continue
+            showTotal(snap.total)
+            lastWidgetRefreshMs = System.currentTimeMillis()
+            DailyStepsWidget.refresh(applicationContext)
+            Log.d(TAG, "🚴 Bici del día +${snap.bikeSteps - previous} pasos → aviso y widget")
+        }
     }
 
     /** A medianoche el aviso vuelve a contar desde 0 aunque no haya pasos */
@@ -223,7 +276,10 @@ class PedometerService : Service(), SensorEventListener {
         createChannel()
         val notification = buildNotification(lastShownTotal)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)
+            // connectedDevice solo con el permiso de Bluetooth: sin él Android 14+ cierra la app (plan §3)
+            val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH or
+                (if (bikeWanted(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0)
+            startForeground(NOTIFICATION_ID, notification, types)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
@@ -276,6 +332,7 @@ class PedometerService : Service(), SensorEventListener {
         private const val BATCH_LATENCY_US = 60_000_000
         private const val FLUSH_DELAY_MS = 5_000L
         private const val WIDGET_REFRESH_MS = 5 * 60_000L
+        private const val BIKE_CHECK_MS = 60_000L
         private const val DAY_MS = 86_400_000L
 
         /** Permiso de actividad física (desde Android 10; antes el sensor de pasos no lo pide) */
@@ -283,6 +340,10 @@ class PedometerService : Service(), SensorEventListener {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) ==
                 PackageManager.PERMISSION_GRANTED
+
+        /** Spec 023 (P7): escuchar el cadenciómetro sin sesión = interruptor encendido y permiso de Bluetooth */
+        fun bikeWanted(context: Context): Boolean =
+            PedometerSettings.isBikeEnabled(context) && IdleCadenceListener.hasBluetoothPermission(context)
 
         /**
          * Arranca el podómetro si el interruptor está encendido y hay permiso (comprobado antes: con

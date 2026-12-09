@@ -32,4 +32,11 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   widget cada minuto pedaleando. Antes: análisis de impacto en `CadenceHub` / `SensorManager`.
   Usuario: 5 min en la estática sin abrir la app (Logcat: conectado, vueltas); el widget sube cada minuto; luego un
   Tabata con cadencia (Logcat: «cedo a la sesión», la sesión conecta el sensor) y al terminar vuelve a «en espera».
+  **Código hecho 2026-12-09, 15.º hilo** (permiso: «ok t_03»; sin compilar). Análisis de impacto en plan §3.1.
+  `CadenceHub.radiosRunning` + `SensorManager.cadenceInUse()` (solo lectura); `sensor/IdleCadenceListener.kt`
+  (GATT `autoConnect`, dirección aleatoria estática con `getRemoteLeDevice`, cede a las sesiones, Bluetooth
+  apagado/encendido, registro cambiado, lotes a `bike_minutes` cada 10 s, bases en `PedometerSettings`);
+  `PedometerService` (tipos `health|connectedDevice`, `connectedDevice` solo con interruptor + `BLUETOOTH_CONNECT`;
+  aviso y widget cada minuto si sube la bici); Ajustes → «Contar la bici sin abrir sesión». Test nuevo
+  `IdleCadenceAddressTest` (3) → se esperan **807**. La 1.6.245 aún no se había instalado: irá con T-02 y T-03.
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.

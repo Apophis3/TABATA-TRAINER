@@ -42,13 +42,15 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.tuapp.tabatatrainer.sensor.IdleCadenceListener
 import com.tuapp.tabatatrainer.service.PedometerService
 import com.tuapp.tabatatrainer.ui.theme.TabataColors
 import com.tuapp.tabatatrainer.util.steps.DailySteps
 
 /**
  * Spec 020, plan §5 (spec 021, plan §3): sección «Pasos del día» de Ajustes. Interruptor del podómetro propio,
- * meta del día y el botón para poner el widget en la pantalla de inicio.
+ * interruptor de la bici sin sesión (spec 023, P7), meta del día y el botón para poner el widget en la pantalla de
+ * inicio.
  */
 @Composable
 fun DailyStepsSettingsPanel() {
@@ -57,6 +59,7 @@ fun DailyStepsSettingsPanel() {
     val snapshot by vm.snapshot.collectAsState()
     val goal by vm.goal.collectAsState()
     val pedometerOn by vm.pedometerEnabled.collectAsState()
+    val bikeOn by vm.bikeEnabled.collectAsState()
     val widgets by vm.widgetsPlaced.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.reload() }
 
@@ -69,6 +72,19 @@ fun DailyStepsSettingsPanel() {
         } else {
             Toast.makeText(
                 context, "Sin el permiso de actividad física no se pueden contar los pasos", Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    // Spec 023, P7: la escucha del cadenciómetro necesita el permiso de Bluetooth (desde Android 12)
+    val askBluetoothPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            vm.setBikeEnabled(true)
+        } else {
+            Toast.makeText(
+                context, "Sin el permiso de Bluetooth no se puede escuchar el cadenciómetro", Toast.LENGTH_LONG
             ).show()
         }
     }
@@ -106,6 +122,34 @@ fun DailyStepsSettingsPanel() {
                         askActivityPermission.launch(Manifest.permission.ACTIVITY_RECOGNITION)
                     } else {
                         vm.setPedometerEnabled(on)
+                    }
+                },
+            )
+        }
+
+        // Spec 023, P7: bici sin sesión (vive en el servicio del podómetro)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Contar la bici sin abrir sesión", fontWeight = FontWeight.Medium)
+                Caption(
+                    when {
+                        !pedometerOn -> "Necesita «Contar pasos todo el día» encendido."
+                        bikeOn -> "Con el cadenciómetro Bluetooth memorizado: al pedalear se conecta solo."
+                        else -> "Apagado: la bici solo cuenta con un Tabata o una Ruta libre."
+                    }
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Switch(
+                checked = bikeOn && pedometerOn,
+                enabled = pedometerOn,
+                onCheckedChange = { on ->
+                    if (on && !IdleCadenceListener.hasBluetoothPermission(context) &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    ) {
+                        askBluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                    } else {
+                        vm.setBikeEnabled(on)
                     }
                 },
             )

@@ -6,6 +6,15 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-09 (15.º hilo) — Bici sin sesión (023): T-03 escrita
+- Comprobado por adb: el S22 sigue con la 1.6.244 (la 1.6.245 no se había instalado). T-02 sin validar en el móvil.
+- Permiso para T-03 («ok t_03»). Análisis de impacto en plan §3.1: el hub solo publica `radiosRunning`;
+  `WorkoutService`, `FreeRideService` y `NavGraph` sin cambios.
+- **T-03 «Escucha en el podómetro»** escrita: `IdleCadenceListener` (GATT en espera con `autoConnect`; los dos
+  cadenciómetros tienen dirección aleatoria estática → `getRemoteLeDevice(RANDOM)`), cede a las sesiones,
+  `PedometerService` `health|connectedDevice`, aviso y widget cada minuto pedaleando, interruptor en Ajustes.
+  +3 tests (se esperan 807). La próxima APK (1.6.245) lleva T-02 y T-03 juntas. Logcat: etiqueta `Pedometer`, `🚴 Sin sesión`.
+
 ## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador
 - El usuario tiene la 1.6.244 (019 T-04). Este PC (ApoHP, clave `5D:2F:6C:10…`) tiene `version.properties` en
   BUILD=234: las builds 235–244 del otro PC no se subieron. **No compilar aquí** hasta subir ese archivo desde el otro

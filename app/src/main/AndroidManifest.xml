@@ -95,10 +95,10 @@
             android:exported="false"
             tools:targetApi="34" />
 
-        <!-- Spec 021: podómetro propio todo el día («Contando pasos») -->
+        <!-- Spec 021: podómetro propio todo el día («Contando pasos»). Spec 023: y la bici sin sesión (connectedDevice) -->
         <service
             android:name=".service.PedometerService"
-            android:foregroundServiceType="health"
+            android:foregroundServiceType="health|connectedDevice"
             android:exported="false"
             tools:targetApi="34" />
 

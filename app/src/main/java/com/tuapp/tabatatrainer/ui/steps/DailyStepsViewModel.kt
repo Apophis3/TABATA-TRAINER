@@ -36,6 +36,9 @@ class DailyStepsViewModel @Inject constructor(
     /** Interruptor «Contar pasos todo el día» (P3) */
     val pedometerEnabled: StateFlow<Boolean> = pedometer.enabled
 
+    /** Spec 023 (P7): interruptor «Contar la bici sin abrir sesión» */
+    val bikeEnabled: StateFlow<Boolean> = pedometer.bikeEnabled
+
     private val _widgetsPlaced = MutableStateFlow(0)
     val widgetsPlaced: StateFlow<Int> = _widgetsPlaced.asStateFlow()
 
@@ -60,6 +63,15 @@ class DailyStepsViewModel @Inject constructor(
         pedometer.setEnabled(on)
         if (on) PedometerService.startIfAllowed(context, "interruptor encendido") else PedometerService.stop(context)
         reload()
+    }
+
+    /**
+     * Spec 023 (P7): el servicio del podómetro ve el cambio y enciende o apaga la escucha. Al encenderla se vuelve a
+     * pedir el arranque para que tome el permiso de Bluetooth recién dado y el tipo `connectedDevice`.
+     */
+    fun setBikeEnabled(on: Boolean) {
+        pedometer.setBikeEnabled(on)
+        if (on) PedometerService.startIfAllowed(context, "bici sin sesión encendida")
     }
 
     fun requestPinWidget(): Boolean = DailyStepsWidget.requestPin(context)

@@ -90,6 +90,9 @@ class SensorManager @Inject constructor(
         SensorKind.CADENCE -> cadenceHub.approve(id, name)
     }
 
+    /** Spec 023 (plan §3): radios de cadencia en marcha (una sesión o pantalla usa el cadenciómetro). Solo lectura */
+    fun cadenceInUse(): StateFlow<Boolean> = cadenceHub.radiosRunning
+
     /** Reconexión de pulso y cadencia (botón "reconectar"): reinicia las radios; conserva huecos e ignoradas */
     fun resetFlows() {
         Timber.d("🔄 SensorManager: reconexión de pulso y cadencia")

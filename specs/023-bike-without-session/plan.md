@@ -55,6 +55,22 @@ Estado: **APROBADO (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/
 - Logcat: `🚴 Sin sesión: en espera (N aparatos)`, `conectado <nombre>`, `+N vueltas HH:mm`, `cedo a la sesión`,
   `desconectado`.
 
+### §3.1 Análisis de impacto (T-03, 2026-12-09, 15.º hilo)
+- **`CadenceHub`:** solo se añade `radiosRunning` (se pone a true en `start()` antes de arrancar ANT+/BLE y a false
+  en `stopRadios()`). No cambia cuándo arranca ni para, ni huecos, emparejado, escaneo o GATT. `restart()` da
+  false → true seguidos: la escucha espera 3 s con false antes de volver a conectar, así que no se mete en medio.
+- **Quién arranca el hub** (suscriptores de `observeCadence*`): `WorkoutService`, `FreeRideService`,
+  `SensorTrackingHelper`, `ConfigViewModel` (pantalla de configurar Tabata) y la hoja Dispositivos. Con cualquiera de
+  ellos la escucha cede (P4). Mientras la escucha tiene el sensor conectado, el sensor no se anuncia; al cerrar la
+  escucha su GATT vuelve a anunciarse y el escaneo del hub lo encuentra: sin carrera por el sensor.
+- **`SensorManager`:** un método nuevo de solo lectura, `cadenceInUse()`. Los demás contratos, sin cambios.
+- **`WorkoutService` / `FreeRideService` / `NavGraph.kt`:** sin cambios.
+- **`PedometerService`:** tipos `health|connectedDevice` (manifiesto); `connectedDevice` solo con el interruptor y el
+  permiso `BLUETOOTH_CONNECT`. La escucha vive y muere con el servicio (`onDestroy` la para y guarda lo pendiente).
+- **Widget cada minuto (P6):** el servicio mira cada minuto la bici del día (`repository.today`, que ya junta
+  `sensor_readings` de las sesiones —se escriben en directo— y `bike_minutes`); si ha subido, refresca aviso y widget.
+- **Sin dependencias nuevas ni cambios en la base** (la tabla es de T-02).
+
 ## §4 Riesgos
 - Sensores que no se anuncian al despertar o que tardan: se mide en la prueba (Logcat del primer paquete).
 - Samsung puede cortar conexiones en segundo plano: el servicio ya es de primer plano; si pasa, se verá en Logcat.

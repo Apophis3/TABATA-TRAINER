@@ -103,6 +103,10 @@ class CadenceHub @Inject constructor(
     @Volatile private var running = false
     private var tickJob: Job? = null
 
+    // Spec 023 (plan §3): true de start() a stopRadios(). Solo lectura: la escucha sin sesión suelta el sensor
+    private val _radiosRunning = MutableStateFlow(false)
+    val radiosRunning: StateFlow<Boolean> = _radiosRunning.asStateFlow()
+
     fun slotFlow(slot: Int): Flow<CadenceReading> = slotFlows[slot]
 
     // Batería del aparato que alimenta cada hueco ahora (spec 005)
@@ -148,6 +152,7 @@ class CadenceHub @Inject constructor(
     fun start() {
         if (running) return
         running = true
+        _radiosRunning.value = true
         Timber.d("🚴 CadenceHub: inicio")
         slotFlows.forEach { it.tryEmit(CadenceReading.Scanning) }
         startAnt()
@@ -175,6 +180,7 @@ class CadenceHub @Inject constructor(
     private fun stopRadios() {
         if (!running) return
         running = false
+        _radiosRunning.value = false
         Timber.d("🚴 CadenceHub: parada (huecos recordados)")
         tickJob?.cancel()
         stopAnt()
