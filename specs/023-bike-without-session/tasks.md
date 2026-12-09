@@ -24,7 +24,9 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   Copia de la base del S22 (08:36, versión 15: 42 sesiones, 30.335 lecturas, 23.949 puntos GPS, 307 vueltas, 90
   minutos de pasos) en `backup_db_20261209_bici/` (sin subir a git). SQL probado con `herramientas/migration_sql_test.py`
   (también con las sentencias de `DatabaseMigrations.kt`): ningún dato cambia, columnas como la entidad, suma por
-  minuto bien, `integrity_check` ok. Test nuevo `BikeMinuteMigrationTest` (4) → se esperan **804**.
+  minuto bien, `integrity_check` ok. Test nuevo `BikeMinuteMigrationTest` (4). **Tests del usuario 804/804 en verde**
+  (XML 2026-12-09 08:39). Copia justo antes de instalar: `backup_db_20261209_antes245/` (08:39, v15, íntegra).
+  Falta instalar la 1.6.245 y comprobar la base en el S22.
   `version.properties` subido a BUILD=244 (el S22 tiene la 1.6.244): la próxima APK será la **1.6.245**.
 - [ ] T-03 **Escucha en el podómetro** (plan §3): conexión en espera, ceder a las sesiones, interruptor en Ajustes,
   widget cada minuto pedaleando. Antes: análisis de impacto en `CadenceHub` / `SensorManager`.

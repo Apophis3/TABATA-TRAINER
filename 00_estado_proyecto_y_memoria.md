@@ -19,7 +19,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
   y vueltas sin sesión en `DailyActivitySummary` (+19 tests). Tests **800/800** (08:34). **Completada.**
 - **T-02 «Tabla de vueltas por minuto»** escrita: `bike_minutes`, `BikeMinuteDao`, migración 15 → 16 (SQL probado en
   Python sobre la copia `backup_db_20261209_bici/`), repositorio la lee. +4 tests (se esperan 804). `version.properties`
-  a BUILD=244 → la próxima APK es la 1.6.245. Faltan tests, copia justo antes de instalar e instalación.
+  a BUILD=244 → la próxima APK es la 1.6.245. Tests **804/804** (08:39). Copia antes de instalar en
+  `backup_db_20261209_antes245/`. **Cierre del hilo:** traspaso en `specs/023-bike-without-session/traspaso.md`;
+  falta instalar la 1.6.245 y comprobar la base v16 en el S22.
 
 ## 2026-12-08 (13.º hilo) — Aspecto de Ajustes (022): mosaicos
 - El usuario ve Ajustes «muy fea» (captura 11:58). Causa del gris-lila: `surfaceVariant` no está en el tema oscuro y
