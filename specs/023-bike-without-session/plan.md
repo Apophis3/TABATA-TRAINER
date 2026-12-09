@@ -1,6 +1,6 @@
 # Plan 023 — Bici sin sesión
 
-Estado: **BORRADOR (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/main/java/com/tuapp/tabatatrainer/`.
+Estado: **APROBADO (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/main/java/com/tuapp/tabatatrainer/`.
 
 ## §0 Base de hoy
 - `sensor/CadenceHub.kt`: arranca las radios (ANT+ y BLE) cuando alguien se suscribe a un hueco (`slotFlow`) y las

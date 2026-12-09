@@ -1,6 +1,6 @@
 # Spec 023 — Bici sin sesión: contar las vueltas del cadenciómetro sin abrir Tabata ni Ruta libre
 
-Estado: **BORRADOR (2026-12-09, 14.º hilo)**, pendiente de que el usuario lo apruebe. Plan en `plan.md` y tareas en
+Estado: **APROBADA (2026-12-09, 14.º hilo)**: «Sí, aprobada». Plan en `plan.md` y tareas en
 `tasks.md`. Rama `main`.
 
 ## Problema

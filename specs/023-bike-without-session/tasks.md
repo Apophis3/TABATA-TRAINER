@@ -1,7 +1,7 @@
 # Tasks 023 — Bici sin sesión
 
 Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Rama `main`. Una tarea cada vez, con permiso del
-usuario para empezar cada una. Spec en **borrador** hasta que el usuario la apruebe.
+usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º hilo).
 
 - [ ] T-00 **Comprobación previa** (sin código): en el S22, por `adb` y solo lectura, qué cadenciómetros hay
   memorizados y cuáles tienen señal Bluetooth (el de la estática tiene que estar).
