@@ -9,13 +9,13 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   **XOSS_C6277_Spinning_Sergio** (`BLE:C8:83:4A:35:B2:44`, solo BLE: el de la estática) y **CAD-BLE0381956_eMTB**
   (`ANT:54276` ↔ `BLE:D2:4B:3A:38:1D:07`). La escucha esperará a los dos. De paso: la APK del móvil está firmada con
   `5d2f6c10…`, la misma clave que este PC (ApoHP).
-- [ ] T-01 **Cálculos** (plan §1): `CrankRevolutionCounter` y vueltas sin sesión en el resumen del día. Usuario: solo
+- [x] T-01 **Cálculos** (plan §1): `CrankRevolutionCounter` y vueltas sin sesión en el resumen del día. Usuario: solo
   los tests.
   **Código hecho 2026-12-09, 14.º hilo** (sin compilar): `util/steps/CrankRevolutionCounter.kt` (`BikeMinute`,
   contador con base, reconexión P3, `invalidate`, `crankRevolutions` de la medida CSC);
   `DailyActivitySummary.compute(…, freeBikeMinutes)` (último parámetro, vacío por defecto: el repositorio no cambia
   hasta T-02) y `freeBikeKcal` (6 MET por minuto con vueltas). Tests: `CrankRevolutionCounterTest` (14) y 5 nuevos en
-  `DailyActivitySummaryTest` → **+19** (último total conocido 781 → se esperan **800**).
+  `DailyActivitySummaryTest` → **+19**. **Tests del usuario 800/800 en verde** (XML 2026-12-09 08:34 UTC, APOHP). **Completada.**
 - [ ] T-02 **Tabla de vueltas por minuto** (plan §2): migración 15 → 16 probada en Python sobre una copia; copia de la
   base del S22 antes de instalar.
 - [ ] T-03 **Escucha en el podómetro** (plan §3): conexión en espera, ceder a las sesiones, interruptor en Ajustes,
