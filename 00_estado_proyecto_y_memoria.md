@@ -6,6 +6,13 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-09 (16.º hilo) — Importar bloqueado con sesión en marcha (025): spec en borrador
+- 1.6.299 instalada (024 T-01): Logcat sin errores; la prueba del usuario queda pendiente.
+- Permiso «Sí, escríbela». Sin código. `specs/025-import-blocked-live/`: `ActiveSessionState` (único) que avisan
+  `WorkoutService` y `FreeRideService`; Ajustes y `BackupManager.importFrom` lo miran; texto «Detén la sesión para
+  importar». Corregido: importar **no borra** (añade sesiones en una transacción); el fallo es que la regla de la 017
+  no se cumple al entrar a Ajustes desde la portada con una sesión en segundo plano.
+
 ## 2026-12-09 (16.º hilo) — Ajustes desde Tabata (024): spec en borrador
 - Permiso «Empieza la spec de Ajustes desde Tabata». Sin código. `specs/024-settings-from-tabata/` (spec, plan con
   análisis de impacto del grafo, tasks). Engranaje en Configurar Tabata (barra de arriba) y en el Tabata (fila de
