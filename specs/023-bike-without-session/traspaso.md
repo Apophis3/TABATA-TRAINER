@@ -1,4 +1,4 @@
-# ⚠️ LEER PRIMERO — 2026-12-09 (16.º hilo): T-04 EMPEZADA
+# (Antiguo) Traspaso de la 023 — el vigente es `specs/025-import-blocked-live/traspaso.md` (LEER PRIMERO)
 
 - Spec 023 «Bici sin sesión». Leer `spec.md` (P4 cambiada el 09/12), `plan.md` (§1, §3, §3.1) y `tasks.md`.
 - **T-00 a T-03 completadas.** En el S22: **1.6.292** (17:18), tests **814/814** (17:16, APOHP).
