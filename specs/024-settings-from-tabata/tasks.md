@@ -16,3 +16,5 @@ usuario para empezar cada una. Spec **aprobada** el 2026-12-09 (16.º hilo): «S
   `rememberSaveable`, «Custom» guardada solo la primera vez), `WorkoutScreen` (`openSettings` con `live`;
   `WorkoutControls` en tres huecos: Terminar · grande · engranaje en `IDLE` y pausa) y `NavGraph.kt` (dos
   `onOpenSettings` iguales al de FreeRide). Sin tests nuevos. **Tests del usuario 814/814 en verde** (XML 2026-12-09 17:50, APOHP).
+  **Instalada la 1.6.299** (18:00:16): Logcat 18:00–18:07 sin errores ni cierres; no se abrió ningún Tabata.
+  **Falta la prueba del usuario** (pasos 1–4).

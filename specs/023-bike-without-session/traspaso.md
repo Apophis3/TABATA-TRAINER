@@ -18,7 +18,7 @@
   - Contador: hueco > 10 s = reconexión (regla P3); contador que baja = nada.
   - Logcat: etiqueta `Pedometer`, líneas `🚴 Sin sesión: …`.
 - **Spec 024 «Ajustes desde Tabata»** (`specs/024-settings-from-tabata/`): aprobada; **T-01 código hecho, sin
-  compilar** (engranaje en Configurar Tabata y en el Tabata, `NavGraph.kt` con dos `onOpenSettings`). Falta: tests del
-  usuario (814/814 esperados) y prueba en el S22 según `tasks.md`.
+  compilar** (engranaje en Configurar Tabata y en el Tabata, `NavGraph.kt` con dos `onOpenSettings`). Tests 814/814 (17:50);
+  **1.6.299 instalada** (18:00, sin errores). Falta la prueba en el S22 según `tasks.md` (pasos 1–4).
 - Versionado: BUILD = nº de commits + 100, `version.properties` solo MAJOR/MINOR. `git pull` antes de compilar.
 - Copias de la base del S22 solo en ApoHP (git las ignora): `backup_db_20261209_antes245/` (v15).
