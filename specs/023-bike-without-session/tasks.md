@@ -64,6 +64,6 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
     la conexión de la app volvió tras horas sin paquetes y el sensor llegó con el contador más bajo (reiniciado al
     dormirse); la diferencia de 16 bits se aceptó como «misma conexión» (300 rpm × 7 h). **Arreglo:** un hueco de más
     de 10 s entre paquetes cuenta como reconexión (regla P3) y un contador que baja nunca da vueltas; además el resumen
-    del día ignora minutos de más de 300 vueltas (la fila falsa deja de contar sin tocar la base). +4 tests → se
-    esperan **814**.
+    del día ignora minutos de más de 300 vueltas (la fila falsa deja de contar sin tocar la base). +4 tests → 
+    **814/814** (17:16, APOHP).
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.
