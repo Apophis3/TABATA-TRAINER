@@ -23,6 +23,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - Prueba con la **1.6.248**: cuenta sin abrir la app, widget cada minuto; Tabata de 8 rondas sin contar doble. La
   sesión cuenta 326 vueltas frente a 435 del contador del sensor en sus minutos (se pierde el minuto antes del play y
   los descansos lentos).
+  - El 4 frente a 23 del minuto 09:25 es una **pausa de 68 s** (hoja Dispositivos abierta); en pausa la sesión no graba.
+    En minutos enteros sesión y contador coinciden.
+  - Regla cambiada: en cada minuto cuenta **el mayor** de sesión y contador (nunca la suma). +1 test → se esperan 810.
 - El usuario: **desde Tabata no se puede ir a Ajustes**; hay que cambiarlo (toca navegación: otra spec, sin empezar).
 
 ## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador

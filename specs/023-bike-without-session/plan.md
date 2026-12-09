@@ -23,8 +23,8 @@ Estado: **APROBADO (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/
   - `invalidate()` (tras una sesión, P4) borra la base.
 - `DailyActivitySummary.compute(...)` recibe además `freeBikeMinutes: List<BikeMinute>` (inicio del minuto, vueltas)
   que se suman a `DailySteps.revolutionsByMinute(cadence)` antes de todo lo demás (bici, P5 de la 021, tiempo de
-  actividad, barras), **salvo los minutos que ya tienen vueltas de sesión** (P4 nueva: manda la sesión). Calorías de
-  los minutos que quedan: MET 6 × kg × h (P9); sin distancia.
+  actividad, barras): **en los minutos que ya tienen vueltas de sesión cuenta el mayor de los dos** (P4, nunca la
+  suma). Calorías por MET 6 × kg × h (P9) solo de los minutos sin sesión; sin distancia.
 - Tests: `CrankRevolutionCounterTest`, casos nuevos en `DailyActivitySummaryTest`.
 
 ## §2 Base (T-02) — migración 15 → 16

@@ -197,15 +197,26 @@ class DailyActivitySummaryTest {
     }
 
     @Test
-    fun `en un minuto con cadencia de sesion manda la sesion y no se cuenta doble`() {
-        // La escucha cuenta también durante la sesión (P4): mismos minutos que la sesión
+    fun `en un minuto con sesion y contador cuenta el mayor y no se suman`() {
+        // La escucha cuenta también durante la sesión (P4): mismo pedaleo medido dos veces
         val s = compute(
             cadence = pedal(at(9, 0), 60),                                   // minutos 9:00 (59) y 9:01 (1)
             free = listOf(BikeMinute(at(9, 0), 58), BikeMinute(at(9, 1), 3), BikeMinute(at(9, 2), 20)),
         )
-        assertEquals(2L * (60 + 20), s.bikeSteps)                         // solo 9:02 suma de las sin sesión
+        assertEquals(2L * (59 + 3 + 20), s.bikeSteps)                     // 9:00 sesión, 9:01 contador (play a mitad)
         assertEquals(3, s.activeMinutes)
-        assertEquals(2L * (60 + 20), s.hourly[9].bikeSteps)
+        assertEquals(2L * (59 + 3 + 20), s.hourly[9].bikeSteps)
+    }
+
+    @Test
+    fun `minuto con pausa de la sesion cuenta lo que dio el sensor`() {
+        // Tabata del 09/12: descanso con 68 s en pausa → sesión 4 vueltas, contador 23
+        val s = compute(
+            cadence = pedal(at(9, 25), 10, rpm = 24f),
+            free = listOf(BikeMinute(at(9, 25), 23)),
+        )
+        assertEquals(46L, s.bikeSteps)
+        assertEquals(1, s.activeMinutes)
     }
 
     @Test

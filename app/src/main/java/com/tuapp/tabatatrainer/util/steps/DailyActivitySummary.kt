@@ -56,8 +56,9 @@ object DailyActivitySummary {
      * @param rides salidas en bici de hoy
      * @param measuredStrideM zancada media medida en las rutas a pie (m); null si no hay
      * @param dayStartMs medianoche local de hoy
-     * @param freeBikeMinutes vueltas de pedal sin sesión por minuto de hoy (spec 023). En los minutos que ya tienen
-     *   vueltas de una sesión no se suman: manda la sesión (P4)
+     * @param freeBikeMinutes vueltas de pedal del contador del sensor por minuto de hoy (spec 023). En los minutos que
+     *   también tienen vueltas de una sesión cuenta el mayor de los dos, nunca la suma (P4): miden el mismo pedaleo y
+     *   la sesión no ve lo pedaleado antes del play, en pausa ni tras terminar
      */
     fun compute(
         stepMinutes: List<StepMinute>,
@@ -75,12 +76,12 @@ object DailyActivitySummary {
         // Pasos (P5) y tiempo de actividad (P6)
         val revolutions = DailySteps.revolutionsByMinute(cadence).toMutableMap()
         val sessionMinutes = revolutions.keys.toSet()
-        val freeMinutes = freeBikeMinutes.filter {
-            it.revolutions > 0 && DailySteps.minuteStart(it.minuteStartMs) !in sessionMinutes
+        val counted = freeBikeMinutes.filter { it.revolutions > 0 }
+        counted.forEach {
+            revolutions.merge(DailySteps.minuteStart(it.minuteStartMs), it.revolutions.toDouble(), ::maxOf)
         }
-        freeMinutes.forEach {
-            revolutions.merge(DailySteps.minuteStart(it.minuteStartMs), it.revolutions.toDouble(), Double::plus)
-        }
+        // Calorías por 6 MET solo en los minutos sin sesión (los de la sesión van por la sesión)
+        val freeMinutes = counted.filter { DailySteps.minuteStart(it.minuteStartMs) !in sessionMinutes }
         val walking = stepMinutes
             .filter { it.steps > 0 && DailySteps.minuteStart(it.minuteStartMs) !in revolutions }
         val walkingSteps = walking.sumOf { it.steps }

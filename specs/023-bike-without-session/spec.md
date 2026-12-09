@@ -28,9 +28,11 @@ Estado: **APROBADA (2026-12-09, 14.º hilo)**: «Sí, aprobada». Plan en `plan.
 - **P4 Con los sensores de la app en marcha, cuenta por ellos (cambiada el 2026-12-09, 15.º hilo: «Sí, cámbialo»).**
   Mientras la app usa los sensores (portada, Tabata, Ruta libre esperando el play o grabando, Dispositivos), la
   escucha suelta su conexión (muchos sensores aceptan una sola) y toma el contador de vueltas de la conexión de la
-  app. Así cuenta aunque la app esté abierta o en segundo plano sin sesión. **En cada minuto con cadencia de una
-  sesión mandan las vueltas de la sesión** y las sin sesión de ese minuto no se suman (no cuenta doble). Al apagarse
-  los sensores de la app vuelve a su conexión en espera.
+  app. Así cuenta aunque la app esté abierta o en segundo plano sin sesión. **En cada minuto con vueltas de una
+  sesión y del contador cuenta el mayor de los dos, nunca la suma** (miden el mismo pedaleo; la sesión no ve lo
+  pedaleado antes del play, en pausa ni tras terminar). Al apagarse los sensores de la app vuelve a su conexión en
+  espera. (Primero era «manda la sesión»; cambiado a «el mayor» el mismo día tras el Tabata de prueba: «Sí,
+  cámbialo, pero solo si es la opción correcta».)
   - Motivo: en la primera prueba (1.6.246) la portada arranca los sensores al abrir la app y no los suelta mientras
     la app sigue en memoria; con la P4 antigua («se aparta y no suma») no se contaba nada.
 - **P5 Una fila por minuto.** Las vueltas sin sesión se guardan por minuto en una tabla nueva (como los pasos del
@@ -47,7 +49,7 @@ Estado: **APROBADA (2026-12-09, 14.º hilo)**: «Sí, aprobada». Plan en `plan.
 
 ## Requisitos
 - **RF-1** Cálculo puro con tests: vueltas nuevas desde el contador del sensor (desbordamiento de 16 bits, base,
-  P3) y suma de las vueltas sin sesión al resumen del día (P5), sin los minutos con cadencia de sesión (P4).
+  P3) y suma de las vueltas sin sesión al resumen del día (P5), el mayor de sesión y contador en cada minuto (P4).
 - **RF-2** Tabla de vueltas por minuto y migración de la base, con la copia previa.
 - **RF-3** Escucha en el servicio del podómetro (P1, P4, P6) e interruptor en Ajustes (P7).
 

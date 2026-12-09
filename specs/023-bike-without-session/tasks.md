@@ -53,4 +53,10 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   (09:22:49–09:28:18, 8 rondas): **no cuenta doble** (en sus 7 minutos manda la sesión). Pero la sesión cuenta menos
   que el contador del sensor: 326 frente a 435 vueltas en esos minutos (minuto de inicio 13 frente a 84: se pierde lo
   pedaleado antes del play; descansos lentos 4 frente a 23).
+  - Minuto 09:25 (4 frente a 23): el Tabata estuvo **en pausa 68 s** (09:25:10–09:26:18, descanso 4) con la hoja
+    Dispositivos abierta; en pausa la sesión no graba. Se pedaleaba suave (sesión 22–25 rpm, contador ~24 rpm: dos
+    medidas que coinciden). En los demás descansos, 67–91 rpm. En minutos enteros de sesión coinciden (74/74, 65/64,
+    83/85): la sesión mide bien, solo no ve lo de antes del play, la pausa ni lo de después.
+  - **Regla cambiada** («Sí, cámbialo, pero solo si es la opción correcta»): en cada minuto, el **mayor** de sesión y
+    contador. Tests: 1 reescrito y 1 nuevo en `DailyActivitySummaryTest` → se esperan **810**.
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.
