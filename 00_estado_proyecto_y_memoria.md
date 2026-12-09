@@ -6,6 +6,14 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-09 (16.º hilo) — Ajustes desde Tabata (024): spec en borrador
+- Permiso «Empieza la spec de Ajustes desde Tabata». Sin código. `specs/024-settings-from-tabata/` (spec, plan con
+  análisis de impacto del grafo, tasks). Engranaje en Configurar Tabata (barra de arriba) y en el Tabata (fila de
+  abajo, a la derecha del botón grande; solo antes de empezar y en pausa). Sin rutas nuevas; servicios sin cambios.
+  Los valores de Configurar pasan a `rememberSaveable` (si no, se pierden al volver de Ajustes o del Historial).
+- Detectado de paso: «Ajustes» de la portada abre con `live = false` aunque haya una sesión en segundo plano (se
+  podría importar una copia grabando). Fuera de la 024.
+
 ## 2026-12-09 (16.º hilo) — Bici sin sesión (023): T-04 empezada
 - Permiso «Empieza T-04». Sin código. Guion en `tasks.md`: día A (10/12) con el interruptor encendido, día B (11/12)
   apagado; cada noche, antes de cargar, S22 por USB y el agente lee `batterystats`, `Pedometer` y `bike_minutes`.

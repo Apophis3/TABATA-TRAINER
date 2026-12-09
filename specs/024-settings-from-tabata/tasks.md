@@ -1,0 +1,14 @@
+# Tasks 024 — Ajustes desde Tabata
+
+Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Rama `main`. Una tarea cada vez, con permiso del
+usuario para empezar cada una. Spec en **borrador** (2026-12-09, 16.º hilo): falta la aprobación del usuario.
+
+- [ ] T-01 **Engranaje en Tabata** (plan §1 y §2): `ConfigScreen` (barra de arriba, valores con `rememberSaveable`),
+  `WorkoutScreen` / `WorkoutControls` (tres huecos, engranaje antes de empezar y en pausa) y `NavGraph.kt` (dos
+  lambdas). Usuario: `./gradlew test` (mismo recuento que antes, 814) y prueba en el S22:
+  1. Configurar Tabata: cambiar tiempos → engranaje → Ajustes → atrás: siguen los tiempos elegidos.
+  2. Tabata antes de empezar: engranaje → Ajustes → atrás → Play funciona.
+  3. Tabata en marcha: no hay engranaje; pausa → engranaje → Ajustes (Copias: importar bloqueado) → atrás: sigue en
+     pausa, con el tiempo donde estaba; reanudar.
+  4. Vertical y horizontal; si se puede, la Tab S9.
+  Evidencia: capturas de las pantallas y `logcat -d` sin errores de la app.
