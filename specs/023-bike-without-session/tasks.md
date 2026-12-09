@@ -3,8 +3,12 @@
 Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Rama `main`. Una tarea cada vez, con permiso del
 usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º hilo).
 
-- [ ] T-00 **Comprobación previa** (sin código): en el S22, por `adb` y solo lectura, qué cadenciómetros hay
+- [x] T-00 **Comprobación previa** (sin código): en el S22, por `adb` y solo lectura, qué cadenciómetros hay
   memorizados y cuáles tienen señal Bluetooth (el de la estática tiene que estar).
+  **Hecha 2026-12-09** (`hr_device_registry`, app 1.6.244): dos cadenciómetros, los dos con Bluetooth →
+  **XOSS_C6277_Spinning_Sergio** (`BLE:C8:83:4A:35:B2:44`, solo BLE: el de la estática) y **CAD-BLE0381956_eMTB**
+  (`ANT:54276` ↔ `BLE:D2:4B:3A:38:1D:07`). La escucha esperará a los dos. De paso: la APK del móvil está firmada con
+  `5d2f6c10…`, la misma clave que este PC (ApoHP).
 - [ ] T-01 **Cálculos** (plan §1): `CrankRevolutionCounter` y vueltas sin sesión en el resumen del día. Usuario: solo
   los tests.
 - [ ] T-02 **Tabla de vueltas por minuto** (plan §2): migración 15 → 16 probada en Python sobre una copia; copia de la
