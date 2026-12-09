@@ -14,7 +14,7 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - Detectado de paso: «Ajustes» de la portada abre con `live = false` aunque haya una sesión en segundo plano (se
   podría importar una copia grabando). Fuera de la 024.
 - **Spec 024 aprobada** («Sí, aprobada»). **T-01 código hecho** (sin compilar): `ConfigScreen`, `WorkoutScreen`
-  (`WorkoutControls` en tres huecos) y `NavGraph.kt` (dos `onOpenSettings`). Sin tests nuevos: se esperan 814/814.
+  (`WorkoutControls` en tres huecos) y `NavGraph.kt` (dos `onOpenSettings`). Sin tests nuevos: **814/814** (17:50, APOHP).
 
 ## 2026-12-09 (16.º hilo) — Bici sin sesión (023): T-04 empezada
 - Permiso «Empieza T-04». Sin código. Guion en `tasks.md`: día A (10/12) con el interruptor encendido, día B (11/12)

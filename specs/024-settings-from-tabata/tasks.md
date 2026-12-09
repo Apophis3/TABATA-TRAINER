@@ -15,4 +15,4 @@ usuario para empezar cada una. Spec **aprobada** el 2026-12-09 (16.º hilo): «S
   **Código hecho 2026-12-09, 16.º hilo** (sin compilar): `ConfigScreen` (engranaje tras Historial, valores con
   `rememberSaveable`, «Custom» guardada solo la primera vez), `WorkoutScreen` (`openSettings` con `live`;
   `WorkoutControls` en tres huecos: Terminar · grande · engranaje en `IDLE` y pausa) y `NavGraph.kt` (dos
-  `onOpenSettings` iguales al de FreeRide). Sin tests nuevos: se esperan **814/814**.
+  `onOpenSettings` iguales al de FreeRide). Sin tests nuevos. **Tests del usuario 814/814 en verde** (XML 2026-12-09 17:50, APOHP).
