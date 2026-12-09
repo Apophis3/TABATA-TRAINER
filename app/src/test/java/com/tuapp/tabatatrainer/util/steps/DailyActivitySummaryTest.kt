@@ -188,12 +188,35 @@ class DailyActivitySummaryTest {
     fun `las vueltas sin sesion entran en actividad y barras junto a las de las sesiones`() {
         val s = compute(
             cadence = pedal(at(9, 0), 60),                                   // 60 vueltas, minutos 9:00 y 9:01
-            free = listOf(BikeMinute(at(9, 1), 10), BikeMinute(at(17, 30), 75)),
+            free = listOf(BikeMinute(at(9, 5), 10), BikeMinute(at(17, 30), 75)),
         )
-        assertEquals(2 + 1, s.activeMinutes)                               // 9:01 no cuenta dos veces
+        assertEquals(2 + 2, s.activeMinutes)
         assertEquals(2L * (60 + 10), s.hourly[9].bikeSteps)
         assertEquals(150L, s.hourly[17].bikeSteps)
         assertEquals(2L * (60 + 10 + 75), s.bikeSteps)
+    }
+
+    @Test
+    fun `en un minuto con cadencia de sesion manda la sesion y no se cuenta doble`() {
+        // La escucha cuenta también durante la sesión (P4): mismos minutos que la sesión
+        val s = compute(
+            cadence = pedal(at(9, 0), 60),                                   // minutos 9:00 (59) y 9:01 (1)
+            free = listOf(BikeMinute(at(9, 0), 58), BikeMinute(at(9, 1), 3), BikeMinute(at(9, 2), 20)),
+        )
+        assertEquals(2L * (60 + 20), s.bikeSteps)                         // solo 9:02 suma de las sin sesión
+        assertEquals(3, s.activeMinutes)
+        assertEquals(2L * (60 + 20), s.hourly[9].bikeSteps)
+    }
+
+    @Test
+    fun `las calorias sin sesion no cuentan los minutos de la sesion`() {
+        val s = compute(
+            cadence = pedal(at(9, 0), 60),
+            free = listOf(BikeMinute(at(9, 0), 58), BikeMinute(at(18, 0), 80)),
+            body = man,
+        )
+        val onlySession = compute(cadence = pedal(at(9, 0), 60), body = man)
+        assertEquals(onlySession.activityKcal!! + 6.0 * 80 / 60.0, s.activityKcal!!, 1e-9)   // 1 min a 6 MET
     }
 
     @Test

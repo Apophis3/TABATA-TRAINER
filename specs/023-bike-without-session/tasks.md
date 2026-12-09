@@ -43,4 +43,9 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   **Primera prueba (1.6.246, 09:00–09:04):** la escucha deja los 2 aparatos en espera y a los 2 s cede: la portada
   (`HomeScreen` → `ConfigViewModel.startScanning()`) arranca el hub al abrir la app y no lo suelta mientras la app
   sigue en memoria → sin sesión no se cuenta nada aunque el hub recibe el pedaleo (80 rpm). Falla P4 tal como está.
+  **P4 cambiada** («Sí, cámbialo»): con el hub en marcha la escucha cuenta con sus paquetes; en los minutos con
+  cadencia de sesión manda la sesión (regla en `DailyActivitySummary`, tests).
+  **Código hecho** (sin compilar): `CadenceHub.crankPackets` + `SensorManager.crankPackets()`; la escucha suelta su
+  GATT y cuenta con esos paquetes; `DailyActivitySummary` quita los minutos sin sesión que ya tienen vueltas de
+  sesión. Tests: 1 cambiado y 2 nuevos en `DailyActivitySummaryTest` → se esperan **809**.
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.

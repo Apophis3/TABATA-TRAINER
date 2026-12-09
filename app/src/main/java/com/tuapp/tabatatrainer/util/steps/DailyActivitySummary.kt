@@ -56,7 +56,8 @@ object DailyActivitySummary {
      * @param rides salidas en bici de hoy
      * @param measuredStrideM zancada media medida en las rutas a pie (m); null si no hay
      * @param dayStartMs medianoche local de hoy
-     * @param freeBikeMinutes vueltas de pedal sin sesión por minuto de hoy (spec 023)
+     * @param freeBikeMinutes vueltas de pedal sin sesión por minuto de hoy (spec 023). En los minutos que ya tienen
+     *   vueltas de una sesión no se suman: manda la sesión (P4)
      */
     fun compute(
         stepMinutes: List<StepMinute>,
@@ -73,7 +74,10 @@ object DailyActivitySummary {
 
         // Pasos (P5) y tiempo de actividad (P6)
         val revolutions = DailySteps.revolutionsByMinute(cadence).toMutableMap()
-        val freeMinutes = freeBikeMinutes.filter { it.revolutions > 0 }
+        val sessionMinutes = revolutions.keys.toSet()
+        val freeMinutes = freeBikeMinutes.filter {
+            it.revolutions > 0 && DailySteps.minuteStart(it.minuteStartMs) !in sessionMinutes
+        }
         freeMinutes.forEach {
             revolutions.merge(DailySteps.minuteStart(it.minuteStartMs), it.revolutions.toDouble(), Double::plus)
         }

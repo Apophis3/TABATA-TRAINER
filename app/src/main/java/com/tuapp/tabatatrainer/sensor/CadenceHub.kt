@@ -26,6 +26,7 @@ import com.dsi.ant.plugins.antplus.pcc.defines.DeviceType
 import com.dsi.ant.plugins.antplus.pcc.defines.RequestAccessResult
 import com.dsi.ant.plugins.antplus.pccbase.AntPluginPcc
 import com.dsi.ant.plugins.antplus.pccbase.PccReleaseHandle
+import com.tuapp.tabatatrainer.util.steps.CrankRevolutionCounter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -50,6 +51,9 @@ data class CadDevice(
     fun isFresh(now: Long = System.currentTimeMillis()) =
         connected && lastUpdateMs > 0 && now - lastUpdateMs < CadenceHub.STALE_MS
 }
+
+/** Vueltas acumuladas de biela de una notificación CSC de un cadenciómetro BLE ([id] = "BLE:<dirección>"). Spec 023 */
+data class CrankPacket(val id: String, val revolutions: Int)
 
 /**
  * Gestor único de cadenciómetros ANT+ y BLE (spec 007, T-03). Espejo de [HeartRateHub]:
@@ -106,6 +110,12 @@ class CadenceHub @Inject constructor(
     // Spec 023 (plan §3): true de start() a stopRadios(). Solo lectura: la escucha sin sesión suelta el sensor
     private val _radiosRunning = MutableStateFlow(false)
     val radiosRunning: StateFlow<Boolean> = _radiosRunning.asStateFlow()
+
+    // Spec 023 (P4): contador de vueltas de cada notificación CSC, para contar la bici sin sesión. Solo lectura
+    private val _crankPackets = MutableSharedFlow<CrankPacket>(
+        extraBufferCapacity = 64, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST
+    )
+    val crankPackets: SharedFlow<CrankPacket> = _crankPackets.asSharedFlow()
 
     fun slotFlow(slot: Int): Flow<CadenceReading> = slotFlows[slot]
 
@@ -709,6 +719,7 @@ class CadenceHub @Inject constructor(
                     CSC_MEASUREMENT -> {
                         val parser = parsers[id] ?: return   // ya desconectado: no revivir el aparato
                         bleWatch.onNotify(device.address, System.currentTimeMillis())
+                        CrankRevolutionCounter.crankRevolutions(value)?.let { _crankPackets.tryEmit(CrankPacket(id, it)) }
                         val rpm = parser.onMeasurement(value, System.currentTimeMillis())
                         if (rpm != null) onRpm(id, rpm) else onAlive(id)
                     }

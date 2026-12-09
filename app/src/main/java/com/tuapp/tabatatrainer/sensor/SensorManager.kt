@@ -1,6 +1,7 @@
 package com.tuapp.tabatatrainer.sensor
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import timber.log.Timber
 import javax.inject.Inject
@@ -92,6 +93,9 @@ class SensorManager @Inject constructor(
 
     /** Spec 023 (plan §3): radios de cadencia en marcha (una sesión o pantalla usa el cadenciómetro). Solo lectura */
     fun cadenceInUse(): StateFlow<Boolean> = cadenceHub.radiosRunning
+
+    /** Spec 023 (P4): vueltas acumuladas de cada notificación CSC que recibe la app. Solo lectura (no arranca nada) */
+    fun crankPackets(): SharedFlow<CrankPacket> = cadenceHub.crankPackets
 
     /** Reconexión de pulso y cadencia (botón "reconectar"): reinicia las radios; conserva huecos e ignoradas */
     fun resetFlows() {

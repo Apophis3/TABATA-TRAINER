@@ -23,7 +23,8 @@ Estado: **APROBADO (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/
   - `invalidate()` (tras una sesión, P4) borra la base.
 - `DailyActivitySummary.compute(...)` recibe además `freeBikeMinutes: List<BikeMinute>` (inicio del minuto, vueltas)
   que se suman a `DailySteps.revolutionsByMinute(cadence)` antes de todo lo demás (bici, P5 de la 021, tiempo de
-  actividad, barras). Calorías de esos minutos: MET 6 × kg × h (P9); sin distancia.
+  actividad, barras), **salvo los minutos que ya tienen vueltas de sesión** (P4 nueva: manda la sesión). Calorías de
+  los minutos que quedan: MET 6 × kg × h (P9); sin distancia.
 - Tests: `CrankRevolutionCounterTest`, casos nuevos en `DailyActivitySummaryTest`.
 
 ## §2 Base (T-02) — migración 15 → 16
@@ -38,10 +39,12 @@ Estado: **APROBADO (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/
   notificaciones de 0x2A5B → `CrankRevolutionCounter` → vueltas al minuto de llegada → lotes a `BikeMinuteDao` (cada
   10 s como mucho). Al desconectar (el sensor se duerme) el GATT se queda en espera: Android reconecta solo. La base
   se guarda en `PedometerSettings` por aparato (para P3 aunque el proceso muera).
-- **Ceder a las sesiones (P4):** `CadenceHub` publica `radiosRunning: StateFlow<Boolean>` (true de `start()` a
-  `stopRadios()`), expuesto en `SensorManager.cadenceInUse()`. Con true, la escucha cierra sus GATT (`close()`) antes
-  de que el hub conecte; con false, invalida las bases y vuelve a dejarlos en espera. Solo lectura para el hub: no
-  cambia cuándo arranca ni para. Ciclo de vida de `WorkoutService` / `FreeRideService` **sin cambios**.
+- **Sensores de la app en marcha (P4, cambiada):** `CadenceHub` publica `radiosRunning: StateFlow<Boolean>` (true de
+  `start()` a `stopRadios()`), expuesto en `SensorManager.cadenceInUse()`, y `crankPackets: SharedFlow<CrankPacket>`
+  (id `"BLE:<dirección>"` y vueltas acumuladas de cada notificación CSC que ya recibe), expuesto en
+  `SensorManager.crankPackets()`. Con true, la escucha cierra sus GATT y cuenta con los paquetes del hub (mismo
+  `CrankRevolutionCounter` por aparato, sin invalidar la base); con false, espera 3 s y vuelve a dejarlos en espera.
+  Solo lectura para el hub: no cambia cuándo arranca ni para. `WorkoutService` / `FreeRideService` **sin cambios**.
 - Bluetooth apagado: se cierran los GATT; al encenderse se vuelven a dejar en espera (receptor de
   `ACTION_STATE_CHANGED` mientras vive el servicio). Registro de aparatos cambiado (memorizar / olvidar): se rehace la
   lista.
@@ -52,18 +55,21 @@ Estado: **APROBADO (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/
   se refrescan el widget y el aviso cada minuto.
 - Ajustes → «Pasos del día»: interruptor «Contar la bici sin abrir sesión» (P7) en `PedometerSettings`, encendido por
   defecto, desactivado si el podómetro está apagado, con el texto «Con el cadenciómetro Bluetooth memorizado».
-- Logcat: `🚴 Sin sesión: en espera (N aparatos)`, `conectado <nombre>`, `+N vueltas HH:mm`, `cedo a la sesión`,
-  `desconectado`.
+- Logcat (etiqueta `Pedometer`): `🚴 Sin sesión: en espera (N aparatos)`, `conectado <nombre>`, `primer paquete`,
+  `+N vueltas HH:mm`, `la app usa los sensores, cuento con su conexión`, `la app suelta los sensores, vuelvo a
+  esperar`, `desconectado`.
 
 ### §3.1 Análisis de impacto (T-03, 2026-12-09, 15.º hilo)
-- **`CadenceHub`:** solo se añade `radiosRunning` (se pone a true en `start()` antes de arrancar ANT+/BLE y a false
-  en `stopRadios()`). No cambia cuándo arranca ni para, ni huecos, emparejado, escaneo o GATT. `restart()` da
-  false → true seguidos: la escucha espera 3 s con false antes de volver a conectar, así que no se mete en medio.
+- **`CadenceHub`:** solo se añaden `radiosRunning` (true en `start()` antes de arrancar ANT+/BLE, false en
+  `stopRadios()`) y `crankPackets` (un `tryEmit` en la notificación CSC, sin tocar el cálculo de rpm). No cambia
+  cuándo arranca ni para, ni huecos, emparejado, escaneo o GATT. `restart()` da false → true seguidos: la escucha
+  espera 3 s con false antes de volver a conectar, así que no se mete en medio.
 - **Quién arranca el hub** (suscriptores de `observeCadence*`): `WorkoutService`, `FreeRideService`,
   `SensorTrackingHelper`, `ConfigViewModel` (pantalla de configurar Tabata) y la hoja Dispositivos. Con cualquiera de
-  ellos la escucha cede (P4). Mientras la escucha tiene el sensor conectado, el sensor no se anuncia; al cerrar la
+  ellos la escucha suelta su GATT y cuenta por el hub (P4). Primera prueba (1.6.246): la portada retiene el hub
+  mientras la app sigue en memoria (su `ConfigViewModel` vive con la portada en la pila). Mientras la escucha tiene el sensor conectado, el sensor no se anuncia; al cerrar la
   escucha su GATT vuelve a anunciarse y el escaneo del hub lo encuentra: sin carrera por el sensor.
-- **`SensorManager`:** un método nuevo de solo lectura, `cadenceInUse()`. Los demás contratos, sin cambios.
+- **`SensorManager`:** dos métodos nuevos de solo lectura, `cadenceInUse()` y `crankPackets()`. Los demás contratos, sin cambios.
 - **`WorkoutService` / `FreeRideService` / `NavGraph.kt`:** sin cambios.
 - **`PedometerService`:** tipos `health|connectedDevice` (manifiesto); `connectedDevice` solo con el interruptor y el
   permiso `BLUETOOTH_CONNECT`. La escucha vive y muere con el servicio (`onDestroy` la para y guarda lo pendiente).

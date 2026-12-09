@@ -25,9 +25,14 @@ Estado: **APROBADA (2026-12-09, 14.º hilo)**: «Sí, aprobada». Plan en `plan.
 - **P3 Sin perder el arranque.** Entre que se empieza a pedalear y que conecta pasan unos segundos. Si el contador
   del sensor sigue la cuenta de la última conexión (no ha bajado, han pasado 30 min o menos y no supone más de 200
   rpm), esas vueltas también cuentan. Si no, la primera lectura solo fija la base.
-- **P4 Se aparta en las sesiones.** Mientras la app usa los sensores (Tabata, Ruta libre o cualquier pantalla que los
-  arranque), la escucha suelta el cadenciómetro: muchos sensores aceptan una sola conexión Bluetooth y la sesión
-  manda. Al terminar vuelve a esperar, **sin** sumar las vueltas de la sesión (esas ya cuentan por la sesión).
+- **P4 Con los sensores de la app en marcha, cuenta por ellos (cambiada el 2026-12-09, 15.º hilo: «Sí, cámbialo»).**
+  Mientras la app usa los sensores (portada, Tabata, Ruta libre esperando el play o grabando, Dispositivos), la
+  escucha suelta su conexión (muchos sensores aceptan una sola) y toma el contador de vueltas de la conexión de la
+  app. Así cuenta aunque la app esté abierta o en segundo plano sin sesión. **En cada minuto con cadencia de una
+  sesión mandan las vueltas de la sesión** y las sin sesión de ese minuto no se suman (no cuenta doble). Al apagarse
+  los sensores de la app vuelve a su conexión en espera.
+  - Motivo: en la primera prueba (1.6.246) la portada arranca los sensores al abrir la app y no los suelta mientras
+    la app sigue en memoria; con la P4 antigua («se aparta y no suma») no se contaba nada.
 - **P5 Una fila por minuto.** Las vueltas sin sesión se guardan por minuto en una tabla nueva (como los pasos del
   podómetro). Entran en el total del día igual que las de las sesiones: bici del día, minutos con pedaleo (que no
   suman como «caminando», spec 021 P5), tiempo de actividad y barras por hora.
@@ -42,7 +47,7 @@ Estado: **APROBADA (2026-12-09, 14.º hilo)**: «Sí, aprobada». Plan en `plan.
 
 ## Requisitos
 - **RF-1** Cálculo puro con tests: vueltas nuevas desde el contador del sensor (desbordamiento de 16 bits, base,
-  P3) y suma de las vueltas sin sesión al resumen del día (P5).
+  P3) y suma de las vueltas sin sesión al resumen del día (P5), sin los minutos con cadencia de sesión (P4).
 - **RF-2** Tabla de vueltas por minuto y migración de la base, con la copia previa.
 - **RF-3** Escucha en el servicio del podómetro (P1, P4, P6) e interruptor en Ajustes (P7).
 

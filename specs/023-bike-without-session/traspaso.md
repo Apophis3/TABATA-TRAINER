@@ -1,17 +1,14 @@
-# ⚠️ LEER PRIMERO — 2026-12-09 (15.º hilo): T-03 ESCRITA, FALTA COMPILAR E INSTALAR LA 1.6.245
+# ⚠️ LEER PRIMERO — 2026-12-09 (15.º hilo): T-03 CON P4 CAMBIADA, FALTA COMPILAR Y PROBAR
 
-- Spec 023 «Bici sin sesión» aprobada. Leer `spec.md`, `plan.md` (incluido §3.1, análisis de impacto) y `tasks.md`.
-- T-00 y T-01 completadas. **T-02** (base v16) con tests 804/804 pero **sin instalar**: el S22 seguía en la 1.6.244.
-- **T-03 escrita** (sin compilar): `sensor/IdleCadenceListener.kt`, `CadenceHub.radiosRunning`,
-  `SensorManager.cadenceInUse()`, `PedometerService` (`health|connectedDevice`, widget cada minuto pedaleando),
-  `PedometerSettings` (interruptor y bases), Ajustes → «Contar la bici sin abrir sesión». Tests **807/807** (08:54).
-- Copia de la base del S22 antes de instalar: `backup_db_20261209_antes245/` (v15, solo en ApoHP). Instalar desde
-  **ApoHP** (clave `5d2f6c10…`), **sin desinstalar**. La APK será la **1.6.245** (T-02 + T-03).
-- **Tras instalar (agente, adb solo lectura):** versión 1.6.245; base v16, `bike_minutes`, `integrity_check`, mismos
-  recuentos que la copia (42 sesiones, 30.335 lecturas, 23.949 puntos, 307 vueltas, 90 minutos de pasos); Logcat
-  `Pedometer`: `🚴 Sin sesión: en espera (2 aparatos)`.
-- **Prueba del usuario (T-03):** 5 min en la estática sin abrir la app → Logcat `conectado`, `primer paquete`,
-  `+N vueltas`; widget sube cada minuto. Luego un Tabata con cadencia → `cedo a la sesión`, la sesión conecta el
-  sensor; al terminar, otra vez `en espera`.
-- T-04 (prueba de un día y batería) solo con permiso del usuario.
+- Spec 023 «Bici sin sesión». Leer `spec.md` (P4 cambiada hoy), `plan.md` (§3, §3.1) y `tasks.md`.
+- T-00, T-01 y **T-02 completadas** (1.6.246 instalada a las 08:59: base v16, mismos recuentos, sin errores).
+- **T-03:** primera prueba fallida (la portada retiene los sensores y la escucha cedía sin contar). **P4 cambiada**
+  («Sí, cámbialo»): con los sensores de la app en marcha la escucha cuenta con su contador de vueltas
+  (`CadenceHub.crankPackets`); en minutos con cadencia de sesión manda la sesión (`DailyActivitySummary`). Código
+  hecho y subido, sin compilar. Tests esperados **809**.
+- Instalar desde **ApoHP** (clave `5d2f6c10…`), sin desinstalar. La próxima APK será la 1.6.247.
+- **Prueba del usuario:** pedalear 5 min en la estática (con la app cerrada y también con la portada abierta) →
+  Logcat `Pedometer`: `🚴 Sin sesión: …` (`conectado` o `la app usa los sensores`), `primer paquete`, `+N vueltas`;
+  el widget sube cada minuto. Luego un Tabata con cadencia: la bici del día no debe contar doble.
+- T-04 (un día y batería) solo con permiso del usuario.
 - Pendiente aparte: el otro PC tiene `version.properties` sin subir (builds 235–244).

@@ -14,6 +14,12 @@ memoria privada de Claude. **Lo más reciente arriba.**
   cadenciómetros tienen dirección aleatoria estática → `getRemoteLeDevice(RANDOM)`), cede a las sesiones,
   `PedometerService` `health|connectedDevice`, aviso y widget cada minuto pedaleando, interruptor en Ajustes.
   +3 tests: **807/807** (08:54). La próxima APK (1.6.245) lleva T-02 y T-03 juntas. Logcat: etiqueta `Pedometer`, `🚴 Sin sesión`.
+- Instalada la **1.6.246** (08:59): base 15 → 16 sin perder nada (mismos recuentos, `integrity_check` ok) → **T-02
+  completada**. Prueba de T-03: no cuenta nada. La escucha queda en espera y cede a los 2 s porque la portada
+  (`ConfigViewModel.startScanning()`) arranca los sensores al abrir la app y no los suelta mientras sigue en memoria.
+- **P4 cambiada** («Sí, cámbialo»): con los sensores de la app en marcha la escucha cuenta con el contador de vueltas
+  de esa conexión (`CadenceHub.crankPackets`); en los minutos con cadencia de sesión manda la sesión (regla en
+  `DailyActivitySummary`, +2 tests, 1 cambiado → se esperan 809). Servicios de sesión y NavGraph sin cambios.
 
 ## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador
 - El usuario tiene la 1.6.244 (019 T-04). Este PC (ApoHP, clave `5D:2F:6C:10…`) tiene `version.properties` en

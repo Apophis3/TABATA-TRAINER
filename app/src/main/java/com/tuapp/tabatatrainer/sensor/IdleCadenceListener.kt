@@ -51,11 +51,13 @@ import javax.inject.Inject
  *   Al despertar el sensor, Android conecta; al dormirse, el GATT sigue en espera y reconecta solo.
  * - P2/P3: notificaciones de 0x2A5B → [CrankRevolutionCounter] (una instancia por aparato, base guardada en
  *   [PedometerSettings]) → vueltas al minuto de llegada → `bike_minutes` cada [FLUSH_MS] como mucho.
- * - P4: con las radios de cadencia en marcha ([SensorManager.cadenceInUse]) suelta los sensores y olvida las bases;
- *   al acabar espera [RESUME_DELAY_MS] y vuelve a dejarlos en espera.
+ * - P4 (cambiada el 2026-12-09): con los sensores de la app en marcha ([SensorManager.cadenceInUse]: portada, Ruta
+ *   libre, Tabata…) suelta sus GATT y cuenta con el contador de vueltas de la conexión de la app
+ *   ([SensorManager.crankPackets]), con el mismo contador y base. En los minutos con cadencia de una sesión manda la
+ *   sesión (`DailyActivitySummary`). Al apagarse espera [RESUME_DELAY_MS] y vuelve a dejarlos en espera.
  * - Bluetooth apagado: cierra los GATT; al encenderse los vuelve a dejar. Registro cambiado: rehace la lista.
  *
- * No toca `CadenceHub` (solo lee si está en marcha). Una instancia por servicio: [start] y [stop].
+ * No toca `CadenceHub` (solo lee). Una instancia por servicio: [start] y [stop].
  */
 class IdleCadenceListener @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -77,7 +79,7 @@ class IdleCadenceListener @Inject constructor(
     private val bluetoothOn = MutableStateFlow(false)
     private var scope: CoroutineScope? = null
     private var receiverRegistered = false
-    @Volatile private var ceded = false
+    @Volatile private var usingAppSensors = false
     private var noPermissionLogged = false
 
     private val adapter: BluetoothAdapter?
@@ -107,18 +109,26 @@ class IdleCadenceListener @Inject constructor(
             combine(sensorManager.cadenceInUse(), bluetoothOn, devices) { inUse, btOn, devs -> Triple(inUse, btOn, devs) }
                 .collectLatest { (inUse, btOn, devs) ->
                     when {
-                        inUse -> cede()
+                        inUse -> useAppSensors(devs)
                         !btOn -> closeAll("Bluetooth apagado")
                         else -> {
-                            if (ceded) {
+                            if (usingAppSensors) {
                                 delay(RESUME_DELAY_MS)   // `restart()` del hub da false → true seguidos
-                                ceded = false
-                                invalidateBases()
+                                usingAppSensors = false
+                                Log.i(TAG, "🚴 Sin sesión: la app suelta los sensores, vuelvo a esperar")
                             }
                             arm(devs)
                         }
                     }
                 }
+        }
+        // P4: paquetes de la conexión de la app (solo llegan con sus sensores en marcha)
+        s.launch {
+            sensorManager.crankPackets().collect { p ->
+                if (!usingAppSensors) return@collect
+                val link = links[p.id] ?: return@collect   // solo los memorizados
+                if (link.gatt == null) onRevolutions(link, p.revolutions)
+            }
         }
         s.launch {
             while (isActive) {
@@ -158,21 +168,13 @@ class IdleCadenceListener @Inject constructor(
             return
         }
         noPermissionLogged = false
-        val wanted = devs.toMap()
-        for ((bleId, link) in links.entries.toList()) if (bleId !in wanted) {
-            close(link)
-            links.remove(bleId)
-            Log.i(TAG, "🚴 Sin sesión: ${link.name} ya no está memorizado")
-        }
+        syncLinks(devs)
         val bt = adapter?.takeIf { it.isEnabled } ?: return
         var armed = 0
-        for ((bleId, name) in wanted) {
-            val address = bleId.removePrefix("BLE:")
-            if (!BluetoothAdapter.checkBluetoothAddress(address)) continue
-            val link = links.getOrPut(bleId) { Link(bleId, address, name, settings.loadBikeBase(bleId)) }
+        for (link in links.values) {
             if (link.gatt != null) continue
             try {
-                val device = remoteDevice(bt, address)
+                val device = remoteDevice(bt, link.address)
                 link.gatt = device.connectGatt(context, true, callback(link), BluetoothDevice.TRANSPORT_LE)
                 if (link.gatt != null) armed++
             } catch (e: Exception) {
@@ -185,19 +187,36 @@ class IdleCadenceListener @Inject constructor(
         }
     }
 
-    /** P4: una sesión o pantalla usa el cadenciómetro → fuera nuestras conexiones; esas vueltas cuentan por la sesión */
-    private suspend fun cede() {
-        if (ceded) return
-        ceded = true
-        flush()   // lo pedaleado antes de la sesión sí es nuestro
-        closeAll(null)
-        invalidateBases()
-        Log.i(TAG, "🚴 Sin sesión: cedo a la sesión")
+    /** Lista de aparatos = los memorizados en [devs] (bleId → nombre); los que sobran se cierran y se quitan */
+    @Synchronized
+    private fun syncLinks(devs: List<Pair<String, String>>) {
+        val wanted = devs.toMap()
+        for ((bleId, link) in links.entries.toList()) if (bleId !in wanted) {
+            close(link)
+            links.remove(bleId)
+            Log.i(TAG, "🚴 Sin sesión: ${link.name} ya no está memorizado")
+        }
+        for ((bleId, name) in wanted) {
+            val address = bleId.removePrefix("BLE:")
+            if (!BluetoothAdapter.checkBluetoothAddress(address)) continue
+            links.getOrPut(bleId) { Link(bleId, address, name, settings.loadBikeBase(bleId)) }
+        }
     }
 
-    private fun invalidateBases() {
-        synchronized(lock) { links.values.forEach { it.counter.invalidate() } }
-        settings.clearBikeBases()
+    /**
+     * P4: la app usa los cadenciómetros → fuera nuestras conexiones (muchos sensores aceptan una sola) y se cuenta con
+     * los paquetes de la suya. El primer paquete sigue la regla de reconexión (P3) con la base de siempre.
+     */
+    @Synchronized
+    private fun useAppSensors(devs: List<Pair<String, String>>) {
+        if (scope == null) return
+        syncLinks(devs)
+        if (usingAppSensors) return
+        closeAll(null)
+        synchronized(lock) { links.values.forEach { it.counter.onConnected() } }
+        links.values.forEach { it.firstPacketPending = true }
+        usingAppSensors = true
+        Log.i(TAG, "🚴 Sin sesión: la app usa los sensores, cuento con su conexión")
     }
 
     @Synchronized
@@ -276,7 +295,11 @@ class IdleCadenceListener @Inject constructor(
     }
 
     private fun onMeasurement(link: Link, value: ByteArray) {
-        val revs = CrankRevolutionCounter.crankRevolutions(value) ?: return
+        onRevolutions(link, CrankRevolutionCounter.crankRevolutions(value) ?: return)
+    }
+
+    /** Contador de vueltas de un paquete (de nuestra conexión o de la de la app) → vueltas nuevas a su minuto */
+    private fun onRevolutions(link: Link, revs: Int) {
         val now = System.currentTimeMillis()
         val minute = synchronized(lock) {
             val m = link.counter.onPacket(revs, now)
@@ -285,7 +308,8 @@ class IdleCadenceListener @Inject constructor(
         }
         if (link.firstPacketPending) {
             link.firstPacketPending = false
-            Log.i(TAG, "🚴 Sin sesión: primer paquete de ${link.name}: contador=$revs" +
+            val via = if (usingAppSensors) " (conexión de la app)" else ""
+            Log.i(TAG, "🚴 Sin sesión: primer paquete de ${link.name}$via: contador=$revs" +
                 (minute?.let { " +${it.revolutions} vueltas del arranque" } ?: ""))
         }
     }
@@ -302,7 +326,7 @@ class IdleCadenceListener @Inject constructor(
             b to links.values.associate { it.bleId to it.counter.base }
         }
         batch.forEach { (minute, revs) -> bikeMinuteDao.addRevolutions(minute, revs) }
-        if (bases.isNotEmpty() && !ceded) settings.saveBikeBases(bases)
+        if (bases.isNotEmpty()) settings.saveBikeBases(bases)
         batch.forEach { (minute, revs) -> Log.d(TAG, "🚴 Sin sesión: +$revs vueltas ${hhmm(minute)}") }
     }
 
