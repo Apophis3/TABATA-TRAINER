@@ -35,7 +35,13 @@ memoria privada de Claude. **Lo más reciente arriba.**
   los descansos lentos).
   - El 4 frente a 23 del minuto 09:25 es una **pausa de 68 s** (hoja Dispositivos abierta); en pausa la sesión no graba.
     En minutos enteros sesión y contador coinciden.
-  - Regla cambiada: en cada minuto cuenta **el mayor** de sesión y contador (nunca la suma). +1 test → se esperan 810.
+  - Regla cambiada: en cada minuto cuenta **el mayor** de sesión y contador (nunca la suma). +1 test → 810/810.
+- El script de compilación de la app (commit de versión del 16.º hilo) no compilaba: `java.time` chocaba con la
+  extensión `java` → imports arriba.
+- **Fallo grave a las 17:05:** «Pasos hoy» 133.506. Una fila de `bike_minutes` con 65.069 vueltas: el contador del
+  sensor volvió más bajo tras horas sin paquetes y se aceptó como de la misma conexión. Arreglado en
+  `CrankRevolutionCounter` (hueco > 10 s = reconexión; contador que baja = nada) y tope de 300 vueltas/min en el
+  resumen (la fila falsa deja de contar sin tocar la base). +4 tests → se esperan 814.
 - El usuario: **desde Tabata no se puede ir a Ajustes**; hay que cambiarlo (toca navegación: otra spec, sin empezar).
 
 ## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador

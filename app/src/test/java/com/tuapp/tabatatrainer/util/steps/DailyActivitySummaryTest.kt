@@ -248,6 +248,13 @@ class DailyActivitySummaryTest {
     }
 
     @Test
+    fun `un minuto con mas de 300 vueltas no cuenta`() {
+        val s = compute(free = listOf(BikeMinute(at(17, 5), 65_069), BikeMinute(at(17, 6), 80)))
+        assertEquals(160L, s.bikeSteps)
+        assertEquals(1, s.activeMinutes)
+    }
+
+    @Test
     fun `minutos sin vueltas no cuentan`() {
         val s = compute(steps = listOf(StepMinute(at(18, 0), 70)), free = listOf(BikeMinute(at(18, 0), 0)))
         assertEquals(70L, s.walkingSteps)

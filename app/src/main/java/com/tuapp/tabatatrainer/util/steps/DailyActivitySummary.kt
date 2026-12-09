@@ -76,7 +76,8 @@ object DailyActivitySummary {
         // Pasos (P5) y tiempo de actividad (P6)
         val revolutions = DailySteps.revolutionsByMinute(cadence).toMutableMap()
         val sessionMinutes = revolutions.keys.toSet()
-        val counted = freeBikeMinutes.filter { it.revolutions > 0 }
+        // Más de 300 vueltas en un minuto no es pedalear (defensa ante un contador que salta, 09/12 17:05)
+        val counted = freeBikeMinutes.filter { it.revolutions in 1..CrankRevolutionCounter.MAX_RPM }
         counted.forEach {
             revolutions.merge(DailySteps.minuteStart(it.minuteStartMs), it.revolutions.toDouble()) { a, b -> maxOf(a, b) }
         }

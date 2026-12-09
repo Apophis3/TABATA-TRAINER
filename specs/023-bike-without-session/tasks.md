@@ -59,4 +59,11 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
     83/85): la sesión mide bien, solo no ve lo de antes del play, la pausa ni lo de después.
   - **Regla cambiada** («Sí, cámbialo, pero solo si es la opción correcta»): en cada minuto, el **mayor** de sesión y
     contador. Tests: 1 reescrito y 1 nuevo en `DailyActivitySummaryTest` → se esperan **810**.
+    Tests del usuario **810/810** (17:13; antes no compilaba por `java.time` en el script de la app, arreglado).
+  - **Fallo 17:05 (1.6.248):** «Pasos hoy» 133.506 (bici 132.979). Una fila de `bike_minutes` con **65.069 vueltas**:
+    la conexión de la app volvió tras horas sin paquetes y el sensor llegó con el contador más bajo (reiniciado al
+    dormirse); la diferencia de 16 bits se aceptó como «misma conexión» (300 rpm × 7 h). **Arreglo:** un hueco de más
+    de 10 s entre paquetes cuenta como reconexión (regla P3) y un contador que baja nunca da vueltas; además el resumen
+    del día ignora minutos de más de 300 vueltas (la fila falsa deja de contar sin tocar la base). +4 tests → se
+    esperan **814**.
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.

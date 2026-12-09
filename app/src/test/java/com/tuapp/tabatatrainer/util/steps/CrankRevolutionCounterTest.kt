@@ -34,6 +34,28 @@ class CrankRevolutionCounterTest {
     }
 
     @Test
+    fun `contador que baja tras horas sin paquetes no da vueltas falsas`() {
+        // 09/12: la conexión de la app vuelve a las 17:05 y el sensor ha reiniciado su contador → antes, +65.069
+        val c = started(1_200, at(10, 1))
+        assertNull(c.onPacket(733, at(17, 5, 25)))
+        assertEquals(CrankRevolutionCounter.Base(733, at(17, 5, 25)), c.base)
+        assertEquals(BikeMinute(at(17, 5), 1), c.onPacket(734, at(17, 5, 26)))
+    }
+
+    @Test
+    fun `hueco largo sin reconectar sigue la regla de reconexion`() {
+        val c = started(1_000, at(10, 0))
+        assertEquals(BikeMinute(at(10, 2), 150), c.onPacket(1_150, at(10, 2)))   // 2 min a 75 rpm: vale
+        assertNull(c.onPacket(1_900, at(10, 2, 30)))                             // 750 vueltas en 30 s: no
+    }
+
+    @Test
+    fun `contador que baja un poco dentro de una conexion no da vueltas`() {
+        val c = started(1_000, at(10, 0))
+        assertNull(c.onPacket(998, at(10, 0, 1)))
+    }
+
+    @Test
     fun `sin vueltas nuevas no devuelve nada`() {
         val c = started(500, at(10, 0))
         assertNull(c.onPacket(500, at(10, 0, 1)))

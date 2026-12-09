@@ -10,6 +10,9 @@ data class BikeMinute(val minuteStartMs: Long, val revolutions: Long)
  * - Sin base: el paquete solo fija la base.
  * - Dentro de una conexión: la diferencia con el paquete anterior va al minuto del paquete; se descarta si supone más
  *   de [MAX_RPM] (la base se mueve igual).
+ * - Un hueco de más de [MAX_PACKET_GAP_MS] entre paquetes cuenta como conexión nueva aunque no se haya llamado a
+ *   [onConnected] (p. ej. la conexión de la app se corta y vuelve horas después; el sensor puede haber reiniciado su
+ *   contador al dormirse: 09/12, 65.069 vueltas falsas a las 17:05).
  * - Primer paquete de una conexión nueva ([onConnected]) con base de la anterior (P3): cuenta las vueltas dadas
  *   mientras conectaba solo si el contador no ha bajado, han pasado [MAX_RESUME_MS] o menos y no suponen más de
  *   [MAX_RESUME_RPM]; si no, solo fija la base.
@@ -43,7 +46,7 @@ class CrankRevolutionCounter(base: Base? = null) {
     fun onPacket(revolutions: Int, nowMs: Long): BikeMinute? {
         if (revolutions !in 0..COUNTER_MAX) return null
         val previous = base
-        val firstOfConnection = !inConnection
+        val firstOfConnection = !inConnection || nowMs - (previous?.atMs ?: nowMs) > MAX_PACKET_GAP_MS
         base = Base(revolutions, nowMs)
         inConnection = true
         if (previous == null) return null
@@ -58,7 +61,7 @@ class CrankRevolutionCounter(base: Base? = null) {
                 elapsedMs <= MAX_RESUME_MS &&
                 diff <= MAX_RESUME_RPM * maxOf(elapsedMs, MINUTE_MS) / MINUTE_MS
         } else {
-            diff <= MAX_RPM * maxOf(elapsedMs, MIN_WINDOW_MS) / MINUTE_MS
+            diff < COUNTER_SIZE / 2 && diff <= MAX_RPM * maxOf(elapsedMs, MIN_WINDOW_MS) / MINUTE_MS
         }
         return if (accepted) BikeMinute(DailySteps.minuteStart(nowMs), diff.toLong()) else null
     }
@@ -67,6 +70,8 @@ class CrankRevolutionCounter(base: Base? = null) {
         const val MAX_RPM = 300
         const val MAX_RESUME_RPM = 200
         const val MAX_RESUME_MS = 30 * 60_000L
+        /** Los sensores CSC notifican cada ~1 s; más hueco que esto = la conexión se cortó */
+        const val MAX_PACKET_GAP_MS = 10_000L
         private const val MINUTE_MS = 60_000L
         /** Dos paquetes casi a la vez no deben parecer un pedaleo imposible */
         private const val MIN_WINDOW_MS = 2_000L
