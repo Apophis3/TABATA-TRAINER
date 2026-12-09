@@ -37,8 +37,9 @@ val appVersionCode = (gitCommitCount ?: 0) + BUILD_OFFSET
 val buildStamp = if (isApkBuild) {
     " · " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))
 } else ""
-val appVersionName =
-    "${versionProps.getProperty("MAJOR")}.${versionProps.getProperty("MINOR")}.$appVersionCode$buildStamp"
+// Sin la hora: es lo que va en el nombre del archivo de la APK («/» y «:» no valen en Windows)
+val appVersionNumber = "${versionProps.getProperty("MAJOR")}.${versionProps.getProperty("MINOR")}.$appVersionCode"
+val appVersionName = "$appVersionNumber$buildStamp"
 
 android {
     namespace = "com.tuapp.tabatatrainer"
@@ -96,7 +97,7 @@ listOf("debug", "release").forEach { type ->
         from(layout.buildDirectory.dir("outputs/apk/$type"))
         include("*.apk")
         into(rootProject.layout.projectDirectory.dir("apk"))
-        rename { "TabataTrainer-$appVersionName-$type.apk" }
+        rename { "TabataTrainer-$appVersionNumber-$type.apk" }
     }
     tasks.matching { it.name == "assemble$cap" }.configureEach { finalizedBy(copyTask) }
 }
