@@ -6,6 +6,16 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-09 (16.º hilo) — Versión de la APK sin choques entre PCs
+- Este PC iba 16 commits por detrás y con `version.properties` cambiado (BUILD 244 local frente a 248 en origin):
+  descartado el cambio local y hecho el pull.
+- **Causa:** cada APK reescribía `version.properties` (BUILD + 1), un archivo en git; con dos PCs, cada pull chocaba.
+- **Arreglo** (`app/build.gradle.kts`): el BUILD ya no se guarda; es **nº de commits + 100** (igual en los dos PCs tras
+  un pull y siempre creciente). `version.properties` solo guarda MAJOR y MINOR. `versionName` = «1.6.288 · 09/12 13:31»
+  (hora de compilación para distinguir APKs del mismo commit). Primera APK con esto: la **288** (> 248 del S22).
+  Si git no está en el PATH, la APK falla con aviso claro en vez de salir con un número bajo.
+- Portátil: una sola vez `git checkout -- version.properties` antes del pull. `__pycache__/` añadido a `.gitignore`.
+
 ## 2026-12-09 (15.º hilo) — Bici sin sesión (023): T-03 escrita
 - Comprobado por adb: el S22 sigue con la 1.6.244 (la 1.6.245 no se había instalado). T-02 sin validar en el móvil.
 - Permiso para T-03 («ok t_03»). Análisis de impacto en plan §3.1: el hub solo publica `radiosRunning`;

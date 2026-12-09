@@ -8,21 +8,35 @@ plugins {
 }
 
 // ── Versionado automático ───────────────────────────────────────────────
-// version.properties guarda MAJOR.MINOR.BUILD; cada assemble/install sube BUILD en 1,
-// así cada APK generado tiene un número único (versionName "1.6.7", versionCode 7).
-val versionFile = rootProject.file("version.properties")
-val versionProps = Properties().apply { versionFile.inputStream().use { load(it) } }
+// version.properties guarda solo MAJOR y MINOR (a mano). El BUILD NO se guarda en ningún archivo:
+// es el nº de commits de git + BUILD_OFFSET, igual en los dos PCs tras un pull y siempre creciente.
+// Antes cada APK reescribía version.properties y, con dos PCs, cada pull chocaba con ese cambio.
+// El offset deja el primer BUILD por encima del 248 que tenía el S22 (no se puede bajar el versionCode).
+// versionName lleva además la fecha y hora de compilación para distinguir APKs del mismo commit:
+// "1.6.288 · 09/12 13:31" (versionCode 288).
+val BUILD_OFFSET = 100
+val versionProps = Properties().apply {
+    rootProject.file("version.properties").inputStream().use { load(it) }
+}
 val isApkBuild = gradle.startParameter.taskNames.any { name ->
     name.substringAfterLast(':').let { it.startsWith("assemble") || it.startsWith("install") }
 }
-if (isApkBuild) {
-    versionProps["BUILD"] = (versionProps.getProperty("BUILD").toInt() + 1).toString()
-    versionFile.outputStream().use {
-        versionProps.store(it, "Version de la app: MAJOR y MINOR a mano, BUILD sube solo en cada APK")
-    }
+val gitCommitCount: Int? = runCatching {
+    providers.exec {
+        commandLine("git", "rev-list", "--count", "HEAD")
+        workingDir = rootProject.rootDir
+    }.standardOutput.asText.get().trim().toInt()
+}.getOrNull()
+if (gitCommitCount == null && isApkBuild) {
+    error("No se pudo leer el nº de commits con git (¿git en el PATH?). Hace falta para el BUILD de la APK.")
 }
-val appVersionCode = versionProps.getProperty("BUILD").toInt()
-val appVersionName = "${versionProps.getProperty("MAJOR")}.${versionProps.getProperty("MINOR")}.$appVersionCode"
+val appVersionCode = (gitCommitCount ?: 0) + BUILD_OFFSET
+// La hora solo en las APK: en tests o sync no cambia el manifiesto cada minuto.
+val buildStamp = if (isApkBuild) {
+    " · " + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm"))
+} else ""
+val appVersionName =
+    "${versionProps.getProperty("MAJOR")}.${versionProps.getProperty("MINOR")}.$appVersionCode$buildStamp"
 
 android {
     namespace = "com.tuapp.tabatatrainer"
