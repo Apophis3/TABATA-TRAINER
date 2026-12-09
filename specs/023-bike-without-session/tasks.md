@@ -48,4 +48,9 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   **Código hecho** (sin compilar): `CadenceHub.crankPackets` + `SensorManager.crankPackets()`; la escucha suelta su
   GATT y cuenta con esos paquetes; `DailyActivitySummary` quita los minutos sin sesión que ya tienen vueltas de
   sesión. Tests: 1 cambiado y 2 nuevos en `DailyActivitySummaryTest`. **Tests del usuario 809/809** (XML 09:13, APOHP).
+  **Prueba con la 1.6.248 (09:15–09:28):** conecta sola sin abrir la app (09:15:31), cuenta 79–89 vueltas/min, pasa
+  a la conexión de la app al abrirla y vuelve sin perder vueltas; widget y aviso cada minuto. Tabata `26bb9b0a`
+  (09:22:49–09:28:18, 8 rondas): **no cuenta doble** (en sus 7 minutos manda la sesión). Pero la sesión cuenta menos
+  que el contador del sensor: 326 frente a 435 vueltas en esos minutos (minuto de inicio 13 frente a 84: se pierde lo
+  pedaleado antes del play; descansos lentos 4 frente a 23).
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.

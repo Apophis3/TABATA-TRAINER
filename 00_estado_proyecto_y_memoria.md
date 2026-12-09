@@ -20,6 +20,10 @@ memoria privada de Claude. **Lo más reciente arriba.**
 - **P4 cambiada** («Sí, cámbialo»): con los sensores de la app en marcha la escucha cuenta con el contador de vueltas
   de esa conexión (`CadenceHub.crankPackets`); en los minutos con cadencia de sesión manda la sesión (regla en
   `DailyActivitySummary`, +2 tests, 1 cambiado): **809/809** (09:13). Servicios de sesión y NavGraph sin cambios.
+- Prueba con la **1.6.248**: cuenta sin abrir la app, widget cada minuto; Tabata de 8 rondas sin contar doble. La
+  sesión cuenta 326 vueltas frente a 435 del contador del sensor en sus minutos (se pierde el minuto antes del play y
+  los descansos lentos).
+- El usuario: **desde Tabata no se puede ir a Ajustes**; hay que cambiarlo (toca navegación: otra spec, sin empezar).
 
 ## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador
 - El usuario tiene la 1.6.244 (019 T-04). Este PC (ApoHP, clave `5D:2F:6C:10…`) tiene `version.properties` en
