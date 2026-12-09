@@ -42,6 +42,8 @@ memoria privada de Claude. **Lo más reciente arriba.**
   sensor volvió más bajo tras horas sin paquetes y se aceptó como de la misma conexión. Arreglado en
   `CrankRevolutionCounter` (hueco > 10 s = reconexión; contador que baja = nada) y tope de 300 vueltas/min en el
   resumen (la fila falsa deja de contar sin tocar la base). +4 tests → **814/814** (17:16).
+- Nombre del archivo de la APK sin la hora («/» y «:» no valen en Windows). Instalada la **1.6.292**: «Pasos hoy»
+  3.605 (bici 3.068), la fila falsa ya no cuenta, sin errores.
 - El usuario: **desde Tabata no se puede ir a Ajustes**; hay que cambiarlo (toca navegación: otra spec, sin empezar).
 
 ## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador
