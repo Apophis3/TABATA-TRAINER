@@ -1,3 +1,5 @@
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Properties
 
 plugins {
@@ -33,7 +35,7 @@ if (gitCommitCount == null && isApkBuild) {
 val appVersionCode = (gitCommitCount ?: 0) + BUILD_OFFSET
 // La hora solo en las APK: en tests o sync no cambia el manifiesto cada minuto.
 val buildStamp = if (isApkBuild) {
-    " · " + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm"))
+    " · " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))
 } else ""
 val appVersionName =
     "${versionProps.getProperty("MAJOR")}.${versionProps.getProperty("MINOR")}.$appVersionCode$buildStamp"
