@@ -72,3 +72,16 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
     y aviso cada minuto (bici 3.068 → 3.962).
   **Completada** (2026-12-09, «Sí, márcala»).
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.
+  **Empezada 2026-12-09, 16.º hilo** (permiso: «Empieza T-04»). Sin código. Guion:
+  - **Día A (10/12): interruptor ENCENDIDO** (Ajustes → Pasos del día → «Contar la bici sin abrir sesión»).
+    **Día B (11/12): APAGADO.** Mismo uso normal los dos días (podómetro encendido en ambos).
+  - Cada noche: cargar al 100 % y desenchufar por la mañana; **no cargar durante el día** (si hay que cargar, anotar
+    la hora). Anotar % y hora al desenchufar y por la noche.
+  - Día A: subirse a la estática **sin abrir la app** al menos una vez; mirar que el widget sube cada minuto.
+  - Por la noche, **antes de cargar**, conectar el S22 al PC (USB). El agente lee por adb (solo lectura):
+    `dumpsys batterystats --charged com.tuapp.tabatatrainer` (consumo estimado de la app, wakelocks, Bluetooth),
+    `dumpsys battery`, `logcat -d -s Pedometer` y una copia de la base (`bike_minutes` del día).
+  - Captura de Ajustes de Android → Batería → uso por app (Tabata Trainer, % desde la última carga).
+  - **Criterio:** día A cuenta cada pedaleo sin abrir la app y sin filas de más de 300 vueltas/min; el gasto extra de
+    la app (A − B) es **≤ 3 % de batería al día**. Si pasa de 3 %, se estudia antes de cerrar (no se cambia código sin
+    actualizar la spec).

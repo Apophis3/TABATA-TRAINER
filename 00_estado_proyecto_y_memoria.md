@@ -6,6 +6,11 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-09 (16.º hilo) — Bici sin sesión (023): T-04 empezada
+- Permiso «Empieza T-04». Sin código. Guion en `tasks.md`: día A (10/12) con el interruptor encendido, día B (11/12)
+  apagado; cada noche, antes de cargar, S22 por USB y el agente lee `batterystats`, `Pedometer` y `bike_minutes`.
+  Criterio: cuenta sin abrir la app y gasto extra ≤ 3 % de batería al día.
+
 ## 2026-12-09 (16.º hilo) — Versión de la APK sin choques entre PCs
 - Este PC iba 16 commits por detrás y con `version.properties` cambiado (BUILD 244 local frente a 248 en origin):
   descartado el cambio local y hecho el pull.
