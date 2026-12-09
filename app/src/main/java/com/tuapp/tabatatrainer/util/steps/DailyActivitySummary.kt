@@ -78,7 +78,7 @@ object DailyActivitySummary {
         val sessionMinutes = revolutions.keys.toSet()
         val counted = freeBikeMinutes.filter { it.revolutions > 0 }
         counted.forEach {
-            revolutions.merge(DailySteps.minuteStart(it.minuteStartMs), it.revolutions.toDouble(), ::maxOf)
+            revolutions.merge(DailySteps.minuteStart(it.minuteStartMs), it.revolutions.toDouble()) { a, b -> maxOf(a, b) }
         }
         // Calorías por 6 MET solo en los minutos sin sesión (los de la sesión van por la sesión)
         val freeMinutes = counted.filter { DailySteps.minuteStart(it.minuteStartMs) !in sessionMinutes }
