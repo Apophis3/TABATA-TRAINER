@@ -1,8 +1,10 @@
 package com.tuapp.tabatatrainer.data.steps
 
 import android.util.Log
+import com.tuapp.tabatatrainer.data.local.BikeMinuteDao
 import com.tuapp.tabatatrainer.data.local.SensorReadingDao
 import com.tuapp.tabatatrainer.data.local.StepMinuteDao
+import com.tuapp.tabatatrainer.util.steps.BikeMinute
 import com.tuapp.tabatatrainer.util.steps.DailyActivitySummary
 import com.tuapp.tabatatrainer.util.steps.DailySteps
 import com.tuapp.tabatatrainer.util.steps.StepMinute
@@ -26,6 +28,7 @@ class DailyStepsRepository @Inject constructor(
     private val pedometer: PedometerSettings,
     private val stepMinuteDao: StepMinuteDao,
     private val sensorReadingDao: SensorReadingDao,
+    private val bikeMinuteDao: BikeMinuteDao,
 ) {
     /**
      * Caminando y bici salen de [DailyActivitySummary.compute] (spec 021, plan §4): la misma regla para la franja,
@@ -44,6 +47,11 @@ class DailyStepsRepository @Inject constructor(
                 .map { DailySteps.CadenceSample(it.sessionId, it.timestampMs, it.rpm) }
         }.onFailure { Log.e(TAG, "🚴 No se pudo leer la cadencia de hoy", it) }.getOrDefault(emptyList())
 
+        // Spec 023: vueltas sin sesión (cadenciómetro escuchado por el podómetro)
+        val freeBike = runCatching {
+            bikeMinuteDao.getBetween(dayStart, nowMs + 1).map { BikeMinute(it.minuteStartMs, it.revolutions) }
+        }.onFailure { Log.e(TAG, "🚴 No se pudieron leer las vueltas sin sesión de hoy", it) }.getOrDefault(emptyList())
+
         val summary = DailyActivitySummary.compute(
             stepMinutes = minutes,
             cadence = cadence,
@@ -52,13 +60,14 @@ class DailyStepsRepository @Inject constructor(
             measuredStrideM = null,
             dayStartMs = dayStart,
             nowMs = nowMs,
+            freeBikeMinutes = freeBike,
         )
         val enabled = pedometer.enabled.value
         val phone = if (!enabled && minutes.isEmpty()) null else summary.walkingSteps
         val bike = summary.bikeSteps
         val goal = settings.goal.value
         val total = DailySteps.total(phone, bike)
-        if (log) Log.d(TAG, "👣 Hoy: caminando=$phone bici=$bike total=$total minutos=${minutes.size} podómetro=$enabled")
+        if (log) Log.d(TAG, "👣 Hoy: caminando=$phone bici=$bike total=$total minutos=${minutes.size} sinSesión=${freeBike.size} podómetro=$enabled")
         return DailyStepsSnapshot(phone, bike, total, goal)
     }
 

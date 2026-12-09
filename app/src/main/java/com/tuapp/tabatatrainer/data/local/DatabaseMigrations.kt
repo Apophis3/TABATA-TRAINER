@@ -280,6 +280,25 @@ object DatabaseMigrations {
     }
 
     /**
+     * Sentencias de la migración 15 → 16 (spec 023, plan §2): tabla de vueltas de pedal sin sesión por minuto. Igual
+     * que la crea Room para `BikeMinuteEntity`. No toca ninguna tabla que ya hubiera. Probada con
+     * `specs/023-bike-without-session/herramientas/migration_sql_test.py` sobre una copia de la base del S22.
+     */
+    val MIGRATION_15_16_STATEMENTS = listOf(
+        "CREATE TABLE IF NOT EXISTS `bike_minutes` (`minuteStartMs` INTEGER NOT NULL, `revolutions` INTEGER NOT NULL, " +
+            "PRIMARY KEY(`minuteStartMs`))"
+    )
+
+    /**
+     * Migración de versión 15 a 16: bici sin sesión (vueltas por minuto)
+     */
+    val MIGRATION_15_16 = object : Migration(15, 16) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            MIGRATION_15_16_STATEMENTS.forEach { database.execSQL(it) }
+        }
+    }
+
+    /**
      * Lista de todas las migraciones disponibles
      */
     val ALL_MIGRATIONS = arrayOf(
@@ -292,6 +311,7 @@ object DatabaseMigrations {
         MIGRATION_11_12,
         MIGRATION_12_13,
         MIGRATION_13_14,
-        MIGRATION_14_15
+        MIGRATION_14_15,
+        MIGRATION_15_16
     )
 }

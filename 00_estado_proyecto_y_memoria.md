@@ -17,6 +17,9 @@ memoria privada de Claude. **Lo más reciente arriba.**
   (15 → 16), widget cada minuto pedaleando, interruptor en Ajustes. **Aprobada** («Sí, aprobada»). **T-00 hecha:** cadenciómetros memorizados con BLE: XOSS_C6277_Spinning_Sergio (estática) y CAD-BLE0381956_eMTB. La APK del S22 lleva la clave de este PC (`5d2f6c10…`).
 - **T-01 «Cálculos»** escrita: `CrankRevolutionCounter` (contador de vueltas del sensor, reconexión, desbordamiento)
   y vueltas sin sesión en `DailyActivitySummary` (+19 tests). Tests **800/800** (08:34). **Completada.**
+- **T-02 «Tabla de vueltas por minuto»** escrita: `bike_minutes`, `BikeMinuteDao`, migración 15 → 16 (SQL probado en
+  Python sobre la copia `backup_db_20261209_bici/`), repositorio la lee. +4 tests (se esperan 804). `version.properties`
+  a BUILD=244 → la próxima APK es la 1.6.245. Faltan tests, copia justo antes de instalar e instalación.
 
 ## 2026-12-08 (13.º hilo) — Aspecto de Ajustes (022): mosaicos
 - El usuario ve Ajustes «muy fea» (captura 11:58). Causa del gris-lila: `surfaceVariant` no está en el tema oscuro y

@@ -274,3 +274,18 @@ data class StepMinuteEntity(
     @PrimaryKey val minuteStartMs: Long,  // inicio del minuto (ms)
     val steps: Long
 )
+
+// ============================================================================
+// ENTIDAD: Vueltas de pedal sin sesión por minuto (spec 023, plan §2)
+// ============================================================================
+
+/**
+ * Vueltas de pedal contadas sin sesión (cadenciómetro Bluetooth escuchado por el podómetro) en un minuto. Solo los
+ * minutos con vueltas. Sin enlace a sesiones: las de las sesiones van en `sensor_readings`. La copia de seguridad la
+ * incluye (copia la base entera); importar una copia no la trae.
+ */
+@Entity(tableName = "bike_minutes")
+data class BikeMinuteEntity(
+    @PrimaryKey val minuteStartMs: Long,  // inicio del minuto (ms)
+    val revolutions: Long
+)
