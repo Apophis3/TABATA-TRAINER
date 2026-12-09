@@ -16,7 +16,7 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   `DailyActivitySummary.compute(…, freeBikeMinutes)` (último parámetro, vacío por defecto: el repositorio no cambia
   hasta T-02) y `freeBikeKcal` (6 MET por minuto con vueltas). Tests: `CrankRevolutionCounterTest` (14) y 5 nuevos en
   `DailyActivitySummaryTest` → **+19**. **Tests del usuario 800/800 en verde** (XML 2026-12-09 08:34 UTC, APOHP). **Completada.**
-- [ ] T-02 **Tabla de vueltas por minuto** (plan §2): migración 15 → 16 probada en Python sobre una copia; copia de la
+- [x] T-02 **Tabla de vueltas por minuto** (plan §2): migración 15 → 16 probada en Python sobre una copia; copia de la
   base del S22 antes de instalar.
   **Código hecho 2026-12-09, 14.º hilo** (sin compilar): `BikeMinuteEntity` (Entities.kt), `BikeMinuteDao`
   (`addRevolutions` con dos sentencias, `getBetween`), `MIGRATION_15_16`, base en la versión 16,
@@ -26,7 +26,8 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   (también con las sentencias de `DatabaseMigrations.kt`): ningún dato cambia, columnas como la entidad, suma por
   minuto bien, `integrity_check` ok. Test nuevo `BikeMinuteMigrationTest` (4). **Tests del usuario 804/804 en verde**
   (XML 2026-12-09 08:39). Copia justo antes de instalar: `backup_db_20261209_antes245/` (08:39, v15, íntegra).
-  Falta instalar la 1.6.245 y comprobar la base en el S22.
+  **Instalada la 1.6.246** (08:59, con T-03): `DB version upgrading from 15 to 16`, base v16, `integrity_check` ok,
+  mismos recuentos que la copia (42 / 30.335 / 23.949 / 307 / 90), `bike_minutes` vacía, sin errores. **Completada.**
   `version.properties` subido a BUILD=244 (el S22 tiene la 1.6.244): la próxima APK será la **1.6.245**.
 - [ ] T-03 **Escucha en el podómetro** (plan §3): conexión en espera, ceder a las sesiones, interruptor en Ajustes,
   widget cada minuto pedaleando. Antes: análisis de impacto en `CadenceHub` / `SensorManager`.
@@ -39,4 +40,7 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   `PedometerService` (tipos `health|connectedDevice`, `connectedDevice` solo con interruptor + `BLUETOOTH_CONNECT`;
   aviso y widget cada minuto si sube la bici); Ajustes → «Contar la bici sin abrir sesión». Test nuevo
   `IdleCadenceAddressTest` (3). **Tests del usuario 807/807 en verde** (XML 2026-12-09 08:54, APOHP). La 1.6.245 aún no se había instalado: irá con T-02 y T-03.
+  **Primera prueba (1.6.246, 09:00–09:04):** la escucha deja los 2 aparatos en espera y a los 2 s cede: la portada
+  (`HomeScreen` → `ConfigViewModel.startScanning()`) arranca el hub al abrir la app y no lo suelta mientras la app
+  sigue en memoria → sin sesión no se cuenta nada aunque el hub recibe el pedaleo (80 rpm). Falla P4 tal como está.
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.
