@@ -1,6 +1,6 @@
 # Spec 024 — Ajustes desde Tabata
 
-Estado: **BORRADOR (2026-12-09, 16.º hilo)**, pendiente de aprobación del usuario. Plan en `plan.md` y tareas en
+Estado: **APROBADA (2026-12-09, 16.º hilo)**: «Sí, aprobada». Plan en `plan.md` y tareas en
 `tasks.md`. Rama `main`.
 
 ## Problema

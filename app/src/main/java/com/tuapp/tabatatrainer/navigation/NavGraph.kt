@@ -129,6 +129,10 @@ fun NavGraph() {
                             }
                         }
                     }
+                },
+                // Spec 024, RF-1: engranaje de la barra de arriba; atrás vuelve aquí con lo elegido (plan §2)
+                onOpenSettings = { live ->
+                    navController.navigate(Screen.Settings.createRoute(live)) { launchSingleTop = true }
                 }
             )
         }
@@ -192,12 +196,16 @@ fun NavGraph() {
                 },
                 onViewSession = { sessionId ->
                     navController.navigate(Screen.SessionDetail.createRoute(sessionId))
+                },
+                // Spec 024, RF-2: engranaje (antes de empezar y en pausa); el Tabata no se para; atrás vuelve aquí
+                onOpenSettings = { live ->
+                    navController.navigate(Screen.Settings.createRoute(live)) { launchSingleTop = true }
                 }
             )
         }
-        
+
         // ============================================================
-        // AJUSTES (spec 012): atrás vuelve a donde se estaba (Home o Ruta Libre)
+        // AJUSTES (spec 012 y 024): atrás vuelve a donde se estaba (Home, Ruta Libre, Configurar Tabata o Tabata)
         // ============================================================
         composable(
             route = Screen.Settings.route,

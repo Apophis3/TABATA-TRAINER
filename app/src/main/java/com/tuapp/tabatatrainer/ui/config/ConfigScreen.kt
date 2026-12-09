@@ -64,6 +64,8 @@ fun ConfigScreen(
     onStartWorkout: (warmup: Int, work: Int, rest: Int, rounds: Int, gpsEnabled: Boolean) -> Unit,
     onNavigateToHistory: () -> Unit,
     onResumeWorkout: ((warmup: Int, work: Int, rest: Int, rounds: Int, gpsEnabled: Boolean) -> Unit)? = null,
+    // Spec 024, P1: engranaje de la barra de arriba; live = hay un Tabata activo en segundo plano (P4)
+    onOpenSettings: (live: Boolean) -> Unit = {},
     viewModel: ConfigViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -72,15 +74,19 @@ fun ConfigScreen(
     // ya que configChanges maneja los cambios sin recrear la Activity
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
 
-    // Estados de configuración
-    var warmupTime by remember { mutableIntStateOf(10) }
-    var workTime by remember { mutableIntStateOf(20) }
-    var restTime by remember { mutableIntStateOf(10) }
-    var rounds by remember { mutableIntStateOf(8) }
-    var selectedPreset by remember { mutableStateOf<String?>("Tabata") }
+    // Estados de configuración. Spec 024 (plan §2): rememberSaveable para que lo elegido siga al volver de Ajustes o
+    // del Historial (la pantalla sale de la composición, pero su entrada en la pila guarda el estado)
+    var warmupTime by rememberSaveable { mutableIntStateOf(10) }
+    var workTime by rememberSaveable { mutableIntStateOf(20) }
+    var restTime by rememberSaveable { mutableIntStateOf(10) }
+    var rounds by rememberSaveable { mutableIntStateOf(8) }
+    var selectedPreset by rememberSaveable { mutableStateOf<String?>("Tabata") }
+    var customConfigLoaded by rememberSaveable { mutableStateOf(false) }
 
-    // Cargar configuración CUSTOM guardada al iniciar
+    // Cargar configuración CUSTOM guardada al iniciar (solo la primera vez: al volver no pisa lo elegido)
     LaunchedEffect(Unit) {
+        if (customConfigLoaded) return@LaunchedEffect
+        customConfigLoaded = true
         CustomConfigPreferences.loadCustomConfig(context)?.let { customConfig ->
             warmupTime = customConfig.warmup
             workTime = customConfig.work
@@ -207,6 +213,13 @@ fun ConfigScreen(
                         Icon(
                             Icons.Default.History,
                             "Historial",
+                            tint = TabataColors.VibrantOrange
+                        )
+                    }
+                    IconButton(onClick = { onOpenSettings(!canStartWorkout) }) {
+                        Icon(
+                            Icons.Default.Settings,
+                            "Ajustes",
                             tint = TabataColors.VibrantOrange
                         )
                     }

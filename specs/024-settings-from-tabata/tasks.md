@@ -1,7 +1,7 @@
 # Tasks 024 — Ajustes desde Tabata
 
 Reglas: el agente **no** ejecuta Gradle ni `adb install` (Clave 5). Rama `main`. Una tarea cada vez, con permiso del
-usuario para empezar cada una. Spec en **borrador** (2026-12-09, 16.º hilo): falta la aprobación del usuario.
+usuario para empezar cada una. Spec **aprobada** el 2026-12-09 (16.º hilo): «Sí, aprobada».
 
 - [ ] T-01 **Engranaje en Tabata** (plan §1 y §2): `ConfigScreen` (barra de arriba, valores con `rememberSaveable`),
   `WorkoutScreen` / `WorkoutControls` (tres huecos, engranaje antes de empezar y en pausa) y `NavGraph.kt` (dos
@@ -12,3 +12,7 @@ usuario para empezar cada una. Spec en **borrador** (2026-12-09, 16.º hilo): fa
      pausa, con el tiempo donde estaba; reanudar.
   4. Vertical y horizontal; si se puede, la Tab S9.
   Evidencia: capturas de las pantallas y `logcat -d` sin errores de la app.
+  **Código hecho 2026-12-09, 16.º hilo** (sin compilar): `ConfigScreen` (engranaje tras Historial, valores con
+  `rememberSaveable`, «Custom» guardada solo la primera vez), `WorkoutScreen` (`openSettings` con `live`;
+  `WorkoutControls` en tres huecos: Terminar · grande · engranaje en `IDLE` y pausa) y `NavGraph.kt` (dos
+  `onOpenSettings` iguales al de FreeRide). Sin tests nuevos: se esperan **814/814**.

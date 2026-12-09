@@ -1,6 +1,6 @@
 # Plan 024 — Ajustes desde Tabata
 
-Estado: **BORRADOR (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/main/java/com/tuapp/tabatatrainer/`.
+Estado: **APROBADO (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/main/java/com/tuapp/tabatatrainer/`.
 
 ## §0 Base de hoy
 - `navigation/NavGraph.kt`: `Screen.Settings("settings?live={live}")`, `createRoute(live)`. La abren Home
@@ -17,7 +17,9 @@ Estado: **BORRADOR (2026-12-09)**, va con `spec.md`. Rutas relativas a `app/src/
 - `ConfigScreen(… , onOpenSettings: (live: Boolean) -> Unit)`: `IconButton` con `Icons.Default.Settings`,
   descripción «Ajustes», tinte `VibrantOrange`, detrás del de Historial. Llama `onOpenSettings(!canStartWorkout)`.
   Los valores elegidos (`warmupTime`, `workTime`, `restTime`, `rounds`, `selectedPreset` y el GPS si va igual) pasan
-  de `remember` a `rememberSaveable` (§2). De paso deja de perderse lo elegido al ir al Historial y volver.
+  de `remember` a `rememberSaveable` (§2). De paso deja de perderse lo elegido al ir al Historial y volver. La carga de la configuración «Custom»
+  guardada (`LaunchedEffect`) solo se hace la primera vez (`customConfigLoaded`, también guardable): si no, al volver
+  pisaría lo elegido.
 - `WorkoutScreen(… , onOpenSettings: (live: Boolean) -> Unit)`; `WorkoutMainPage` → layouts → `WorkoutControls`
   reciben `onOpenSettings: (() -> Unit)?`.
   - `WorkoutControls`: fila de tres huecos de ancho fijo: izquierda (`HoldToFinishButton` en pausa / en marcha,

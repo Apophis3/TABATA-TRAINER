@@ -17,7 +17,8 @@
   - Día: en cada minuto, el **mayor** de sesión y contador (nunca la suma); minutos de más de 300 vueltas se ignoran.
   - Contador: hueco > 10 s = reconexión (regla P3); contador que baja = nada.
   - Logcat: etiqueta `Pedometer`, líneas `🚴 Sin sesión: …`.
-- **Aparte, sin empezar (pedir permiso):** desde Tabata no se puede ir a Ajustes. Otra spec (toca `NavGraph.kt`:
-  análisis de impacto del grafo antes, Clave 3).
+- **Spec 024 «Ajustes desde Tabata»** (`specs/024-settings-from-tabata/`): aprobada; **T-01 código hecho, sin
+  compilar** (engranaje en Configurar Tabata y en el Tabata, `NavGraph.kt` con dos `onOpenSettings`). Falta: tests del
+  usuario (814/814 esperados) y prueba en el S22 según `tasks.md`.
 - Versionado: BUILD = nº de commits + 100, `version.properties` solo MAJOR/MINOR. `git pull` antes de compilar.
 - Copias de la base del S22 solo en ApoHP (git las ignora): `backup_db_20261209_antes245/` (v15).

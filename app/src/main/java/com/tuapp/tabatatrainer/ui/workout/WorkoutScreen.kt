@@ -12,6 +12,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -88,7 +89,9 @@ fun WorkoutScreen(
     rounds: Int,
     gpsEnabled: Boolean,
     onFinish: () -> Unit,
-    onViewSession: (String) -> Unit
+    onViewSession: (String) -> Unit,
+    // Spec 024, P2: engranaje de la fila de abajo; live = Tabata empezado o en pausa (P4)
+    onOpenSettings: (live: Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -119,6 +122,11 @@ fun WorkoutScreen(
     // Descartar: se guarda, va a la papelera y se vuelve atrás sin el resumen
     var discarding by rememberSaveable { mutableStateOf(false) }
     val onStop: () -> Unit = { showFinishSheet = true }
+    // Spec 024, P3: abrir Ajustes no para ni pausa el Tabata; atrás vuelve aquí
+    val openSettings: () -> Unit = {
+        val phase = workoutState.phase
+        onOpenSettings(phase != WorkoutPhase.IDLE && phase != WorkoutPhase.FINISHED)
+    }
 
     val connection = remember {
         object : ServiceConnection {
@@ -182,7 +190,8 @@ fun WorkoutScreen(
                         onResume = { service?.resumeWorkout() },
                         onStop = onStop,
                         onRefreshSensors = onRefreshSensors,
-                        onOpenDevices = { showDevices = true }
+                        onOpenDevices = { showDevices = true },
+                        onOpenSettings = openSettings
                     )
                     1 -> GpsMetricsPage(
                         workoutState = workoutState,
@@ -225,7 +234,8 @@ fun WorkoutScreen(
                 onResume = { service?.resumeWorkout() },
                 onStop = onStop,
                 onRefreshSensors = onRefreshSensors,
-                onOpenDevices = { showDevices = true }
+                onOpenDevices = { showDevices = true },
+                onOpenSettings = openSettings
             )
         }
 
@@ -328,7 +338,8 @@ private fun WorkoutMainPage(
     onResume: () -> Unit,
     onStop: () -> Unit,
     onRefreshSensors: () -> Unit,
-    onOpenDevices: () -> Unit
+    onOpenDevices: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     if (isLandscape) {
         LandscapeWorkoutLayout(
@@ -342,7 +353,8 @@ private fun WorkoutMainPage(
             onResume = onResume,
             onStop = onStop,
             onRefreshSensors = onRefreshSensors,
-            onOpenDevices = onOpenDevices
+            onOpenDevices = onOpenDevices,
+            onOpenSettings = onOpenSettings
         )
     } else {
         PortraitWorkoutLayout(
@@ -355,7 +367,8 @@ private fun WorkoutMainPage(
             onResume = onResume,
             onStop = onStop,
             onRefreshSensors = onRefreshSensors,
-            onOpenDevices = onOpenDevices
+            onOpenDevices = onOpenDevices,
+            onOpenSettings = onOpenSettings
         )
     }
 }
@@ -375,7 +388,8 @@ private fun PortraitWorkoutLayout(
     onResume: () -> Unit,
     onStop: () -> Unit,
     onRefreshSensors: () -> Unit,
-    onOpenDevices: () -> Unit
+    onOpenDevices: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -471,6 +485,7 @@ private fun PortraitWorkoutLayout(
                 onPause = onPause,
                 onResume = onResume,
                 onStop = onStop,
+                onOpenSettings = onOpenSettings,
                 isCompact = true,
                 modifier = Modifier.wrapContentWidth()
             )
@@ -494,7 +509,8 @@ private fun LandscapeWorkoutLayout(
     onResume: () -> Unit,
     onStop: () -> Unit,
     onRefreshSensors: () -> Unit,
-    onOpenDevices: () -> Unit
+    onOpenDevices: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     // Reduce ~20% la altura del bloque inferior solo en móvil (en tablet ya se ve bien)
     val bottomScale = if (isTablet) 1f else 0.8f
@@ -577,6 +593,7 @@ private fun LandscapeWorkoutLayout(
                     onPause = onPause,
                     onResume = onResume,
                     onStop = onStop,
+                    onOpenSettings = onOpenSettings,
                     isCompact = true,
                     heightScale = bottomScale,
                     modifier = Modifier.wrapContentWidth()
@@ -1024,6 +1041,7 @@ private fun WorkoutControls(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
     isCompact: Boolean,
     heightScale: Float = 1f,
     modifier: Modifier = Modifier.fillMaxWidth()
@@ -1033,13 +1051,26 @@ private fun WorkoutControls(
     val iconSize = (if (isCompact) 28.dp else 36.dp) * heightScale
     val secondaryIconSize = (if (isCompact) 24.dp else 28.dp) * heightScale
 
+    val idle = workoutState.phase == WorkoutPhase.IDLE
+    val paused = !idle && workoutState.isPaused
+    val running = !idle && !paused && workoutState.isRunning
+    if (!idle && !paused && !running) return
+
+    // Spec 024, P2: tres huecos fijos (Terminar · botón grande · Ajustes) para que nada salte bajo el dedo al pausar
+    // o reanudar; el grande queda centrado. El engranaje solo antes de empezar y en pausa (en marcha, hueco vacío)
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(Modifier.size(secondarySize), contentAlignment = Alignment.Center) {
+            if (paused || running) {
+                com.tuapp.tabatatrainer.ui.components.HoldToFinishButton(onHoldComplete = onStop, size = secondarySize, iconSize = secondaryIconSize)
+            }
+        }
+        Spacer(modifier = Modifier.width(24.dp))
         when {
-            workoutState.phase == WorkoutPhase.IDLE -> {
+            idle -> {
                 FloatingActionButton(
                     onClick = onStart,
                     containerColor = Color.White,
@@ -1048,9 +1079,7 @@ private fun WorkoutControls(
                     Icon(Icons.Default.PlayArrow, "Iniciar", tint = TabataColors.WorkGreen, modifier = Modifier.size(iconSize))
                 }
             }
-            workoutState.isPaused -> {
-                com.tuapp.tabatatrainer.ui.components.HoldToFinishButton(onHoldComplete = onStop, size = secondarySize, iconSize = secondaryIconSize)
-                Spacer(modifier = Modifier.width(24.dp))
+            paused -> {
                 FloatingActionButton(
                     onClick = onResume,
                     containerColor = Color.White,
@@ -1059,15 +1088,29 @@ private fun WorkoutControls(
                     Icon(Icons.Default.PlayArrow, "Reanudar", tint = TabataColors.WorkGreen, modifier = Modifier.size(iconSize))
                 }
             }
-            workoutState.isRunning -> {
-                com.tuapp.tabatatrainer.ui.components.HoldToFinishButton(onHoldComplete = onStop, size = secondarySize, iconSize = secondaryIconSize)
-                Spacer(modifier = Modifier.width(24.dp))
+            else -> {
                 FloatingActionButton(
                     onClick = onPause,
                     containerColor = Color.White,
                     modifier = Modifier.size(mainSize)
                 ) {
                     Icon(Icons.Default.Pause, "Pausar", tint = TabataColors.WarmupOrange, modifier = Modifier.size(iconSize))
+                }
+            }
+        }
+        Spacer(modifier = Modifier.width(24.dp))
+        Box(Modifier.size(secondarySize), contentAlignment = Alignment.Center) {
+            if (onOpenSettings != null && (idle || paused)) {
+                // Mismo círculo que la flecha de volver (negro translúcido, icono blanco)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.25f))
+                        .clickable(onClickLabel = "Abrir Ajustes", onClick = onOpenSettings),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Settings, "Ajustes", tint = Color.White, modifier = Modifier.size(secondaryIconSize))
                 }
             }
         }
