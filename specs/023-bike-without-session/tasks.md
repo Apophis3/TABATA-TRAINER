@@ -47,5 +47,5 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   cadencia de sesión manda la sesión (regla en `DailyActivitySummary`, tests).
   **Código hecho** (sin compilar): `CadenceHub.crankPackets` + `SensorManager.crankPackets()`; la escucha suelta su
   GATT y cuenta con esos paquetes; `DailyActivitySummary` quita los minutos sin sesión que ya tienen vueltas de
-  sesión. Tests: 1 cambiado y 2 nuevos en `DailyActivitySummaryTest` → se esperan **809**.
+  sesión. Tests: 1 cambiado y 2 nuevos en `DailyActivitySummaryTest`. **Tests del usuario 809/809** (XML 09:13, APOHP).
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.

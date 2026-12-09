@@ -19,7 +19,7 @@ memoria privada de Claude. **Lo más reciente arriba.**
   (`ConfigViewModel.startScanning()`) arranca los sensores al abrir la app y no los suelta mientras sigue en memoria.
 - **P4 cambiada** («Sí, cámbialo»): con los sensores de la app en marcha la escucha cuenta con el contador de vueltas
   de esa conexión (`CadenceHub.crankPackets`); en los minutos con cadencia de sesión manda la sesión (regla en
-  `DailyActivitySummary`, +2 tests, 1 cambiado → se esperan 809). Servicios de sesión y NavGraph sin cambios.
+  `DailyActivitySummary`, +2 tests, 1 cambiado): **809/809** (09:13). Servicios de sesión y NavGraph sin cambios.
 
 ## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador
 - El usuario tiene la 1.6.244 (019 T-04). Este PC (ApoHP, clave `5D:2F:6C:10…`) tiene `version.properties` en

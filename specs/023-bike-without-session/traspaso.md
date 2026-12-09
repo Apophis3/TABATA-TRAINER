@@ -5,7 +5,7 @@
 - **T-03:** primera prueba fallida (la portada retiene los sensores y la escucha cedía sin contar). **P4 cambiada**
   («Sí, cámbialo»): con los sensores de la app en marcha la escucha cuenta con su contador de vueltas
   (`CadenceHub.crankPackets`); en minutos con cadencia de sesión manda la sesión (`DailyActivitySummary`). Código
-  hecho y subido, sin compilar. Tests esperados **809**.
+  hecho y subido. Tests **809/809** (09:13).
 - Instalar desde **ApoHP** (clave `5d2f6c10…`), sin desinstalar. La próxima APK será la 1.6.247.
 - **Prueba del usuario:** pedalear 5 min en la estática (con la app cerrada y también con la portada abierta) →
   Logcat `Pedometer`: `🚴 Sin sesión: …` (`conectado` o `la app usa los sensores`), `primer paquete`, `+N vueltas`;
