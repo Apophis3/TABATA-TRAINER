@@ -67,4 +67,7 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
     del día ignora minutos de más de 300 vueltas (la fila falsa deja de contar sin tocar la base). +4 tests → 
     **814/814** (17:16, APOHP). Instalada la **1.6.292** (17:18): «Pasos hoy» 3.605 (caminando 537, bici 3.068),
     la fila falsa ya no cuenta, escucha en espera con 2 aparatos, sin errores.
+    Prueba 17:19–17:25 (app abierta, conexión de la app): primer paquete con **contador=0** (el sensor reinicia su
+    contador al dormirse: confirma la causa del fallo) → solo base, ninguna vuelta falsa; 63–85 vueltas/min, widget
+    y aviso cada minuto (bici 3.068 → 3.962).
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.
