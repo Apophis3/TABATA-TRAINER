@@ -6,6 +6,16 @@ memoria privada de Claude. **Lo más reciente arriba.**
 
 ---
 
+## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador
+- El usuario tiene la 1.6.244 (019 T-04). Este PC (ApoHP, clave `5D:2F:6C:10…`) tiene `version.properties` en
+  BUILD=234: las builds 235–244 del otro PC no se subieron. **No compilar aquí** hasta subir ese archivo desde el otro
+  PC (si no: versión más baja y otra clave → desinstalar y perder rutas).
+- Pregunta: en la estática, sin sesión, el widget no sube. Es lo esperado (la bici solo cuenta con sesión, y el widget
+  se refresca al guardarla). Propuesta aceptada («Sí, escríbela»): **spec 023 «Bici sin sesión»** en
+  `specs/023-bike-without-session/` (spec, plan, tasks): el podómetro deja el cadenciómetro BLE memorizado en espera
+  (`autoConnect`), cuenta las vueltas con el contador del sensor, cede el sensor a las sesiones, tabla `bike_minutes`
+  (15 → 16), widget cada minuto pedaleando, interruptor en Ajustes. **Falta que el usuario la apruebe**; luego T-00.
+
 ## 2026-12-08 (13.º hilo) — Aspecto de Ajustes (022): mosaicos
 - El usuario ve Ajustes «muy fea» (captura 11:58). Causa del gris-lila: `surfaceVariant` no está en el tema oscuro y
   Material pone el suyo. Tres maquetas (A tarjetas como la portada, B lista agrupada, C mosaicos): **elige C**.
