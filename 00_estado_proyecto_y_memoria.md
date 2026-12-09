@@ -44,6 +44,10 @@ memoria privada de Claude. **Lo más reciente arriba.**
   resumen (la fila falsa deja de contar sin tocar la base). +4 tests → **814/814** (17:16).
 - Nombre del archivo de la APK sin la hora («/» y «:» no valen en Windows). Instalada la **1.6.292**: «Pasos hoy»
   3.605 (bici 3.068), la fila falsa ya no cuenta, sin errores.
+- Prueba 17:19–17:25: el sensor llega con el contador a 0 tras dormirse (confirma la causa) → solo base; 63–85
+  vueltas/min, widget cada minuto. **T-03 completada** («Sí, márcala»).
+- **Cierre del hilo:** traspaso en `specs/023-bike-without-session/traspaso.md`. Queda T-04 (un día y batería, con
+  permiso) y, aparte, **Ajustes desde Tabata** (otra spec; toca navegación).
 - El usuario: **desde Tabata no se puede ir a Ajustes**; hay que cambiarlo (toca navegación: otra spec, sin empezar).
 
 ## 2026-12-09 (14.º hilo) — Bici sin sesión (023): spec en borrador

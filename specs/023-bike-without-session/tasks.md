@@ -29,7 +29,7 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
   **Instalada la 1.6.246** (08:59, con T-03): `DB version upgrading from 15 to 16`, base v16, `integrity_check` ok,
   mismos recuentos que la copia (42 / 30.335 / 23.949 / 307 / 90), `bike_minutes` vacía, sin errores. **Completada.**
   `version.properties` subido a BUILD=244 (el S22 tiene la 1.6.244): la próxima APK será la **1.6.245**.
-- [ ] T-03 **Escucha en el podómetro** (plan §3): conexión en espera, ceder a las sesiones, interruptor en Ajustes,
+- [x] T-03 **Escucha en el podómetro** (plan §3): conexión en espera, ceder a las sesiones, interruptor en Ajustes,
   widget cada minuto pedaleando. Antes: análisis de impacto en `CadenceHub` / `SensorManager`.
   Usuario: 5 min en la estática sin abrir la app (Logcat: conectado, vueltas); el widget sube cada minuto; luego un
   Tabata con cadencia (Logcat: «cedo a la sesión», la sesión conecta el sensor) y al terminar vuelve a «en espera».
@@ -70,4 +70,5 @@ usuario para empezar cada una. Spec aprobada por el usuario el 2026-12-09 (14.º
     Prueba 17:19–17:25 (app abierta, conexión de la app): primer paquete con **contador=0** (el sensor reinicia su
     contador al dormirse: confirma la causa del fallo) → solo base, ninguna vuelta falsa; 63–85 vueltas/min, widget
     y aviso cada minuto (bici 3.068 → 3.962).
+  **Completada** (2026-12-09, «Sí, márcala»).
 - [ ] T-04 **Prueba del usuario:** un día con el interruptor encendido; gasto de batería frente a un día sin él.
